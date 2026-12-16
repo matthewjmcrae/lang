@@ -88,6 +88,14 @@ include(GNUInstallDirs)
 install(TARGETS noria RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY stdlib/ DESTINATION ${CMAKE_INSTALL_DATADIR}/noria/stdlib)
 
+add_executable(noria_bench
+  bench/noria_bench.cpp
+  $<TARGET_OBJECTS:noria_core>
+)
+
+target_include_directories(noria_bench PRIVATE include)
+noria_configure_executable(noria_bench)
+
 add_executable(type_representation_test
   tests/type_representation_test.cpp
   src/Types.cpp

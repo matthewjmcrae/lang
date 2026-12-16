@@ -55,6 +55,26 @@ int main() {
   expect(get(duplicateCache, "a") == std::optional<std::string>("first"),
          "duplicate insertion does not replace the value");
 
+  noria::LFUCache<std::string, std::string> admissionCache(2);
+  expect(admissionCache.put("a", "A"), "admission: first entry admitted");
+  expect(admissionCache.put("b", "B"), "admission: second entry admitted");
+  get(admissionCache, "a");
+  get(admissionCache, "b");
+  expect(!admissionCache.put("c", "C"),
+         "admission: full cache with all residents at frequency >= 2 rejects a new entry");
+  expect(!admissionCache.contains("c"), "admission: rejected entry is not resident");
+  expect(admissionCache.contains("a") && admissionCache.contains("b"),
+         "admission: residents survive a rejected insertion");
+  expect(admissionCache.size() == 2, "admission: rejected insertion leaves size unchanged");
+
+  noria::LFUCache<std::string, std::string> displaceCache(2);
+  displaceCache.put("a", "A");
+  displaceCache.put("b", "B");
+  get(displaceCache, "a");
+  expect(displaceCache.put("c", "C"), "admission: new entry displaces a frequency-1 resident");
+  expect(!displaceCache.contains("b") && displaceCache.contains("c"),
+         "admission: the frequency-1 resident is the one evicted");
+
   noria::LFUCache<std::string, std::string> disabledCache(0);
   expect(!disabledCache.put("a", "A"), "zero-capacity cache rejects entries");
 

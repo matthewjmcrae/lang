@@ -34,6 +34,12 @@ full: test sanitize leak
 ctest: build
     ctest --test-dir {{build_dir}} --output-on-failure
 
+# Front-end benchmark for docs/PERFORMANCE.md (Release build in its own directory).
+bench rounds="100" trials="5" inputs="examples/basic":
+    cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-bench --target noria_bench
+    build-bench/noria_bench --inputs {{inputs}} --stdlib stdlib --rounds {{rounds}} --trials {{trials}} --csv build-bench/bench.csv
+
 tokens file="examples/basic/lexer_smoke.noria": build
     {{noria}} --emit-tokens {{file}}
 
@@ -66,6 +72,7 @@ help:
     @echo "  just leak"
     @echo "  just full"
     @echo "  just valgrind"
+    @echo "  just bench            # rounds=100 trials=5"
     @echo "  just tokens examples/basic/lexer_smoke.noria"
     @echo "  just ast examples/basic/factorial.noria"
     @echo "  just ir examples/basic/factorial.noria build/factorial.ll -O2"

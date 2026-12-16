@@ -44,8 +44,13 @@ namespace noria {
       }
     }
 
+    CompilerCache* compilerCacheFor(const CompileOptions& options) {
+      return options.useProcessCache ? &processCompilerCache() : nullptr;
+    }
+
     PipelineOutput compileParsedModule(std::vector<Token> tokens, ast::Module module,
-                                       StopAfter stopAfter, SymbolOrigins symbolOrigins = {}) {
+                                       StopAfter stopAfter, const CompileOptions& options,
+                                       SymbolOrigins symbolOrigins = {}) {
       PipelineOutput output;
       applyDefaultAdtImplementations(module, symbolOrigins);
       output.tokens = std::move(tokens);
@@ -60,7 +65,8 @@ namespace noria {
       validateMainEntryPoint(output.module, output.tokens.back().location);
 
       const MonomorphizationResult monomorphization =
-          monomorphizeGenerics(output.module, checker, symbolOrigins, &processCompilerCache());
+          monomorphizeGenerics(output.module, checker, symbolOrigins, compilerCacheFor(options),
+                               options.frontierOnlySpecialization);
 
       if (stopAfter == StopAfter::Typed) {
         return output;
@@ -90,7 +96,7 @@ namespace noria {
     ast::Module rootModule = parser.parseModule();
 
     if (rootModule.imports.empty()) {
-      return compileParsedModule(std::move(tokens), std::move(rootModule), stopAfter);
+      return compileParsedModule(std::move(tokens), std::move(rootModule), stopAfter, options);
     }
 
     if (!options.stdlibRoot.has_value()) {
@@ -102,8 +108,8 @@ namespace noria {
 
     FileModuleSourceProvider provider(*options.stdlibRoot);
     ResolvedProgram resolved =
-        resolveImports(std::move(rootModule), options, provider, &processCompilerCache());
-    return compileParsedModule(std::move(tokens), std::move(resolved.module), stopAfter,
+        resolveImports(std::move(rootModule), options, provider, compilerCacheFor(options));
+    return compileParsedModule(std::move(tokens), std::move(resolved.module), stopAfter, options,
                                resolved.symbolOrigins);
   }
 

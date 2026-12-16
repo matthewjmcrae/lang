@@ -359,6 +359,19 @@ namespace noria {
     }
   }
 
+  void TypeCheckDriver::recheckSpecializedFunctions(const ast::Module& module,
+                                                      std::size_t firstFunction,
+                                                      std::size_t lastFunction) {
+    // Requests found here are appended to the frontier's; the caller drops already-emitted ones.
+    if (firstFunction > lastFunction || lastFunction > module.functions.size()) {
+      throw CompileError("typecheck: internal error: invalid specialization recheck range");
+    }
+    environment().activeModule = &module;
+    for (std::size_t index = firstFunction; index < lastFunction; ++index) {
+      checkFunction(module.functions[index]);
+    }
+  }
+
   void TypeCheckDriver::checkFunction(const ast::Function& function) {
     scopes().clear();
     auto scope = scopes().frame();
