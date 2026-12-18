@@ -17,6 +17,7 @@ CURRENT_CASE=""
 
 # Helper functions; sourcing them only defines functions.
 source "${ROOT_DIR}/tests/lib/report.sh"
+source "${ROOT_DIR}/tests/lib/toolchain.sh"
 
 trap 'report_failure "$?" "$BASH_COMMAND" "${BASH_SOURCE[0]#"${ROOT_DIR}/"}:${LINENO}"' ERR
 
@@ -31,30 +32,6 @@ if [[ -n "${LLVM_BIN}" ]]; then
     echo "[noria-tests] warning: LLVM_BIN does not name a directory: ${LLVM_BIN}" >&2
   fi
 fi
-
-resolve_tool() {
-  local tool="$1"
-
-  if [[ -n "${LLVM_BIN}" && -x "${LLVM_BIN}/${tool}" ]]; then
-    printf '%s\n' "${LLVM_BIN}/${tool}"
-    return
-  fi
-
-  if command -v "${tool}"; then
-    return
-  fi
-
-  return 0
-}
-
-resolve_host_clang() {
-  if [[ -x /usr/bin/clang ]]; then
-    printf '%s\n' /usr/bin/clang
-    return
-  fi
-
-  resolve_tool clang
-}
 
 CLANG="$(resolve_host_clang)"
 OPT="$(resolve_tool opt)"
