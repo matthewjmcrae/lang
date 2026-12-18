@@ -84,6 +84,13 @@ add_executable(noria
 target_include_directories(noria PRIVATE include)
 noria_configure_executable(noria)
 
+# The compiler looks for <exe dir>/stdlib first (defaultStdlibRoot in src/main.cpp),
+# so link it into the build tree: a build folder outside the repo then finds the
+# in-tree stdlib the same way <repo>/build does.
+if(NOT CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
+  file(CREATE_LINK ${CMAKE_SOURCE_DIR}/stdlib ${CMAKE_BINARY_DIR}/stdlib SYMBOLIC)
+endif()
+
 include(GNUInstallDirs)
 install(TARGETS noria RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})
 install(DIRECTORY stdlib/ DESTINATION ${CMAKE_INSTALL_DATADIR}/noria/stdlib)
