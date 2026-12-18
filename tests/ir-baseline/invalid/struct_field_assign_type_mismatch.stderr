@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_field_assign_type_mismatch.noria:8:9: typecheck: cannot assign bool to variable 'p.x' of type i32

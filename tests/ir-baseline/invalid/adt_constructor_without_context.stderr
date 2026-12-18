@@ -1,0 +1,1 @@
+noria: error: examples/invalid/adt_constructor_without_context.noria:4:11: typecheck: cannot infer type parameter 'i'

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/logical_non_bool.noria:2:12: typecheck: logical operator requires bool operands, got i32 and bool

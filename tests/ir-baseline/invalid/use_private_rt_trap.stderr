@@ -1,0 +1,1 @@
+noria: error: examples/invalid/use_private_rt_trap.noria:2:3: typecheck: internal runtime builtin '__rt_trap' is unavailable outside the standard library

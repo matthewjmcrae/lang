@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_struct_field_mismatch.noria:6:30: typecheck: field 'value' of 'box' expects i32, got bool

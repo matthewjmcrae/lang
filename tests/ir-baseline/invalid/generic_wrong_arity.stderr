@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_wrong_arity.noria:6:10: typecheck: function 'id' expects 1 argument(s), got 2

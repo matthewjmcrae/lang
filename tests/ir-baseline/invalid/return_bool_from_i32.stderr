@@ -1,0 +1,1 @@
+noria: error: examples/invalid/return_bool_from_i32.noria:2:10: typecheck: return type bool does not match expected i32

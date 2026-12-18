@@ -1,0 +1,1 @@
+noria: error: examples/invalid/wrong_argument_count.noria:6:10: typecheck: function 'add' expects 2 argument(s), got 1

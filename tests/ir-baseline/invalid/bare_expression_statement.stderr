@@ -1,0 +1,1 @@
+noria: error: examples/invalid/bare_expression_statement.noria:2:3: typecheck: expression statement must be a function call

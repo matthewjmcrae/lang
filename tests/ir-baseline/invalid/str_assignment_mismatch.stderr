@@ -1,0 +1,1 @@
+noria: error: examples/invalid/str_assignment_mismatch.noria:2:10: typecheck: cannot assign i32 to variable 'text' of type str

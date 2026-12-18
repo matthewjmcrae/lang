@@ -1,0 +1,1 @@
+noria: error: examples/invalid/array_indexed_store_type_mismatch.noria:3:10: typecheck: cannot assign f64 to variable 'a' of type i32

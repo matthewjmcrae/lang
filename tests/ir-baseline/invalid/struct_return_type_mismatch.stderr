@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_return_type_mismatch.noria:7:10: typecheck: return type i32 does not match expected point

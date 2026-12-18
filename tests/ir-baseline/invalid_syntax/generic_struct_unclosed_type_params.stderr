@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/generic_struct_unclosed_type_params.noria:1:14: expected '>' after type parameters, got '{' ({)

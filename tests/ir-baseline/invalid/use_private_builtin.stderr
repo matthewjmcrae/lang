@@ -1,0 +1,1 @@
+noria: error: examples/invalid/use_private_builtin.noria:2:3: typecheck: __rt_ptr cannot be used outside the standard library

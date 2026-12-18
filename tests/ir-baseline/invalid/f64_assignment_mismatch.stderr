@@ -1,0 +1,1 @@
+noria: error: examples/invalid/f64_assignment_mismatch.noria:2:7: typecheck: cannot assign bool to variable 'x' of type f64

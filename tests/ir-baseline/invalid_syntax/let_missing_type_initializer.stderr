@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/let_missing_type_initializer.noria:2:7: local declaration 'x' requires a type or initializer

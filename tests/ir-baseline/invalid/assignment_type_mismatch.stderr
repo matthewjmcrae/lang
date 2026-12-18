@@ -1,0 +1,1 @@
+noria: error: examples/invalid/assignment_type_mismatch.noria:3:10: typecheck: cannot assign i32 to variable 'flag' of type bool

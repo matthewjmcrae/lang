@@ -1,0 +1,1 @@
+noria: error: examples/invalid/cast_bad_type.noria:3:18: typecheck: cannot cast bool to f64

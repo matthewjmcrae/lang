@@ -1,0 +1,1 @@
+noria: error: examples/invalid/user_sequence_default_not_applied.noria:6:3: typecheck: type 'sequence<i32>' expects 2 type argument(s), got 1

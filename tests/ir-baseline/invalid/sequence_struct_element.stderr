@@ -1,0 +1,1 @@
+noria: error: std::internal::rt:81:3: typecheck: __rt_drop requires a scalar element type, got point

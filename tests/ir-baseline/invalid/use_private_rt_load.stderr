@@ -1,0 +1,1 @@
+noria: error: examples/invalid/use_private_rt_load.noria:2:10: typecheck: internal runtime builtin '__rt_load' is unavailable outside the standard library

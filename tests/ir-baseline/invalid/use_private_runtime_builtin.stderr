@@ -1,0 +1,1 @@
+noria: error: examples/invalid/use_private_runtime_builtin.noria:2:3: typecheck: internal runtime builtin '__rt_release' is unavailable outside the standard library

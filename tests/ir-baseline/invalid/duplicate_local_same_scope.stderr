@@ -1,0 +1,1 @@
+noria: error: examples/invalid/duplicate_local_same_scope.noria:3:3: typecheck: duplicate local variable 'x'

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/impl_tag_as_type.noria:2:3: typecheck: implementation tag 'arr' cannot be used as a type

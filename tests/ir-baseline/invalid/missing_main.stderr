@@ -1,0 +1,1 @@
+noria: error: examples/invalid/missing_main.noria:4:1: typecheck: missing entry point; expected 'fn main() -> i32'

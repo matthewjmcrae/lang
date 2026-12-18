@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_duplicate_field.noria:7:37: typecheck: duplicate field 'x' in struct literal for 'point'

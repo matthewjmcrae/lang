@@ -71,3 +71,9 @@ help:
     @echo "  just ir examples/basic/factorial.noria build/factorial.ll -O2"
     @echo "  just native examples/basic/factorial.noria build/factorial -O2"
     @echo "  just run examples/basic/factorial.noria build/factorial -O2"
+
+ir-check: build
+    BUILD_DIR={{build_dir}} tests/ir_baseline.sh
+
+ir-baseline: build
+    BUILD_DIR={{build_dir}} tests/ir_baseline.sh --update

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/array_len_of_element.noria:3:15: typecheck: len expects str or array, got i32

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/str_argument_mismatch.noria:6:15: typecheck: argument 1 of 'take' expects str, got i32

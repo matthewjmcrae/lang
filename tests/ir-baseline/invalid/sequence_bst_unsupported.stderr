@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sequence_bst_unsupported.noria:4:31: typecheck: no implementation of 'sequence_new' for tag 'bst'

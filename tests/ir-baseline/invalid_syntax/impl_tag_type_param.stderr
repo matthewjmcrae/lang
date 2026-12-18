@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/impl_tag_type_param.noria:1:12: implementation tag 'arr' cannot be a type parameter

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unreachable_after_exhaustive_if.noria:7:10: typecheck: unknown function 'missing'

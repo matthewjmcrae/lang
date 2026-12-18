@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_impl_untagged_call.noria:10:10: typecheck: cannot select implementation of 'kind' without an implementation tag in inferred type arguments

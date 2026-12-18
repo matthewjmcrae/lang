@@ -1,0 +1,1 @@
+noria: error: examples/invalid/declaration_type_first_mismatch.noria:2:12: typecheck: cannot initialize 'x' of type i32 with bool

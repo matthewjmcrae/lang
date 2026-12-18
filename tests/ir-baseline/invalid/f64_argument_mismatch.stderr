@@ -1,0 +1,1 @@
+noria: error: examples/invalid/f64_argument_mismatch.noria:6:15: typecheck: argument 1 of 'take' expects f64, got bool

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/ordered_compare_bool.noria:4:12: typecheck: ordered comparison requires matching numeric operands, got bool and bool

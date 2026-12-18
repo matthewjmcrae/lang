@@ -1,0 +1,1 @@
+noria: error: examples/invalid/index_non_str_base.noria:3:13: typecheck: index requires str, array, Sequence, Dictionary, or Set base, got i32

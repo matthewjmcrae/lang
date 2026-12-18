@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/generic_struct_empty_type_params.noria:1:12: generic declaration requires at least one type parameter

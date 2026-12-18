@@ -1,0 +1,1 @@
+noria: error: examples/invalid/use_transitive_internal_rt.noria:4:10: typecheck: function 'store_i32_at' is internal to module 'std::internal::rt'

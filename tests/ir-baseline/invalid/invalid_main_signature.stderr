@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_main_signature.noria:1:1: typecheck: entry point 'main' must accept no parameters; expected 'fn main() -> i32'
