@@ -119,7 +119,7 @@ just bench-runtime --only <name> --size small,default,large --write-expected
 - **Stack growth from `let` inside loops.** The compiler emits a local's `alloca` where it is declared, not in the entry block. A loop with a `let` in its body therefore grows the stack every iteration, by at least 16 bytes on arm64.
   - At `-O0` this crashes 6 of the 10 benchmarks at their default sizes: in the benchmarks' own loops, and in stdlib loops such as the per-element `Sequence` drop.
   - At `-O2` most slots are optimized away, but `hashmap_rehash` keeps two, so a `Dictionary<_, _, hashmap>` crashes at 393,217 entries.
-  - Tracked as `known_failures` in the affected manifests.
+  - Filed as [#62](https://github.com/matthewjmcrae/lang/issues/62) and tracked as `known_failures` in the affected manifests.
 - **`noria build` does not pass `-O<n>` to `llc`** (see `†` above).
 
 ## Results
