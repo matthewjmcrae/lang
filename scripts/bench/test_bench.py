@@ -144,6 +144,11 @@ class ReportTests(unittest.TestCase):
                         .startswith("~noise"))
         self.assertIn("faster", report.change(before, {"mean": 80.0, "min": 79.0, "max": 81.0}))
         self.assertIn("slower", report.change(before, {"mean": 120.0, "min": 119.0, "max": 121.0}))
+        # Disjoint but tiny ranges are still noise (below the floor).
+        self.assertTrue(report.change({"mean": 100.0, "min": 99.9, "max": 100.1},
+                                      {"mean": 101.6, "min": 101.5, "max": 101.7}).startswith("~noise"))
+        single = {"n": 1, "mean": 50.0, "min": 50.0, "max": 50.0}
+        self.assertIn("no noise estimate", report.change(single, single | {"mean": 80.0}))
 
 
 if __name__ == "__main__":

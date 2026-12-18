@@ -13,6 +13,9 @@ from pathlib import Path
 
 DISPLAY = {"noria": "Noria", "cpp": "C++", "rust": "Rust"}
 FAST_NS = 20_000_000  # below this, process start-up dominates (or the work was folded away)
+# Changes smaller than this are reported as noise even when the min-max ranges do not overlap:
+# with 3 runs, two identical binaries were measured up to a few percent apart (docs/BENCHMARKS.md).
+NOISE_FLOOR_PCT = 3.0
 
 
 def display(language: str) -> str:
@@ -37,10 +40,13 @@ def fmt_cell(st: dict | None) -> str:
 
 
 def change(before: dict, after: dict) -> str:
-    """Percent change of the mean; '~noise' when the min–max ranges overlap."""
+    """Percent change of the mean; '~noise' when the min–max ranges overlap or the change is
+    under NOISE_FLOOR_PCT."""
     pct = (after["mean"] - before["mean"]) / before["mean"] * 100
+    if before.get("n", 2) < 2 or after.get("n", 2) < 2:
+        return f"{pct:+.1f}% (1 run: no noise estimate)"
     overlap = after["min"] <= before["max"] and before["min"] <= after["max"]
-    if overlap:
+    if overlap or abs(pct) < NOISE_FLOOR_PCT:
         return f"~noise ({pct:+.1f}%)"
     word = "slower" if pct > 0 else "faster"
     return f"**{pct:+.1f}%** {word}"
