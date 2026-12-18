@@ -1,0 +1,1 @@
+noria: error: examples/invalid/integer_remainder_zero_literal.noria:2:12: typecheck: integer remainder by zero

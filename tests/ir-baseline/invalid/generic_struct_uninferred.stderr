@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_struct_uninferred.noria:6:33: typecheck: cannot infer type parameter 'b'

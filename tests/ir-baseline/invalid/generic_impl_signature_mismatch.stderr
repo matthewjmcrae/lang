@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_impl_signature_mismatch.noria:9:1: typecheck: implementation signature of 'kind' does not match other implementations

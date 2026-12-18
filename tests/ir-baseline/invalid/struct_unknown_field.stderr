@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_unknown_field.noria:7:43: typecheck: struct 'point' has no field 'z'

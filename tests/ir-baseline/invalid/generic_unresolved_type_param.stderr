@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_unresolved_type_param.noria:1:1: typecheck: unknown type 't'

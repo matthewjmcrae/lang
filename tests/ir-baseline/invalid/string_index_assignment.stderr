@@ -1,0 +1,1 @@
+noria: error: examples/invalid/string_index_assignment.noria:3:4: typecheck: str index is not assignable

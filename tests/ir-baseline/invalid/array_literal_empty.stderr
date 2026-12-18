@@ -1,0 +1,1 @@
+noria: error: examples/invalid/array_literal_empty.noria:2:11: typecheck: cannot infer element type of empty array literal

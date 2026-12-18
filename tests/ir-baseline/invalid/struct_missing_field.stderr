@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_missing_field.noria:7:29: typecheck: struct literal for 'point' is missing field 'y'

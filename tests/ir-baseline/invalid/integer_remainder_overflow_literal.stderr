@@ -1,0 +1,1 @@
+noria: error: examples/invalid/integer_remainder_overflow_literal.noria:2:22: typecheck: integer remainder overflow

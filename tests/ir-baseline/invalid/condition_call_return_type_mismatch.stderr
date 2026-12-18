@@ -1,0 +1,1 @@
+noria: error: examples/invalid/condition_call_return_type_mismatch.noria:6:6: typecheck: if condition must be bool, got i32

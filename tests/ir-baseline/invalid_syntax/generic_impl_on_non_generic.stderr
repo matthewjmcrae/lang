@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/generic_impl_on_non_generic.noria:1:18: impl clause requires a generic function

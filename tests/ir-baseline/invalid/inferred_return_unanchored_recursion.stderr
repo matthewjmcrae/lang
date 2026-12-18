@@ -1,0 +1,1 @@
+noria: error: examples/invalid/inferred_return_unanchored_recursion.noria:1:1: typecheck: cannot infer return type for function 'loop'; add an explicit '-> Type'

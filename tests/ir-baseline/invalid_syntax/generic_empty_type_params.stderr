@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/generic_empty_type_params.noria:1:7: generic declaration requires at least one type parameter

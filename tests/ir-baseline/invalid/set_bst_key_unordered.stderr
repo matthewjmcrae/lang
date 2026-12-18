@@ -1,0 +1,1 @@
+noria: error: examples/invalid/set_bst_key_unordered.noria:4:3: typecheck: implementation tag 'bst' requires '<' for key type str

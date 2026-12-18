@@ -1,0 +1,1 @@
+noria: error: examples/invalid/str_i32_mismatch.noria:2:16: typecheck: cannot initialize 's' of type str with i32

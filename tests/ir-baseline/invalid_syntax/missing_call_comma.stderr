@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/missing_call_comma.noria:6:16: expected ')' after function call arguments, got '2' (integer)

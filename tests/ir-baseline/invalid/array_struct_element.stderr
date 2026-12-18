@@ -1,0 +1,1 @@
+noria: error: examples/invalid/array_struct_element.noria:7:3: typecheck: array element type cannot be a struct

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/dictionary_hashmap_key_unhashable.noria:4:3: typecheck: implementation tag 'hashmap' requires 'hash' for key type f64; V2 hashes i32, bool, str

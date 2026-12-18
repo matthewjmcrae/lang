@@ -1,0 +1,1 @@
+noria: error: examples/invalid/integer_shift_left_negative_literal.noria:2:12: typecheck: integer shift count out of range (expected 0..31)

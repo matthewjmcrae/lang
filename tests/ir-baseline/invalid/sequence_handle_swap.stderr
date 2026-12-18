@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sequence_handle_swap.noria:6:4: typecheck: field 'handle' is private to module 'std::sequence'

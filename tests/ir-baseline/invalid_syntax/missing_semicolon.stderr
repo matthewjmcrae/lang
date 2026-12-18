@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/missing_semicolon.noria:3:3: expected ';' after variable declaration, got 'return' (return)

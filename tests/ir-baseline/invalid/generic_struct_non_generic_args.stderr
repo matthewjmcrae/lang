@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_struct_non_generic_args.noria:7:3: typecheck: type 'point<i32>' is not generic and cannot take type arguments

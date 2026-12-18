@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_conflicting_inference.noria:6:18: typecheck: conflicting types i32 and bool for type parameter 't'

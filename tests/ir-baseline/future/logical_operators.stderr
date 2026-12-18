@@ -1,0 +1,1 @@
+noria: error: examples/future/logical_operators.noria:2:1: typecheck: missing entry point; expected 'fn main() -> i32'

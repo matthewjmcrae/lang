@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_impl_missing_tag.noria:11:10: typecheck: no implementation of 'kind' for tag 'list'

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/bare_inferred_declaration.noria:3:3: typecheck: unknown local variable 'a'

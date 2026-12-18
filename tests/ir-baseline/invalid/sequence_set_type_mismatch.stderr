@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sequence_set_type_mismatch.noria:6:22: typecheck: conflicting types i32 and bool for type parameter 't'

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_array_field_assign_temporary.noria:10:15: typecheck: invalid assignment target

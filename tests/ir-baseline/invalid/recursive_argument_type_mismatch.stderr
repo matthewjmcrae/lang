@@ -1,0 +1,1 @@
+noria: error: examples/invalid/recursive_argument_type_mismatch.noria:5:24: typecheck: argument 1 of 'countdown' expects i32, got bool

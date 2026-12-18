@@ -1,0 +1,1 @@
+noria: error: examples/invalid/integer_divide_zero_literal.noria:2:14: typecheck: integer division by zero

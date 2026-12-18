@@ -1,0 +1,1 @@
+noria: error: examples/invalid/missing_return_while_true.noria:1:1: typecheck: not all control-flow paths in function 'spin' return

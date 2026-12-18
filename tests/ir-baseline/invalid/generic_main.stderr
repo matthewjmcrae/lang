@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_main.noria:1:1: typecheck: entry point 'main' must not be generic; expected 'fn main() -> i32'

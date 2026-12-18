@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/float_literal_overflow.noria:2:10: float literal out of range

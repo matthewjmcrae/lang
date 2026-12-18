@@ -47,3 +47,6 @@ test-output/
 /OWNERSHIP_CI_HANDOFF.md
 /tests/fuzz/
 /examples/future/
+
+# IR baseline is committed on purpose (see tests/ir_baseline.sh)
+!/tests/ir-baseline/**

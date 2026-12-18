@@ -1,0 +1,1 @@
+noria: error: examples/invalid/array_element_type_mismatch.noria:2:18: typecheck: cannot initialize 'a' of type [i32] with [f64]

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unknown_future_type.noria:2:3: typecheck: unknown type 'widget'

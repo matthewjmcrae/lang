@@ -1,0 +1,1 @@
+noria: error: examples/invalid/nested_scope_initializer_leak.noria:9:19: typecheck: unknown local variable 'inside'
