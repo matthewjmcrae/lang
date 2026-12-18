@@ -1,4 +1,6 @@
 set shell := ["bash", "-cu"]
+# Recipe arguments also arrive as "$@", so `*args` can be forwarded without re-splitting.
+set positional-arguments
 
 llvm_bin := env_var_or_default("LLVM_BIN", "")
 build_dir := env_var_or_default("BUILD_DIR", "build")
@@ -34,11 +36,32 @@ full: test sanitize leak
 ctest: build
     ctest --test-dir {{build_dir}} --output-on-failure
 
-# Front-end benchmark for docs/PERFORMANCE.md (Release build in its own directory).
-bench rounds="100" trials="5" inputs="examples/basic":
+# Both benchmark suites with one combined summary (build-bench/summary.md); CI runs this.
+# Arguments go to the runtime suite, e.g. `just bench --profile all --only sieve`.
+# FRONTEND_ROUNDS / FRONTEND_TRIALS size the compiler-speed part (defaults 20 / 3).
+bench *args:
+    mkdir -p build-bench
+    just bench-frontend "${FRONTEND_ROUNDS:-20}" "${FRONTEND_TRIALS:-3}" | tee build-bench/frontend.txt
+    just bench-runtime "$@"
+    { echo "# Benchmarks"; echo; echo "## Compiler front-end speed"; echo; cat build-bench/frontend.txt; echo; cat build-bench/runtime/summary.md; } > build-bench/summary.md
+    @echo "combined summary: build-bench/summary.md"
+
+# Front-end (compiler speed) benchmark for docs/PERFORMANCE.md (Release build in its own directory).
+bench-frontend rounds="100" trials="5" inputs="examples/basic":
     cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release
     cmake --build build-bench --target noria_bench
     build-bench/noria_bench --inputs {{inputs}} --stdlib stdlib --rounds {{rounds}} --trials {{trials}} --csv build-bench/bench.csv
+
+# Runtime benchmarks: benchmarks/ in Noria, C++ and Rust (docs/BENCHMARKS.md).
+# Examples: `just bench-runtime --profile all`, `just bench-runtime --only sieve --size large`.
+bench-runtime *args:
+    cmake -S . -B build-bench -DCMAKE_BUILD_TYPE=Release
+    cmake --build build-bench --target noria
+    NORIA="${NORIA:-build-bench/noria}" python3 scripts/bench/run.py "$@"
+
+# Unit tests for the benchmark harness itself.
+bench-selftest:
+    python3 -m unittest discover -s scripts/bench
 
 tokens file="examples/basic/lexer_smoke.noria": build
     {{noria}} --emit-tokens {{file}}
@@ -72,7 +95,9 @@ help:
     @echo "  just leak"
     @echo "  just full"
     @echo "  just valgrind"
-    @echo "  just bench            # rounds=100 trials=5"
+    @echo "  just bench            # compiler-speed + runtime suites, combined summary"
+    @echo "  just bench-frontend   # compiler speed only (rounds=100 trials=5)"
+    @echo "  just bench-runtime    # Noria vs C++ vs Rust run time (--profile all, --only, --size)"
     @echo "  just tokens examples/basic/lexer_smoke.noria"
     @echo "  just ast examples/basic/factorial.noria"
     @echo "  just ir examples/basic/factorial.noria build/factorial.ll -O2"

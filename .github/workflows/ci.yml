@@ -57,6 +57,9 @@ jobs:
           opt --version
           just --version
 
+      - name: Benchmark harness self-test
+        run: python3 -m unittest discover -s scripts/bench
+
       - name: Run compiler test suite
         run: NORIA_REQUIRE_LLVM_TOOLS=1 just test
 
