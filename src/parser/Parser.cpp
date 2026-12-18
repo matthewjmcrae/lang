@@ -25,19 +25,6 @@ namespace noria {
       return std::nullopt;
     }
 
-    std::optional<Type> builtinTypeFromName(std::string_view name) {
-      using TypeFactory = Type (*)();
-      static const std::unordered_map<std::string_view, TypeFactory> builtinTypes = {
-          {"i32", Type::i32}, {"f64", Type::f64},       {"bool", Type::boolean},
-          {"str", Type::str}, {"void", Type::voidType}, {"__rt_ptr", Type::rawPtr},
-      };
-
-      if (const auto type = builtinTypes.find(name); type != builtinTypes.end()) {
-        return type->second();
-      }
-      return std::nullopt;
-    }
-
     std::optional<ast::BinaryOperator> binaryOperatorForToken(TokenKind kind) {
       return binaryOperatorFromSymbol(tokenKindName(kind));
     }
@@ -97,25 +84,6 @@ namespace noria {
     }
 
     return module;
-  }
-
-  std::vector<Type> Parser::parseTypeArguments() {
-    expect(TokenKind::Less, "expected '<' before type arguments");
-    if (peek().kind == TokenKind::Greater) {
-      throw CompileError(formatDiagnostic(peek().location,
-                                          "type application requires at least one type argument"));
-    }
-
-    std::vector<Type> typeArgs;
-    while (true) {
-      typeArgs.push_back(parseTypeArgument("expected type argument"));
-      if (!match(TokenKind::Comma)) {
-        break;
-      }
-    }
-
-    expect(TokenKind::Greater, "expected '>' after type arguments");
-    return typeArgs;
   }
 
   std::vector<std::unique_ptr<ast::Statement>> Parser::parseBlock() {
@@ -285,12 +253,6 @@ namespace noria {
     return peek().kind == TokenKind::LeftBracket ||
            (peek().kind == TokenKind::Identifier &&
             (peek(1).kind == TokenKind::Colon || peek(1).kind == TokenKind::Less));
-  }
-
-  bool Parser::isClearSimpleTypeName(std::string_view name) const {
-    return builtinTypeFromName(name).has_value() ||
-           typeParamsInScope_.contains(std::string(name)) ||
-           structNames_.contains(std::string(name));
   }
 
   bool Parser::shouldParseTypeFirstBinding() const {
@@ -807,47 +769,6 @@ namespace noria {
     std::ostringstream out;
     out << message << ", got '" << peek().text << "' (" << tokenKindName(peek().kind) << ")";
     throw CompileError(formatDiagnostic(peek().location, out.str()));
-  }
-
-  Type Parser::parseTypeArgument(std::string_view message) {
-    if (peek().kind == TokenKind::Identifier) {
-      if (const std::optional<ImplementationTag> tag = implementationTagFromName(peek().text)) {
-        advance();
-        return Type::implementationTag(*tag);
-      }
-    }
-
-    return parseTypeAnnotation(message);
-  }
-
-  Type Parser::parseTypeAnnotation(std::string_view message) {
-    if (peek().kind == TokenKind::LeftBracket) {
-      advance();
-      Type elementType = parseTypeAnnotation("expected array element type");
-      expect(TokenKind::RightBracket, "expected ']' after array element type");
-      return Type::array(std::move(elementType));
-    }
-
-    const Token& token = expect(TokenKind::Identifier, message);
-
-    if (typeParamsInScope_.contains(token.text)) {
-      return Type::typeParam(token.text);
-    }
-
-    if (std::optional<Type> builtinType = builtinTypeFromName(token.text)) {
-      return *builtinType;
-    }
-
-    if (const std::optional<ImplementationTag> tag = implementationTagFromName(token.text)) {
-      return Type::implementationTag(*tag);
-    }
-
-    if (peek().kind == TokenKind::Less) {
-      std::vector<Type> typeArgs = parseTypeArguments();
-      return Type::structType(token.text, std::move(typeArgs));
-    }
-
-    return Type::structType(token.text);
   }
 
   ast::BinaryOperator Parser::binaryOperatorFromToken(TokenKind kind) const {
