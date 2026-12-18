@@ -7,11 +7,21 @@ This page reports what the committed benchmark measures, attributes the gain to 
 ## Reproduce
 
 ```sh
-just bench                 # 100 rounds, 5 trials, inputs = examples/basic
-just bench 100 5 <dir>     # rounds, trials, input directory
+just bench-frontend                 # 100 rounds, 5 trials, inputs = examples/basic
+just bench-frontend 100 5 <dir>     # rounds, trials, input directory
 ```
 
 The recipe builds [`bench/noria_bench.cpp`](../bench/noria_bench.cpp) in Release mode in `build-bench/` and writes per-trial timings to `build-bench/bench.csv`. The run reported below is committed in [`bench/results/`](../bench/results/).
+
+This page is about compiler speed. For how fast the programs Noria produces run, compared with C++ and Rust, see [BENCHMARKS.md](BENCHMARKS.md). `just bench` runs both suites; the [benchmark workflow](../.github/workflows/bench.yml) runs it in CI with fewer front-end rounds (20 rounds, 3 trials).
+
+## One compile, phase by phase
+
+`noria --time-phases` prints the wall time of each phase of a single compile to stderr: `lex`, `parse`, `imports` (only when the program imports modules), `typecheck`, `monomorphize`, `ir`, and for `noria build` also `opt -O<n>`, `llc` and `link`. Use it to see where one slow compile spends its time, including how the front end compares with the LLVM backend. It is a diagnostic, not a benchmark: quote numbers from the harness above.
+
+```sh
+build/noria build --time-phases -O2 examples/basic/factorial.noria -o build/factorial
+```
 
 ## What is measured
 
