@@ -706,6 +706,33 @@ fn main() -> i32 {
   expect(reassignedIr.find("define i32 @main") != std::string::npos,
          "move-assigned generator remains usable");
 
+  // --time-phases: phases are recorded in pipeline order, and timing does not change the output.
+  {
+    constexpr std::string_view timedSource = "fn main() -> i32 { return 7; }";
+    noria::PhaseTimings timings;
+    noria::CompileOptions timedOptions;
+    timedOptions.phaseTimings = &timings;
+    const noria::PipelineOutput timed =
+        noria::compileSource(timedSource, noria::StopAfter::Ir, timedOptions);
+    const noria::PipelineOutput untimed = noria::compileSource(timedSource, noria::StopAfter::Ir);
+    expect(timed.LLVM == untimed.LLVM, "phase timing does not change the generated IR");
+
+    const std::array<std::string_view, 5> expectedPhases{"lex", "parse", "typecheck",
+                                                         "monomorphize", "ir"};
+    bool phasesMatch = timings.phases.size() == expectedPhases.size();
+    for (std::size_t i = 0; phasesMatch && i < expectedPhases.size(); ++i) {
+      phasesMatch = timings.phases[i].phase == expectedPhases[i] && timings.phases[i].seconds >= 0.0;
+    }
+    expect(phasesMatch, "phase timings list lex, parse, typecheck, monomorphize, ir in order");
+
+    noria::PhaseTimings tokensOnly;
+    noria::CompileOptions tokenOptions;
+    tokenOptions.phaseTimings = &tokensOnly;
+    noria::compileSource(timedSource, noria::StopAfter::Tokens, tokenOptions);
+    expect(tokensOnly.phases.size() == 1 && tokensOnly.phases[0].phase == "lex",
+           "stopping after tokens records only the lex phase");
+  }
+
   if (failures != 0) {
     std::cerr << failures << " compiler facade test failure(s)\n";
     return EXIT_FAILURE;
