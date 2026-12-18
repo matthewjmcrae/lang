@@ -10,6 +10,7 @@ This repository is deliberately scoped as a focused language implementation rath
 | [Engineering](ENGINEERING.md) | Pipeline invariants, ownership, runtime layouts, design decisions, and tradeoffs |
 | [Performance](PERFORMANCE.md) | Benchmark methodology, optimization attribution, cache design, and measurement limits |
 | [Language reference](SYNTAX.md) | Implemented syntax, semantics, standard-library APIs, traps, and limitations |
+| [Contributing](../CONTRIBUTING.md) | Commit and merge conventions, including keeping granular history |
 
 ## Project Highlights
 
