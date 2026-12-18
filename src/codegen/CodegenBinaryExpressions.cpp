@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <limits>
 #include <optional>
+#include <stdint.h>
 #include <string>
 
 namespace noria::codegen_detail {
@@ -57,7 +58,7 @@ namespace noria::codegen_detail {
                                                           IREmitter& emitter,
                                                           FunctionCodegenContext& context) const {
     const Value left = generateRvalue(*binary.left, emitter, context);
-    const int labelId = emitter.freshLabelId();
+    const uint32_t labelId = emitter.freshLabelId();
     const std::string shortCircuitLabel =
         (binary.op == ast::BinaryOperator::And ? "and.short" : "or.short") +
         std::to_string(labelId);

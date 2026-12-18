@@ -5,6 +5,7 @@
 #include "noria/SemanticTables.hpp"
 #include "noria/Types.hpp"
 
+#include <stdint.h>
 #include <string>
 
 namespace noria::codegen_detail {
@@ -55,7 +56,7 @@ namespace noria::codegen_detail {
       emitter.line(length + " = load i64, ptr " + value.text);
 
       if (typeContainsManaged(elementType, context)) {
-        const int labelId = emitter.freshLabelId();
+        const uint32_t labelId = emitter.freshLabelId();
         const std::string indexSlot = emitter.freshTemp();
         emitter.line(indexSlot + " = alloca i64");
         emitter.line("store i64 0, ptr " + indexSlot);
@@ -144,7 +145,7 @@ namespace noria::codegen_detail {
       const std::string destElements = emitter.freshTemp();
       emitter.line(destElements + " = getelementptr inbounds i8, ptr " + cloneBase + ", i64 8");
 
-      const int labelId = emitter.freshLabelId();
+      const uint32_t labelId = emitter.freshLabelId();
       const std::string indexSlot = emitter.freshTemp();
       emitter.line(indexSlot + " = alloca i64");
       emitter.line("store i64 0, ptr " + indexSlot);
@@ -223,7 +224,7 @@ namespace noria::codegen_detail {
 
     const std::string owned = emitter.freshTemp();
     emitter.line(owned + " = load i1, ptr " + local.ownedSlot);
-    const int labelId = emitter.freshLabelId();
+    const uint32_t labelId = emitter.freshLabelId();
     const std::string bodyLabel = "drop.local.body" + std::to_string(labelId);
     const std::string endLabel = "drop.local.end" + std::to_string(labelId);
     emitter.emitCondBranch(owned, bodyLabel, endLabel);

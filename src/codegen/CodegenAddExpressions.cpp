@@ -4,6 +4,7 @@
 
 #include "CodegenSupport.hpp"
 
+#include <stdint.h>
 #include <string>
 
 namespace noria::codegen_detail {
@@ -76,7 +77,7 @@ namespace noria::codegen_detail {
     const std::string resultElements = emitter.freshTemp();
     emitter.line(resultElements + " = getelementptr inbounds i8, ptr " + result + ", i64 8");
 
-    const int labelId = emitter.freshLabelId();
+    const uint32_t labelId = emitter.freshLabelId();
     const std::string indexSlot = emitter.freshTemp();
     emitter.line(indexSlot + " = alloca i64");
     emitter.line("store i64 0, ptr " + indexSlot);
@@ -156,7 +157,7 @@ namespace noria::codegen_detail {
     memory_.emitTrapUnless(sameLength, "sequence.add.length", emitter, context,
                            "sequence addition requires equal lengths\n");
 
-    const int labelId = emitter.freshLabelId();
+    const uint32_t labelId = emitter.freshLabelId();
     const std::string indexSlot = emitter.freshTemp();
     emitter.line(indexSlot + " = alloca i32");
     emitter.line("store i32 0, ptr " + indexSlot);
