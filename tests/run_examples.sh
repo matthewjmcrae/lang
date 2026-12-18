@@ -26,10 +26,10 @@ print_failure_context() {
 report_failure() {
   local status="$1"
   local command="$2"
-  local line="$3"
+  local location="$3"
 
   trap - ERR
-  printf '[noria-tests] failed command (line %s): %s\n' "${line}" "${command}" >&2
+  printf '[noria-tests] failed command (%s): %s\n' "${location}" "${command}" >&2
   print_failure_context
   exit "${status}"
 }
@@ -50,7 +50,7 @@ set_case() {
   CURRENT_CASE="$1"
 }
 
-trap 'report_failure "$?" "$BASH_COMMAND" "$LINENO"' ERR
+trap 'report_failure "$?" "$BASH_COMMAND" "${BASH_SOURCE[0]#"${ROOT_DIR}/"}:${LINENO}"' ERR
 
 LLVM_BIN="${LLVM_BIN:-}"
 if [[ -n "${LLVM_BIN}" ]]; then
