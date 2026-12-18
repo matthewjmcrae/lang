@@ -38,7 +38,11 @@ set(NORIA_CORE_SOURCES
   src/monomorphize/SpecializationClone.cpp
   src/monomorphize/SpecializationRewrite.cpp
   src/monomorphize/SpecializationTypes.cpp
-  src/Parser.cpp
+  src/parser/Parser.cpp
+  src/parser/ParserDeclarations.cpp
+  src/parser/ParserExpressions.cpp
+  src/parser/ParserStatements.cpp
+  src/parser/ParserTypes.cpp
   src/typecheck/TypeChecker.cpp
   src/typecheck/TypeCheckerCalls.cpp
   src/typecheck/TypeCheckerContext.cpp
