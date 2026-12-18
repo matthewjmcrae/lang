@@ -16,6 +16,7 @@ set(NORIA_CORE_SOURCES
   src/AstPrinter.cpp
   src/AstVisitor.cpp
   src/codegen/Codegen.cpp
+  src/codegen/CodegenAddExpressions.cpp
   src/codegen/CodegenBinaryExpressions.cpp
   src/codegen/CodegenBuiltins.cpp
   src/codegen/CodegenExpressions.cpp
