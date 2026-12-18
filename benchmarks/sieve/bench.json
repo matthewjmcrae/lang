@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "name": "sieve",
+  "description": "Sieve of Eratosthenes up to N: sequential and strided writes to a growable buffer.",
+  "tags": ["memory", "indexing", "bounds-checks"],
+  "input": "embedded",
+  "timing": "external",
+  "sizes": {"small": 100000, "default": 50000000, "large": 200000000},
+  "languages": {"noria": "main.noria", "cpp": "main.cpp", "rust": "main.rs"},
+  "expected": {"small": "expected.small.txt", "default": "expected.txt", "large": "expected.large.txt"},
+  "known_failures": [
+    {
+      "language": "noria",
+      "sizes": ["default", "large"],
+      "profiles": ["O0"],
+      "reason": "At -O0 the compiler emits each `let` local's alloca where it is declared instead of in the entry block, so a `let` inside a loop grows the stack every iteration. Stdlib loops such as __noria_sequence_drop then use about 16 bytes of stack per element and overflow the 8 MiB stack on large containers. -O1 and above promote these slots to registers."
+    }
+  ],
+  "notes": "One byte per flag in every language (C++ uses std::vector<std::uint8_t>, not the bit-packed std::vector<bool>). Noria fills its Sequence with N pushes because [T] arrays cannot be allocated at a runtime size; C++ and Rust allocate zeroed storage in one call. Noria and Rust bounds-check each index; C++ operator[] does not."
+}

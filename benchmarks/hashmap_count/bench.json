@@ -1,0 +1,25 @@
+{
+  "schema_version": 1,
+  "name": "hashmap_count",
+  "description": "Count occurrences of N pseudo-random keys (about N/8 distinct) in a hash map, then do N lookups: hashing, probing and resizing.",
+  "tags": ["hashmap", "containers", "memory"],
+  "input": "embedded",
+  "timing": "external",
+  "sizes": {"small": 10000, "default": 2000000, "large": 8000000},
+  "languages": {"noria": "main.noria", "cpp": "main.cpp", "rust": "main.rs"},
+  "expected": {"small": "expected.small.txt", "default": "expected.txt", "large": "expected.large.txt"},
+  "known_failures": [
+    {
+      "language": "noria",
+      "sizes": ["large"],
+      "reason": "Stack overflow at every opt level: the compiler emits `let` allocas where they are declared, and in hashmap_rehash two of them (key, value) survive -O2 inside the rehash loop, using about 32 bytes of stack per occupied slot. The 524,288 -> 1,048,576 slot rehash (at 393,217 entries) exceeds the 8 MiB stack; the large tier has about 1,000,001 distinct keys. Same root cause as the -O0 entry."
+    },
+    {
+      "language": "noria",
+      "sizes": ["default", "large"],
+      "profiles": ["O0"],
+      "reason": "At -O0 the compiler emits each `let` local's alloca where it is declared instead of in the entry block, so a `let` inside a loop grows the stack every iteration. Stdlib loops such as __noria_sequence_drop then use about 16 bytes of stack per element and overflow the 8 MiB stack on large containers. -O1 and above promote these slots to registers."
+    }
+  ],
+  "notes": "Each language uses its standard hash map with its default hasher: Noria Dictionary<i32, i32, hashmap> (open addressing), C++ std::unordered_map (separate chaining), Rust std::collections::HashMap (SwissTable with SipHash-1-3). The hasher and table design differ on purpose: this is what a program in each language gets by default."
+}

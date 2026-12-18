@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "primes_trial",
+  "description": "Count primes up to N by trial division: integer division, remainder and branches.",
+  "tags": ["integer", "division", "branches"],
+  "input": "embedded",
+  "timing": "external",
+  "sizes": {"small": 20000, "default": 3000000, "large": 10000000},
+  "languages": {"noria": "main.noria", "cpp": "main.cpp", "rust": "main.rs"},
+  "expected": {"small": "expected.small.txt", "default": "expected.txt", "large": "expected.large.txt"},
+  "notes": "Replaces Collatz, which needs 64-bit integers: chains starting below 1,000,000 reach about 5.7e10. Noria's i32 % and / also check for division by zero and INT_MIN / -1 at runtime."
+}

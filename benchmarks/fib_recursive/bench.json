@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "name": "fib_recursive",
+  "description": "Naive doubly recursive Fibonacci: function call overhead and recursion.",
+  "tags": ["calls", "recursion", "integer"],
+  "input": "embedded",
+  "timing": "external",
+  "sizes": {"small": 25, "default": 40, "large": 43},
+  "languages": {"noria": "main.noria", "cpp": "main.cpp", "rust": "main.rs"},
+  "expected": {"small": "expected.small.txt", "default": "expected.txt", "large": "expected.large.txt"}
+}
