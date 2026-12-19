@@ -14,6 +14,7 @@
 #include <optional>
 #include <spawn.h>
 #include <sstream>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <sys/wait.h>
@@ -41,7 +42,7 @@ namespace {
     std::filesystem::path outputPath;
     std::filesystem::path stdlibRoot;
     OutputMode outputMode = OutputMode::LlvmIr;
-    int optimizationLevel = 0;
+    uint32_t optimizationLevel = 0;
   };
 
   const char* displayName(const char* argv0) {
@@ -223,7 +224,7 @@ namespace {
     }
 
     if (arg == "-O0" || arg == "-O1" || arg == "-O2" || arg == "-O3") {
-      options.optimizationLevel = arg[2] - '0';
+      options.optimizationLevel = static_cast<uint32_t>(arg[2] - '0');
       return true;
     }
 
@@ -423,7 +424,7 @@ namespace {
     }
   };
 
-  std::string optimizeLlvmIr(const std::string& llvmIr, int optimizationLevel) {
+  std::string optimizeLlvmIr(const std::string& llvmIr, uint32_t optimizationLevel) {
     if (optimizationLevel == 0) {
       return llvmIr;
     }
