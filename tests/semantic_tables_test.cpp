@@ -166,6 +166,19 @@ int main() {
            "hash supported type kinds");
   }
 
+  // These two tables own vectors, so they cannot be constexpr and the static_asserts in
+  // SemanticTables.hpp do not cover them: check each row sits at its enumerator's index.
+  const auto& tagTable = noria::implementationTagTable();
+  for (std::size_t index = 0; index < tagTable.size(); ++index) {
+    expect(static_cast<std::size_t>(tagTable[index].tag) == index,
+           "implementation tag row matches its enumerator");
+  }
+  const auto& operationTable = noria::requiredOperationTable();
+  for (std::size_t index = 0; index < operationTable.size(); ++index) {
+    expect(static_cast<std::size_t>(operationTable[index].operation) == index,
+           "required operation row matches its enumerator");
+  }
+
   if (failures != 0) {
     std::cerr << failures << " semantic table test(s) failed\n";
     return EXIT_FAILURE;

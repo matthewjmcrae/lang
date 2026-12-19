@@ -11,6 +11,7 @@ namespace noria {
     LessThan,
     Equality,
     Hash,
+    Count, // Not an operation: keep last. Sizes the tables in SemanticTables.hpp.
   };
 
   std::vector<RequiredOperation> requiredOperations(ImplementationTag tag);
