@@ -68,31 +68,36 @@ namespace noria {
                                           "invalid operation on __rt_ptr"));
     }
 
-    using BinaryCheck =
-        Type (ExpressionChecker::*)(const ast::BinaryExpression&, const Type&, const Type&) const;
-    static const std::unordered_map<BinaryTypeCheckRule, BinaryCheck, EnumHash<BinaryTypeCheckRule>>
-        checks = {
-            {BinaryTypeCheckRule::Logical, &ExpressionChecker::checkLogicalBinaryExpression},
-            {BinaryTypeCheckRule::Numeric, &ExpressionChecker::checkAdditiveBinaryExpression},
-            {BinaryTypeCheckRule::Integer, &ExpressionChecker::checkIntegerBinaryExpression},
-            {BinaryTypeCheckRule::OrderedComparison,
-             &ExpressionChecker::checkOrderedComparisonExpression},
-            {BinaryTypeCheckRule::Equality, &ExpressionChecker::checkEqualityExpression},
-        };
-
     const BinaryOperatorInfo* info = binaryOperatorInfo(binary.op);
     if (info == nullptr) {
       throw CompileError("typecheck: internal error: unknown binary operator");
     }
 
-    const auto check = checks.find(info->typeCheckRule);
-    if (check == checks.end()) {
+    std::optional<Type> result;
+    switch (info->typeCheckRule) {
+    case BinaryTypeCheckRule::Logical:
+      result = checkLogicalBinaryExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::Numeric:
+      result = checkAdditiveBinaryExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::Integer:
+      result = checkIntegerBinaryExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::OrderedComparison:
+      result = checkOrderedComparisonExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::Equality:
+      result = checkEqualityExpression(binary, left, right);
+      break;
+    }
+
+    if (!result) {
       throw CompileError("typecheck: internal error: unknown binary type-check rule");
     }
 
-    const Type result = (this->*check->second)(binary, left, right);
-    rejectStaticallyInvalidIntegerOperation(binary, result);
-    return result;
+    rejectStaticallyInvalidIntegerOperation(binary, *result);
+    return *result;
   }
 
   void ExpressionChecker::rejectStaticallyInvalidIntegerOperation(const ast::BinaryExpression& binary,
