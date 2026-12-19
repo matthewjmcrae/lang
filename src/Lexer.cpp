@@ -147,8 +147,6 @@ namespace noria {
       advance();
     }
 
-    //std::string text(source_.substr(startIndex, index_ - startIndex)); inefficient
-
     if (auto keyword = keywords.find(text); keyword != keywords.end())
       return makeToken(keyword->second, std::move(text), start);
 
