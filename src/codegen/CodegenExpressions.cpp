@@ -12,6 +12,7 @@
 #include <cstdint>
 #include <limits>
 #include <sstream>
+#include <stdint.h>
 #include <string_view>
 #include <system_error>
 #include <unordered_map>
@@ -240,7 +241,7 @@ namespace noria::codegen_detail {
 
       const Value contains = emitStandardContainerCall(
           container, ContainerOperation::Contains, typeArgs, {base, indexValue}, emitter, context);
-      const int labelId = emitter.freshLabelId();
+      const uint32_t labelId = emitter.freshLabelId();
       const std::string present = "dictionary.index.present" + std::to_string(labelId);
       const std::string missing = "dictionary.index.missing" + std::to_string(labelId);
       const std::string ready = "dictionary.index.ready" + std::to_string(labelId);

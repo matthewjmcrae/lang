@@ -4,6 +4,7 @@
 
 #include "noria/Types.hpp"
 
+#include <stdint.h>
 #include <string>
 #include <string_view>
 
@@ -46,7 +47,7 @@ namespace noria::codegen_detail {
   void MemoryEmitter::emitTrapUnless(const std::string& condition, std::string_view labelPrefix,
                                      IREmitter& emitter, FunctionCodegenContext& context,
                                      std::string_view message) const {
-    const int labelId = emitter.freshLabelId();
+    const uint32_t labelId = emitter.freshLabelId();
     const std::string trapLabel = std::string(labelPrefix) + ".fail" + std::to_string(labelId);
     const std::string contLabel = std::string(labelPrefix) + ".ok" + std::to_string(labelId);
     emitter.emitCondBranch(condition, contLabel, trapLabel);
