@@ -285,25 +285,21 @@ namespace noria {
 
   Type ExpressionChecker::checkUnaryExpression(const ast::UnaryExpression& unary,
                                          const Type& operandType) const {
-    using UnaryCheck = Type (ExpressionChecker::*)(const ast::UnaryExpression&, const Type&) const;
-    static const std::unordered_map<UnaryTypeCheckRule, UnaryCheck, EnumHash<UnaryTypeCheckRule>>
-        checks = {
-            {UnaryTypeCheckRule::Numeric, &ExpressionChecker::checkNumericUnaryExpression},
-            {UnaryTypeCheckRule::Boolean, &ExpressionChecker::checkBooleanUnaryExpression},
-            {UnaryTypeCheckRule::Integer, &ExpressionChecker::checkIntegerUnaryExpression},
-        };
-
     const UnaryOperatorInfo* info = unaryOperatorInfo(unary.op);
     if (info == nullptr) {
       throw CompileError("typecheck: internal error: unknown unary operator");
     }
 
-    const auto check = checks.find(info->typeCheckRule);
-    if (check == checks.end()) {
-      throw CompileError("typecheck: internal error: unknown unary type-check rule");
+    switch (info->typeCheckRule) {
+    case UnaryTypeCheckRule::Numeric:
+      return checkNumericUnaryExpression(unary, operandType);
+    case UnaryTypeCheckRule::Boolean:
+      return checkBooleanUnaryExpression(unary, operandType);
+    case UnaryTypeCheckRule::Integer:
+      return checkIntegerUnaryExpression(unary, operandType);
     }
 
-    return (this->*check->second)(unary, operandType);
+    throw CompileError("typecheck: internal error: unknown unary type-check rule");
   }
 
   Type ExpressionChecker::checkNumericUnaryExpression(const ast::UnaryExpression& unary,
