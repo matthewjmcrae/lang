@@ -1,6 +1,7 @@
 #pragma once
 
 #include <array>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 
@@ -9,7 +10,7 @@ namespace noria::runtime {
 #if defined(__APPLE__)
   inline std::string macOSDeploymentVersion() {
 #if defined(__ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__)
-    constexpr int deploymentTarget = __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__;
+    constexpr uint32_t deploymentTarget = __ENVIRONMENT_MAC_OS_X_VERSION_MIN_REQUIRED__;
     return std::to_string(deploymentTarget / 10000) + "." +
            std::to_string((deploymentTarget / 100) % 100) + "." +
            std::to_string(deploymentTarget % 100);
