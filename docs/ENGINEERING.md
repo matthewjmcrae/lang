@@ -260,7 +260,7 @@ Runtime failures use a stable trap path with exit status 70 and diagnostic text.
 
 ## Performance engineering
 
-A historical in-process macrobenchmark ran 196 Noria inputs for 100 rounds and timed compiler phases through LLVM IR generation. It reduced aggregate phase time from 27.69s to 7.05s (74.5%, about 3.9×) across the full optimization sequence. Importantly, the initial module/specialization cache accounted for a 27% improvement; the final result also includes selective admission and frontier-only generic checking/rewriting. [PERFORMANCE.md](PERFORMANCE.md) records the phase breakdown, methodology, attribution, and limitations. The repository does not currently ship the timing harness or gate CI on performance, so the number is a historical controlled result rather than a claim about current wall time on arbitrary hardware.
+`just bench-frontend` compiles the 277 accepted corpus programs in-process through LLVM IR generation (front end only; no LLVM backend or linking) with each optimization switched on and off. With both the process-local LFU cache and frontier-only specialization enabled, aggregate time drops 1.60× for a single cold pass and 1.52× over 100 repeated rounds; the cache contributes about 1.35× and frontier-only specialization about 1.11×. [PERFORMANCE.md](PERFORMANCE.md) records the method, per-configuration results, and limitations. CI does not gate on performance.
 
 ### Compile-time work
 

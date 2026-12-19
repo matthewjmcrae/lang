@@ -22,6 +22,9 @@ compile_commands.json
 .vscode/
 .DS_Store
 
+# Python bytecode (scripts/bench)
+__pycache__/
+
 # Test / generated artifacts
 test-output/
 *.stderr

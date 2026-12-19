@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "nbody",
+  "description": "Five-body planetary simulation: f64 arithmetic, sqrt and small fixed-size data.",
+  "tags": ["float", "math", "struct"],
+  "input": "embedded",
+  "timing": "external",
+  "sizes": {"small": 1000, "default": 5000000, "large": 20000000},
+  "languages": {"noria": "main.noria", "cpp": "main.cpp", "rust": "main.rs"},
+  "expected": {"small": "expected.small.txt", "default": "expected.txt", "large": "expected.large.txt"},
+  "notes": "C++ and Rust keep an array of Body structs. Noria cannot yet store structs in a Sequence or array, so it keeps one Sequence<f64> per field (struct of arrays); switch it to structs when the language allows. All three evaluate floating-point expressions in the same order, without FMA contraction (C++ builds with -ffp-contract=off). Energies print as trunc(e * 1e9) so the output does not depend on float formatting."
+}

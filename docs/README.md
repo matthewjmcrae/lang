@@ -9,6 +9,7 @@ This repository is deliberately scoped as a focused language implementation rath
 | **This page** | Project scope, current status, build instructions, and a guided code tour |
 | [Engineering](ENGINEERING.md) | Pipeline invariants, ownership, runtime layouts, design decisions, and tradeoffs |
 | [Performance](PERFORMANCE.md) | Benchmark methodology, optimization attribution, cache design, and measurement limits |
+| [Benchmarks](BENCHMARKS.md) | Runtime benchmarks: the same programs in Noria, C++ and Rust, run in CI |
 | [Language reference](SYNTAX.md) | Implemented syntax, semantics, standard-library APIs, traps, and limitations |
 | [Contributing](../CONTRIBUTING.md) | Commit and merge conventions, including keeping granular history |
 
@@ -18,7 +19,7 @@ This repository is deliberately scoped as a focused language implementation rath
 - **Language features are backed by architecture.** Canonical types, visitor-based AST passes, shared semantic registries, place/rvalue separation, and a compiler facade keep later features from becoming one-off branches.
 - **Generics have real compile-time semantics.** Noria infers type arguments, checks tag-specific constraints, emits only reachable concrete specializations, detects recursive specialization cycles, and gives specializations deterministic names.
 - **Managed values have defined ownership behavior.** Strings, arrays, structs containing managed fields, and standard-library ADTs are cloned, borrowed, moved, and dropped explicitly by generated code,without a garbage collector. Default-initialized locals, field and index assignment, collection `+`, and projections of temporaries follow the same unique-ownership rule.
-- **Compiler performance work was driven by phase data.** A controlled in-process workload covering **19,600 compilations** improved from **27.69s to 7.05s** of aggregate compiler phase time,**74.5% less time** or **3.93× faster**,after process-local AST caching, selective cache admission, and frontier-only generic work. The [performance case study](PERFORMANCE.md) separates the effects and records the measurement limits.
+- **Compiler performance work is measured and reproducible.** On the 277 accepted corpus programs, compiled in-process through LLVM IR generation (front end only, no LLVM backend or linking), the process-local LFU cache and frontier-only specialization together cut aggregate time by **1.60×** for a single cold pass and **1.52×** over 100 repeated rounds. The cache contributes about 1.35× and frontier-only specialization about 1.11×. `just bench-frontend` reproduces the numbers; the [performance case study](PERFORMANCE.md) reports each effect separately and lists the measurement limits.
 - **Failure behavior is part of the contract.** The current regression suite compiles 277 accepted programs, rejects 148 semantic failures and 22 lexer/parser failures, runs native exit/stdout/trap checks, and includes 13 focused C++ test executables.
 - **Memory safety and resilience get dedicated workflows.** Compiler and generated-code sanitizers, portable leak checks, deterministic container reference models
 
@@ -185,7 +186,7 @@ The end-to-end harness validates more than successful compilation. It checks loc
 
 The harness also exercises `noria --help`, stdlib discovery through `PATH` from another directory, the `cmake --install` layout, and the same-LLVM `llc` object path used before host linking. GitHub Actions requires both `opt` and `llc` and runs normal, sanitizer, and required leak lanes on macOS and Ubuntu.
 
-See [PERFORMANCE.md](PERFORMANCE.md) for the historical 19,600-run measurement. It is documented separately because the repository does not currently ship a benchmark target or enforce performance thresholds in CI.
+See [PERFORMANCE.md](PERFORMANCE.md) for the front-end benchmark (`just bench-frontend`) and [BENCHMARKS.md](BENCHMARKS.md) for the runtime comparison with C++ and Rust (`just bench-runtime`); `just bench` runs both. Performance thresholds are not enforced in CI.
 
 ## Current Boundaries
 
@@ -208,4 +209,4 @@ AI was especially useful for test-driven development. Before implementing a new 
 
 I also used AI to quickly explore unfamiliar technical concepts. While designing Noria’s memory model, for example, I used it to compare garbage collection and C++ style ownership approaches, helping me map out the tradeoffs before choosing a direction.
 
-AI had many limitations as AI implementations were often correct at a high level, but had problems at the systems level. Many AI implementations were inefficient and leaked memory. This is where my architectural decisions became especially important, both in shaping Noria’s memory model and in the performance work that ultimately reduced compile times by almost 4x.
+AI had many limitations as AI implementations were often correct at a high level, but had problems at the systems level. Many AI implementations were inefficient and leaked memory. This is where my architectural decisions became especially important, both in shaping Noria’s memory model and in the performance work on caching and generic specialization.

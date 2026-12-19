@@ -2,31 +2,75 @@
 
 Noria's compiler performance work began with phase measurements, not a presumed hot path. The main finding was that parsing was cheap relative to repeatedly resolving source-written standard-library modules and cloning, checking, and rewriting generic specializations. The implemented response combines bounded process-local caching with less repeated generic work.
 
-This page separates the measured result from the current design and states what the historical experiment can and cannot prove. For broader architecture, see [ENGINEERING.md](ENGINEERING.md); for build and test commands, see the [project overview](README.md).
+This page reports what the committed benchmark measures, attributes the gain to each optimization separately, and states the limits of the measurement. For broader architecture, see [ENGINEERING.md](ENGINEERING.md); for build and test commands, see the [project overview](README.md).
 
-## Result and attribution
+## Reproduce
 
-The final historical experiment processed 196 Noria inputs for 100 rounds: 19,600 in-process compilations through LLVM IR generation. In the same benchmark environment, aggregate timed compiler phases changed as follows:
+```sh
+just bench-frontend                 # 100 rounds, 5 trials, inputs = examples/basic
+just bench-frontend 100 5 <dir>     # rounds, trials, input directory
+```
 
-| Implementation point | Aggregate time | Change from baseline |
-| --- | ---: | ---: |
-| Before reusable AST-component caching | 27.69s | baseline |
-| Parsed-module and stdlib-specialization cache | 20.15s | 27.2% reduction |
-| Selective admission + frontier-only specialization work | 7.05s | 74.5% reduction; 3.93× faster |
+The recipe builds [`bench/noria_bench.cpp`](../bench/noria_bench.cpp) in Release mode in `build-bench/` and writes per-trial timings to `build-bench/bench.csv`. The run reported below is committed in [`bench/results/`](../bench/results/).
 
+This page is about compiler speed. For how fast the programs Noria produces run, compared with C++ and Rust, see [BENCHMARKS.md](BENCHMARKS.md). `just bench` runs both suites; the [benchmark workflow](../.github/workflows/bench.yml) runs it in CI with fewer front-end rounds (20 rounds, 3 trials).
 
-The final phase totals were:
+## One compile, phase by phase
 
-| Phase | Aggregate time | Share | Invocations |
+`noria --time-phases` prints the wall time of each phase of a single compile to stderr: `lex`, `parse`, `imports` (only when the program imports modules), `typecheck`, `monomorphize`, `ir`, and for `noria build` also `opt -O<n>`, `llc` and `link`. Use it to see where one slow compile spends its time, including how the front end compares with the LLVM backend. It is a diagnostic, not a benchmark: quote numbers from the harness above.
+
+```sh
+build/noria build --time-phases -O2 examples/basic/factorial.noria -o build/factorial
+```
+
+## What is measured
+
+- **Inputs:** every `.noria` file in `examples/basic`: the 277 accepted programs from the test corpus (all 277 compile). 105 import stdlib modules; 24 declare their own generics. The 170 rejected corpus programs are tests, not benchmark inputs.
+- **Timed:** `compileSource(source, StopAfter::Ir)` in-process: lexing, parsing, import resolution, type checking, monomorphization, and LLVM IR text generation. Sources are read into memory before timing starts.
+- **Not timed:** the LLVM optimizer and backend (`opt`/`llc`), assembling, linking, process start-up, and file I/O. This is front-end time, not end-to-end build time.
+- **Workloads:**
+  - *cold:* each input compiled once (277 compilations), with the process cache cleared at the start of the pass.
+  - *repeat:* all inputs compiled for 100 rounds in one process (27,700 compilations), cache cleared once at the start. This is a warm-cache, repeated-input workload; it is not how a normal one-shot `noria` invocation runs.
+- **Configurations:** both workloads run in all four combinations of two switches on `CompileOptions` (defaults = production):
+  - `useProcessCache`: the parsed-module and stdlib-specialization LFU caches (including selective admission).
+  - `frontierOnlySpecialization`: when off, each monomorphization round also re-checks every specialization emitted in earlier rounds, which reconstructs the pre-worklist cost model. It is a benchmark switch, not the original pre-worklist code.
+- **Correctness guard:** every configuration must emit byte-identical IR (compared by hash) for every input in every round, or the benchmark fails.
+- **Statistics:** 5 trials with configurations interleaved within each trial, after one untimed warm-up pass; medians are reported, with min/max in the raw results.
+- **Environment:** Apple M4 (24 GB), macOS 26.0.1, Apple clang 17.0.0, CMake `Release` (`-O3 -DNDEBUG`), on the commit that added `bench/`.
+
+## Results
+
+Median aggregate time inside `compileSource` (seconds):
+
+| Workload | Neither | Cache only | Frontier-only only | Both (production) |
+| --- | ---: | ---: | ---: | ---: |
+| cold, 277 compilations | 0.546 | 0.395 | 0.490 | 0.341 |
+| repeat, 27,700 compilations | 54.96 | 41.38 | 49.40 | 36.11 |
+
+Speedup relative to neither optimization:
+
+| Workload | Cache only | Frontier-only only | Both |
 | --- | ---: | ---: | ---: |
-| Monomorphization | 2.29s | 32.5% | 19,600 |
-| Import resolution | 1.88s | 26.7% | 6,400 |
-| LLVM IR generation | 1.73s | 24.5% | 19,600 |
-| Lexing + parsing | 0.66s | 9.4% | 19,600 |
-| Type checking | 0.49s | 6.9% | 19,600 |
-| **Total** | **7.05s** | **100%** | — |
+| cold | 1.38× | 1.11× | 1.60× (37.5% less time) |
+| repeat | 1.33× | 1.11× | 1.52× (34.3% less time) |
 
-Import resolution has fewer invocations because only inputs with imports enter that phase.
+Reading the results:
+
+- **The cache helps even when no input is compiled twice.** In the cold pass, 105 different programs import the same stdlib modules, so parsed modules and specializations are shared across inputs. The repeated workload adds little beyond that (1.33× vs 1.38×), so the cache gain is not an artifact of recompiling identical inputs.
+- **Frontier-only specialization is a smaller, independent gain** (about 1.11× in both workloads). Most inputs need few specialization rounds, so re-checking earlier rounds costs relatively little on this corpus.
+- **The effects are close to additive.** On the repeated workload the cache alone saves 13.6s and frontier-only alone saves 5.6s; together they save 18.8s.
+- **Selective admission is not measured separately.** It is part of the cache switch.
+
+## Limitations
+
+- Front-end only, as listed above; LLVM backend and linking time are excluded and would dilute these ratios in an end-to-end build.
+- One machine, one corpus. The corpus is a regression suite of small programs, not a sample of real-world code.
+- The "frontier-only off" configuration is a reconstruction of the old cost model, not the historical implementation.
+- No performance thresholds are enforced in CI.
+
+## Historical measurement (not reproducible)
+
+An earlier experiment, run before this harness existed, compiled 196 inputs for 100 rounds (19,600 compilations) through LLVM IR generation and recorded 27.69s before caching, 20.15s with the first cache, and 7.05s after selective admission and frontier-only specialization. That harness, its input set, and the pre-optimization code were never committed, so the numbers cannot be reproduced or attributed per optimization. They are superseded by the results above and should not be cited.
 
 ## What changed
 
@@ -49,7 +93,7 @@ The cache assumes files under a canonical stdlib root do not change during the p
 
 [`LFUCache`](../include/noria/LfuCache.hpp) groups entries into frequency buckets and keeps direct indexes from keys and frequencies to list nodes. Within the minimum-frequency bucket it evicts the oldest entry, making ties deterministic. Both indexes use Noria's own open-addressed [`HashTable`](../include/noria/HashTable.hpp), which uses double hashing and tombstones.
 
-LFU was chosen because frequently reused stdlib components should survive one-off specializations. Capacity bounds prevent a long-lived process from retaining every concrete instantiation. [`lfu_cache_test.cpp`](../tests/lfu_cache_test.cpp) covers promotion, tie-breaking, capacity churn, duplicate admission, disabled capacity, and index reuse after `clear()`.
+LFU was chosen because frequently reused stdlib components should survive one-off specializations. Capacity bounds prevent a long-lived process from retaining every concrete instantiation. Admission is part of the policy: a new entry starts at frequency 1 and can only displace the oldest frequency-1 entry. When the cache is full and every resident has been read at least once, the new entry is not admitted and `put` returns `false`. [`lfu_cache_test.cpp`](../tests/lfu_cache_test.cpp) covers promotion, the admission rule, tie-breaking, capacity churn, duplicate admission, disabled capacity, and index reuse after `clear()`.
 
 ### Frontier-only generic work
 
