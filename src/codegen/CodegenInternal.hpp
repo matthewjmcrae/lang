@@ -13,6 +13,7 @@
 
 #include <optional>
 #include <sstream>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -59,7 +60,7 @@ namespace noria::codegen_detail {
     std::unordered_map<std::string, FunctionBinding> functions;
     std::unordered_map<std::string, StructLayout> structs;
     std::ostringstream globals;
-    int nextStringGlobal = 0;
+    uint32_t nextStringGlobal = 0;
     const std::unordered_map<std::string, std::vector<Type>>& functionSpecializationTypeArgs;
     const std::unordered_map<std::string, std::vector<Type>>& structSpecializationTypeArgs;
   };
