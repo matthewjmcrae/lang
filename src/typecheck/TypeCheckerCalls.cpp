@@ -383,12 +383,12 @@ namespace noria {
       return;
     }
 
-    const std::size_t dollar = session().currentFunctionName.find('$');
-    if (dollar == std::string::npos) {
+    const std::size_t dollarIndex = session().currentFunctionName.find('$');
+    if (dollarIndex == std::string::npos) {
       return;
     }
 
-    const std::string templateName = session().currentFunctionName.substr(0, dollar);
+    const std::string templateName = session().currentFunctionName.substr(0, dollarIndex);
     const auto family = environment().genericFunctions.find(templateName);
     if (family == environment().genericFunctions.end() || family->second.empty()) {
       return;
