@@ -9,7 +9,6 @@
 #include "CodegenSupport.hpp"
 #include <array>
 #include <charconv>
-#include <cstdint>
 #include <limits>
 #include <sstream>
 #include <stdint.h>
@@ -293,9 +292,9 @@ namespace noria::codegen_detail {
   Value ExpressionEmitter::emitCheckedF64ToI32Cast(const Value& source, IREmitter& emitter,
                                                    FunctionCodegenContext& context) const {
     constexpr double minimumInput =
-        static_cast<double>(std::numeric_limits<std::int32_t>::min()) - 1.0;
+        static_cast<double>(std::numeric_limits<int32_t>::min()) - 1.0;
     constexpr double maximumInput =
-        static_cast<double>(std::numeric_limits<std::int32_t>::max()) + 1.0;
+        static_cast<double>(std::numeric_limits<int32_t>::max()) + 1.0;
 
     const std::string aboveMinimum = emitter.freshTemp();
     emitter.line(aboveMinimum + " = fcmp ogt double " + source.text + ", " +

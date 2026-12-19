@@ -3,7 +3,6 @@
 #include "noria/Diagnostic.hpp"
 #include "noria/SemanticTables.hpp"
 
-#include <cstdint>
 #include <limits>
 #include <optional>
 #include <stdint.h>
@@ -148,7 +147,7 @@ namespace noria::codegen_detail {
 
       const std::string leftIsMin = emitter.freshTemp();
       emitter.line(leftIsMin + " = icmp eq i32 " + left.text + ", " +
-                   std::to_string(std::numeric_limits<std::int32_t>::min()));
+                   std::to_string(std::numeric_limits<int32_t>::min()));
       const std::string rightIsNegativeOne = emitter.freshTemp();
       emitter.line(rightIsNegativeOne + " = icmp eq i32 " + right.text + ", -1");
       const std::string overflows = emitter.freshTemp();
