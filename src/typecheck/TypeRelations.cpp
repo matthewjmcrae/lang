@@ -229,12 +229,11 @@ namespace noria {
       return type;
     }
 
-    const std::size_t dollarIndex = type.structName().find('$');
-    if (dollarIndex == std::string::npos) {
+    if (!isMangledName(type.structName())) {
       return type;
     }
 
-    return Type::structType(type.structName().substr(0, dollarIndex), specialization->second);
+    return Type::structType(std::string(templateNameOf(type.structName())), specialization->second);
   }
 
   void TypeRelations::unifyStructTypes(

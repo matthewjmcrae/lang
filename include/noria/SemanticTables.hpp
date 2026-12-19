@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
@@ -31,6 +32,33 @@ namespace noria {
       return static_cast<std::size_t>(std::underlying_type_t<Enum>(value));
     }
   };
+
+  // Names of specializations are mangled as "<template>$<type args>", e.g. "pair$s.i32$s.i32".
+  inline constexpr char mangledNameSeparator = '$';
+
+  inline bool isMangledName(std::string_view name) {
+    return name.find(mangledNameSeparator) != std::string_view::npos;
+  }
+
+  // The template a mangled specialization name was made from; any other name is returned as is.
+  inline std::string_view templateNameOf(std::string_view mangled) {
+    return mangled.substr(0, mangled.find(mangledNameSeparator));
+  }
+
+  // Module paths are "::"-separated; everything under "std" is the standard library.
+  inline bool isStdlibModule(std::string_view modulePath) {
+    return modulePath.starts_with("std::");
+  }
+
+  inline constexpr std::string_view hiddenNamePrefix = "__noria_";
+
+  // The compiler-internal name of a stdlib function (empty stays empty).
+  inline std::string hiddenName(std::string_view sourceName) {
+    if (sourceName.empty()) {
+      return {};
+    }
+    return std::string(hiddenNamePrefix).append(sourceName);
+  }
 
   enum class BinaryTypeCheckRule {
     Logical,
@@ -165,38 +193,9 @@ namespace noria {
     return "";
   }
 
-  inline std::string_view containerOperationHiddenName(StandardContainer container,
-                                                       ContainerOperation operation) {
-    switch (container) {
-    case StandardContainer::Sequence:
-      switch (operation) {
-      case ContainerOperation::New: return "__noria_sequence_new";
-      case ContainerOperation::Get: return "__noria_sequence_get";
-      case ContainerOperation::Set: return "__noria_sequence_set";
-      case ContainerOperation::Drop: return "__noria_sequence_drop";
-      case ContainerOperation::Clone: return "__noria_sequence_clone";
-      default: return "";
-      }
-    case StandardContainer::Dictionary:
-      switch (operation) {
-      case ContainerOperation::New: return "__noria_dictionary_new";
-      case ContainerOperation::Get: return "__noria_dictionary_get";
-      case ContainerOperation::Contains: return "__noria_dictionary_contains";
-      case ContainerOperation::Insert: return "__noria_dictionary_insert";
-      case ContainerOperation::Drop: return "__noria_dictionary_drop";
-      case ContainerOperation::Clone: return "__noria_dictionary_clone";
-      default: return "";
-      }
-    case StandardContainer::Set:
-      switch (operation) {
-      case ContainerOperation::New: return "__noria_set_new";
-      case ContainerOperation::Contains: return "__noria_set_contains";
-      case ContainerOperation::Drop: return "__noria_set_drop";
-      case ContainerOperation::Clone: return "__noria_set_clone";
-      default: return "";
-      }
-    }
-    return "";
+  inline std::string containerOperationHiddenName(StandardContainer container,
+                                                  ContainerOperation operation) {
+    return hiddenName(containerOperationSourceName(container, operation));
   }
 
   // Indexed by the enumerator's value: entries must stay in declaration order.
@@ -343,9 +342,7 @@ namespace noria {
 
   inline std::optional<StandardContainer>
   standardContainerKindFromStructName(std::string_view name) {
-    const std::size_t dollarIndex = name.find('$');
-    const std::string_view base =
-        dollarIndex == std::string_view::npos ? name : name.substr(0, dollarIndex);
+    const std::string_view base = templateNameOf(name);
     for (const StandardContainerInfo& info : standardContainerTable()) {
       if (base == info.structName) {
         return info.kind;

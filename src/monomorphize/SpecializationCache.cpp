@@ -4,6 +4,7 @@
 #include "../internal/SpecializationSupport.hpp"
 #include "noria/CompilerCache.hpp"
 #include "noria/Diagnostic.hpp"
+#include "noria/SemanticTables.hpp"
 #include "noria/ModuleResolver.hpp"
 
 #include <memory>
@@ -15,10 +16,6 @@ namespace noria::monomorphize_detail {
 
   namespace {
 
-    bool isStdlibOrigin(std::string_view modulePath) {
-      return modulePath.rfind("std::", 0) == 0;
-    }
-
     std::optional<std::string>
     stdlibFunctionSpecializationCacheKey(const SymbolOrigins* symbolOrigins,
                                          const SpecializationRequest& request,
@@ -27,7 +24,7 @@ namespace noria::monomorphize_detail {
         return std::nullopt;
       }
       const auto origin = symbolOrigins->functions.find(request.templateName);
-      if (origin == symbolOrigins->functions.end() || !isStdlibOrigin(origin->second)) {
+      if (origin == symbolOrigins->functions.end() || !isStdlibModule(origin->second)) {
         return std::nullopt;
       }
       return stdlibSpecializationCacheKey("fn", origin->second, mangledName);
@@ -41,7 +38,7 @@ namespace noria::monomorphize_detail {
         return std::nullopt;
       }
       const auto origin = symbolOrigins->structs.find(request.templateName);
-      if (origin == symbolOrigins->structs.end() || !isStdlibOrigin(origin->second)) {
+      if (origin == symbolOrigins->structs.end() || !isStdlibModule(origin->second)) {
         return std::nullopt;
       }
       return stdlibSpecializationCacheKey("struct", origin->second, mangledName);

@@ -166,6 +166,23 @@ int main() {
            "hash supported type kinds");
   }
 
+  expectText(noria::templateNameOf("pair$s.i32$s.i32"), "pair",
+             "template name of a specialization");
+  expectText(noria::templateNameOf("pair"), "pair", "template name of an unmangled name");
+  expect(noria::isMangledName("pair$s.i32") && !noria::isMangledName("pair"),
+         "mangled name detection");
+  expect(noria::isStdlibModule("std::sequence") && !noria::isStdlibModule("std") &&
+             !noria::isStdlibModule("stdx::sequence") && !noria::isStdlibModule(""),
+         "stdlib module detection");
+  expectText(noria::hiddenName("sequence_new"), "__noria_sequence_new", "hidden name");
+  expectText(noria::hiddenName(""), "", "hidden name of nothing stays empty");
+  expectText(noria::containerOperationHiddenName(noria::StandardContainer::Dictionary,
+                                                 noria::ContainerOperation::Insert),
+             "__noria_dictionary_insert", "container hidden name");
+  expectText(noria::containerOperationHiddenName(noria::StandardContainer::Set,
+                                                 noria::ContainerOperation::Get),
+             "", "unsupported container operation has no hidden name");
+
   if (failures != 0) {
     std::cerr << failures << " semantic table test(s) failed\n";
     return EXIT_FAILURE;

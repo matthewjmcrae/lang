@@ -169,7 +169,6 @@ namespace noria::typecheck_detail {
     void requireDefinableFunctionName(const ast::Function&) const;
     void validateGenericFunctionFamily(std::string_view, const std::vector<std::size_t>&) const;
     bool allowsInternalFunctionTypes(const ast::Function&) const;
-    bool isStdlibOrigin(const std::string&) const;
     bool isInternalModuleOrigin(const std::string&) const;
     bool isStdlibContext() const;
     void requireFunctionCallable(const std::string&, SourceLocation) const;
