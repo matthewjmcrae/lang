@@ -33,12 +33,6 @@ int main() {
   using noria::ast::BinaryOperator;
   using noria::ast::UnaryOperator;
 
-  expect(noria::binaryOperatorTable().size() == 18, "all binary operators have metadata");
-  expect(noria::unaryOperatorTable().size() == 3, "all unary operators have metadata");
-  expect(noria::typeKindTable().size() == 10, "all type kinds have metadata");
-  expect(noria::implementationTagTable().size() == 4, "all implementation tags have metadata");
-  expect(noria::requiredOperationTable().size() == 3, "all required operations have metadata");
-
   const noria::StandardContainerInfo* sequenceInfo =
       noria::standardContainerInfo("std::sequence", "sequence");
   expect(sequenceInfo != nullptr, "sequence container info exists");
