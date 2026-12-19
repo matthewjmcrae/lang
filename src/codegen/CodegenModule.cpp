@@ -208,7 +208,7 @@ namespace noria::codegen_detail {
       if (!context.declareLocal(
             parameter.name,
             std::move(binding),
-            ownership_.typeContainsManaged(parameterType, context))) {
+            ownership_.typeNeedsDrop(parameterType, context))) {
         throw CompileError("codegen: duplicate parameter '" + parameter.name + "'");
       }
 

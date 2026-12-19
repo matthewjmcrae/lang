@@ -152,7 +152,6 @@ namespace noria::codegen_detail {
         : memory_(memory), structs_(structs) {}
 
     bool typeNeedsDrop(const Type&, const FunctionCodegenContext&) const;
-    bool typeContainsManaged(const Type&, const FunctionCodegenContext&) const;
     void emitDropValue(const Value&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropLocal(const LocalBinding&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScope(Scope&, IREmitter&, FunctionCodegenContext&) const;

@@ -24,16 +24,11 @@ namespace noria::codegen_detail {
 
     const StructLayout& layout = structs_.lookupStructLayout(context, type);
     for (const Type& fieldType : layout.fieldTypes) {
-      if (typeContainsManaged(fieldType, context)) {
+      if (typeNeedsDrop(fieldType, context)) {
         return true;
       }
     }
     return false;
-  }
-
-  bool OwnershipEmitter::typeContainsManaged(const Type& type,
-                                             const FunctionCodegenContext& context) const {
-    return typeNeedsDrop(type, context);
   }
 
   void OwnershipEmitter::emitReleaseIfOwned(const Value& value, IREmitter& emitter,
@@ -55,7 +50,7 @@ namespace noria::codegen_detail {
       const std::string length = emitter.freshTemp();
       emitter.line(length + " = load i64, ptr " + value.text);
 
-      if (typeContainsManaged(elementType, context)) {
+      if (typeNeedsDrop(elementType, context)) {
         const uint32_t labelId = emitter.freshLabelId();
         const std::string indexSlot = emitter.freshTemp();
         emitter.line(indexSlot + " = alloca i64");
@@ -109,7 +104,7 @@ namespace noria::codegen_detail {
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];
-        if (!typeContainsManaged(fieldType, context)) {
+        if (!typeNeedsDrop(fieldType, context)) {
           continue;
         }
         const std::string fieldPointer =
@@ -197,7 +192,7 @@ namespace noria::codegen_detail {
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];
-        if (!typeContainsManaged(fieldType, context)) {
+        if (!typeNeedsDrop(fieldType, context)) {
           continue;
         }
         const std::string fieldPointer =

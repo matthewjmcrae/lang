@@ -35,7 +35,7 @@ namespace noria::codegen_detail {
     }
 
     if (!context_.declareLocal(letStatement.name, std::move(binding),
-                               state_.ownership_.typeContainsManaged(localType, context_))) {
+                               state_.ownership_.typeNeedsDrop(localType, context_))) {
       throw CompileError("codegen: duplicate local variable '" + letStatement.name + "'");
     }
 
