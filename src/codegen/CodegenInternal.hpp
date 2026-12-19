@@ -157,8 +157,7 @@ namespace noria::codegen_detail {
     void emitDropScope(Scope&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScopes(std::vector<Scope>&, IREmitter&, FunctionCodegenContext&) const;
     Value emitCloneValue(const Value&, IREmitter&, FunctionCodegenContext&) const;
-    void emitStoreManagedLocal(const LocalBinding&, const Value&, IREmitter&,
-                               FunctionCodegenContext&) const;
+    void emitStoreManagedLocal(const LocalBinding&, const Value&, IREmitter&) const;
     void emitAssignPlace(const LocalBinding&, Value, IREmitter&, FunctionCodegenContext&) const;
     void emitReleaseIfOwned(const Value&, IREmitter&, FunctionCodegenContext&) const;
 

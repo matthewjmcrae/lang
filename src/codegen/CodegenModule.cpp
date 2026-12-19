@@ -225,7 +225,7 @@ namespace noria::codegen_detail {
       }
 
       const LocalBinding& local = context.lookupLocal(parameter.name);
-      ownership_.emitStoreManagedLocal(local, parameterValue, emitter, context);
+      ownership_.emitStoreManagedLocal(local, parameterValue, emitter);
     }
 
     const bool emittedReturn =
