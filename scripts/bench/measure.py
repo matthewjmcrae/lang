@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import os
 import platform
+import shutil
 import signal
 import subprocess
 import sys
@@ -90,6 +91,20 @@ def run_once(argv: list[str], stdin: Path | None, timeout_s: float) -> RunResult
         timed_out=timed_out.is_set(),
         internal_ns=internal,
     )
+
+
+def rss_floor_bytes(timeout_s: float, runs: int = 3) -> int | None:
+    """Peak RSS reported for a program that does almost nothing.
+
+    On Linux the child's peak RSS includes the memory it inherited from this Python process
+    before it called exec, so no measured program can report less than this. Reports show
+    values near the floor as "at floor" instead of as the program's own memory use.
+    """
+    true = shutil.which("true")
+    if not true:
+        return None
+    peaks = [run_once([true], None, timeout_s).maxrss_bytes for _ in range(runs)]
+    return max(peaks)
 
 
 def normalize_output(text: str) -> str:

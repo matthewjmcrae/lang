@@ -19,6 +19,7 @@ from __future__ import annotations
 import argparse
 import csv
 import datetime as dt
+import hashlib
 import json
 import os
 import random
@@ -34,7 +35,7 @@ sys.path.insert(0, str(HERE))
 import report  # noqa: E402
 from languages import BuildRequest, Toolchain, ToolchainError, registry  # noqa: E402
 from manifest import Benchmark, ManifestError, discover  # noqa: E402
-from measure import git_info, host_info, normalize_output, run_once  # noqa: E402
+from measure import git_info, host_info, normalize_output, rss_floor_bytes, run_once  # noqa: E402
 
 RESULTS_SCHEMA_VERSION = 1
 DEFAULT_LABEL = "default"
@@ -331,6 +332,18 @@ def write_expected(benches, unverified, errors) -> None:
             print(f"  wrote {target.relative_to(REPO)} (agreed: {', '.join(sorted(langs))})")
 
 
+def file_sha256(path: Path) -> str | None:
+    """Lets reports tell two compilers that emitted the same binary (any timing difference is
+    pure noise) from a real code change."""
+    if not path.exists():
+        return None
+    digest = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
 def stats(values: list[int]) -> dict | None:
     if not values:
         return None
@@ -340,7 +353,8 @@ def stats(values: list[int]) -> dict | None:
     return {"n": n, "mean": mean, "min": min(values), "max": max(values), "stdev": var ** 0.5}
 
 
-def write_outputs(args, binaries, toolchains, profiles, chosen, errors, skipped, warnings, started) -> dict:
+def write_outputs(args, binaries, toolchains, profiles, chosen, errors, skipped, warnings, started,
+                  rss_floor: int | None) -> dict:
     rows = []
     for b in binaries:
         rows.append({
@@ -355,6 +369,7 @@ def write_outputs(args, binaries, toolchains, profiles, chosen, errors, skipped,
             "build_argv": b.build_argv,
             "build_seconds": round(b.build_seconds, 3),
             "binary_bytes": b.path.stat().st_size if b.path.exists() else None,
+            "binary_sha256": file_sha256(b.path),
             "stages": b.stages,
             "timing": b.bench.timing,
             "samples": b.samples,
@@ -364,7 +379,7 @@ def write_outputs(args, binaries, toolchains, profiles, chosen, errors, skipped,
         "schema_version": RESULTS_SCHEMA_VERSION,
         "started": started,
         "finished": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-        "host": host_info(),
+        "host": {**host_info(), "rss_floor_bytes": rss_floor},
         "git": git_info(REPO),
         "settings": {
             "runs": args.runs, "warmup": args.warmup, "seed": args.seed, "profiles": chosen,
@@ -424,13 +439,18 @@ def main(argv: list[str]) -> int:
     print(f"building {len(benches)} benchmark(s) for profile(s) {', '.join(chosen)}")
     binaries = build_all(args, benches, toolchains, adapters, profiles, chosen, errors, skipped)
     print("checking output and timing")
+    # Measured before and after timing: this process's own memory (the floor on Linux) can grow.
+    floors = [rss_floor_bytes(args.timeout)]
     unverified = measure_all(args, binaries, adapters, errors)
+    floors.append(rss_floor_bytes(args.timeout))
+    rss_floor = max((f for f in floors if f is not None), default=None)
     if args.write_expected:
         write_expected(benches, unverified, errors)
     elif unverified:
         print("note: no expected file for " + ", ".join(f"{n}/{t}" for n, t in sorted(unverified))
               + "; outputs were only checked against each other")
-    doc = write_outputs(args, binaries, toolchains, profiles, chosen, errors, skipped, warnings, started)
+    doc = write_outputs(args, binaries, toolchains, profiles, chosen, errors, skipped, warnings, started,
+                        rss_floor)
 
     summary = (args.out / "summary.md").read_text()
     if args.compare:

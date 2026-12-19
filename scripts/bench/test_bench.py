@@ -150,6 +150,32 @@ class ReportTests(unittest.TestCase):
         single = {"n": 1, "mean": 50.0, "min": 50.0, "max": 50.0}
         self.assertIn("no noise estimate", report.change(single, single | {"mean": 80.0}))
 
+    def test_identical_binaries_are_reported_as_noise(self) -> None:
+        # The first CI run showed bst_map 8% "faster" with non-overlapping ranges for a PR that
+        # did not change generated code.
+        main = {"mean": 870.0, "min": 840.0, "max": 908.0, "binary_sha256": "ab"}
+        pr = {"mean": 795.0, "min": 786.0, "max": 805.0, "binary_sha256": "ab"}
+        self.assertIn("faster", report.change(main, pr))
+        self.assertTrue(report.same_binary(main, pr))
+        self.assertFalse(report.same_binary(main, pr | {"binary_sha256": "cd"}))
+        self.assertFalse(report.same_binary(main | {"binary_sha256": None}, pr | {"binary_sha256": None}))
+        self.assertTrue(report.change(main, pr, identical=True).startswith("same binary"))
+
+    def test_peak_memory_at_floor_is_not_reported_as_the_programs_own(self) -> None:
+        def row(lang: str, rss: int) -> dict:
+            return {"benchmark": "b", "size": "default", "profile": "release", "language": lang,
+                    "label": "default", "stages": {}, "binary_bytes": 4096,
+                    "stats": {"wall_ns": {"n": 3, "mean": 5e7, "min": 5e7, "max": 5e7},
+                              "maxrss_bytes": {"n": 3, "mean": rss, "min": rss, "max": rss}}}
+        mib = 2**20
+        doc = {"settings": {"runs": 3, "warmup": 1, "profiles": ["release"],
+                            "profile_definitions": {"release": {"flags": {}}}},
+               "host": {"rss_floor_bytes": 18 * mib}, "toolchains": [],
+               "results": [row("noria", 18 * mib), row("cpp", 200 * mib)]}
+        text = report.summarize(doc)
+        self.assertIn("≤ floor (18.0 MiB) / 4 KiB", text)
+        self.assertIn("200.0 MiB / 4 KiB", text)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -16,6 +16,9 @@ FAST_NS = 20_000_000  # below this, process start-up dominates (or the work was 
 # Changes smaller than this are reported as noise even when the min-max ranges do not overlap:
 # with 3 runs, two identical binaries were measured up to a few percent apart (docs/BENCHMARKS.md).
 NOISE_FLOOR_PCT = 3.0
+# A peak-memory value this close to the measured floor (see measure.rss_floor_bytes) says only
+# that the program used no more than the floor.
+RSS_FLOOR_MARGIN = 1.05
 
 
 def display(language: str) -> str:
@@ -31,6 +34,10 @@ def fmt_ns(ns: float) -> str:
     return f"{ms:.2f} ms"
 
 
+def fmt_mib(n: float) -> str:
+    return f"{n / 2**20:.1f} MiB"
+
+
 def fmt_cell(st: dict | None) -> str:
     if not st:
         return "—"
@@ -39,10 +46,18 @@ def fmt_cell(st: dict | None) -> str:
     return f"{fmt_ns(st['mean'])} ({fmt_ns(st['min'])}–{fmt_ns(st['max'])})"
 
 
-def change(before: dict, after: dict) -> str:
+def same_binary(a: dict | None, b: dict | None) -> bool:
+    """Both rows ran byte-identical executables, so any timing difference between them is noise."""
+    sha = (a or {}).get("binary_sha256")
+    return bool(sha) and sha == (b or {}).get("binary_sha256")
+
+
+def change(before: dict, after: dict, identical: bool = False) -> str:
     """Percent change of the mean; '~noise' when the min–max ranges overlap or the change is
-    under NOISE_FLOOR_PCT."""
+    under NOISE_FLOOR_PCT. With ``identical`` (same binary), the change is reported as noise."""
     pct = (after["mean"] - before["mean"]) / before["mean"] * 100
+    if identical:
+        return f"same binary: noise ({pct:+.1f}%)"
     if before.get("n", 2) < 2 or after.get("n", 2) < 2:
         return f"{pct:+.1f}% (1 run: no noise estimate)"
     overlap = after["min"] <= before["max"] and before["min"] <= after["max"]
@@ -78,6 +93,7 @@ def summarize(doc: dict) -> str:
     settings = doc["settings"]
     git = doc.get("git", {})
     host = doc.get("host", {})
+    floor = host.get("rss_floor_bytes")
     out.append("## Runtime benchmarks: Noria vs C++ vs Rust\n")
     out.append(
         f"Commit `{(git.get('sha') or '?')[:12]}`{' (dirty)' if git.get('dirty') else ''} · "
@@ -149,7 +165,7 @@ def summarize(doc: dict) -> str:
                 for lab in labels[1:]:
                     other = cells.get((lang, lab))
                     if base and other and wall(base) and wall(other):
-                        line.append(change(wall(base), wall(other)))
+                        line.append(change(wall(base), wall(other), same_binary(base, other)))
                     else:
                         line.append("—")
             if ratio_noria:
@@ -167,6 +183,11 @@ def summarize(doc: dict) -> str:
 
         # Secondary metrics: peak memory and binary size.
         out.append("<details><summary>Peak memory and binary size</summary>\n")
+        if floor:
+            out.append(f"Peak memory is the largest of the timed runs. A trivial program measured "
+                       f"{fmt_mib(floor)} on this host: on Linux a child's peak includes memory "
+                       f"inherited from the harness before exec. Values at that floor are shown "
+                       f"as \"≤ floor\" and say only that the program used no more.\n")
         out.append("| Benchmark | Size | " + " | ".join(
             f"{column_title(k, keys)} RSS / binary" for k in keys) + " |")
         out.append("| --- | --- |" + " ---: |" * len(keys))
@@ -176,8 +197,12 @@ def summarize(doc: dict) -> str:
                 r = cells.get(k)
                 rss = (r or {}).get("stats", {}).get("maxrss_bytes")
                 size_b = (r or {}).get("binary_bytes")
-                line.append(
-                    f"{rss['max'] / 2**20:.1f} MiB / {size_b / 1024:.0f} KiB" if rss and size_b else "—")
+                if rss and size_b:
+                    at_floor = floor and rss["max"] <= floor * RSS_FLOOR_MARGIN
+                    mem = f"≤ floor ({fmt_mib(floor)})" if at_floor else fmt_mib(rss["max"])
+                    line.append(f"{mem} / {size_b / 1024:.0f} KiB")
+                else:
+                    line.append("—")
             out.append("| " + " | ".join(line) + " |")
         out.append("\n</details>\n")
 
@@ -244,7 +269,7 @@ def compare(base: dict, head: dict) -> str:
         bench, size, profile, lang, label = key
         name = f"{display(lang)} ({label})" if label else display(lang)
         out.append(f"| {bench} | {size} | {profile} | {name} | {fmt_ns(b['mean'])} | "
-                   f"{fmt_ns(h['mean'])} | {change(b, h)} |")
+                   f"{fmt_ns(h['mean'])} | {change(b, h, same_binary(bi[key], hi[key]))} |")
     only_base = sorted(set(bi) - set(hi))
     only_head = sorted(set(hi) - set(bi))
     if only_base or only_head:
