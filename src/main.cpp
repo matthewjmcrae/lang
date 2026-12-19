@@ -73,9 +73,9 @@ namespace {
   }
 
   void appendUnique(std::vector<std::filesystem::path>& paths, std::filesystem::path candidate) {
-    std::error_code ec;
-    const auto absolute = std::filesystem::absolute(candidate, ec);
-    if (!ec) {
+    std::error_code error;
+    const auto absolute = std::filesystem::absolute(candidate, error);
+    if (!error) {
       candidate = absolute.lexically_normal();
     }
     for (const auto& existing : paths) {
@@ -101,9 +101,9 @@ namespace {
     }
     return std::filesystem::path(buffer.data());
 #elif defined(__linux__)
-    std::error_code ec;
-    std::filesystem::path path = std::filesystem::read_symlink("/proc/self/exe", ec);
-    if (ec) {
+    std::error_code error;
+    std::filesystem::path path = std::filesystem::read_symlink("/proc/self/exe", error);
+    if (error) {
       return std::nullopt;
     }
     if (path.is_absolute()) {
@@ -123,9 +123,9 @@ namespace {
     const std::filesystem::path given(argv0);
     if (given != given.filename()) {
       appendUnique(directories, given.parent_path());
-      std::error_code ec;
-      const auto canonical = std::filesystem::canonical(given, ec);
-      if (!ec) {
+      std::error_code error;
+      const auto canonical = std::filesystem::canonical(given, error);
+      if (!error) {
         appendUnique(directories, canonical.parent_path());
       }
       return;
@@ -145,11 +145,11 @@ namespace {
                                             ? std::filesystem::path(".")
                                             : std::filesystem::path(std::string(dirView));
       const std::filesystem::path candidate = dir / given;
-      std::error_code ec;
-      if (std::filesystem::exists(candidate, ec) && !ec) {
+      std::error_code error;
+      if (std::filesystem::exists(candidate, error) && !error) {
         appendUnique(directories, dir);
-        const auto canonical = std::filesystem::canonical(candidate, ec);
-        if (!ec) {
+        const auto canonical = std::filesystem::canonical(candidate, error);
+        if (!error) {
           appendUnique(directories, canonical.parent_path());
         }
         return;
@@ -165,9 +165,9 @@ namespace {
     std::vector<std::filesystem::path> directories;
     if (const auto platform = platformExecutablePath()) {
       appendUnique(directories, platform->parent_path());
-      std::error_code ec;
-      const auto canonical = std::filesystem::canonical(*platform, ec);
-      if (!ec) {
+      std::error_code error;
+      const auto canonical = std::filesystem::canonical(*platform, error);
+      if (!error) {
         appendUnique(directories, canonical.parent_path());
       }
     }
@@ -193,12 +193,12 @@ namespace {
           exeDir.parent_path() / "share" / "noria" / "stdlib",
       };
       for (const auto& candidate : candidates) {
-        std::error_code ec;
-        if (!std::filesystem::is_directory(candidate, ec) || ec) {
+        std::error_code error;
+        if (!std::filesystem::is_directory(candidate, error) || error) {
           continue;
         }
-        const auto canonical = std::filesystem::canonical(candidate, ec);
-        if (!ec) {
+        const auto canonical = std::filesystem::canonical(candidate, error);
+        if (!error) {
           return canonical;
         }
         return candidate;
@@ -361,8 +361,8 @@ namespace {
   }
 
   bool pathExists(const std::filesystem::path& path) {
-    std::error_code ec;
-    return std::filesystem::exists(path, ec) && !ec;
+    std::error_code error;
+    return std::filesystem::exists(path, error) && !error;
   }
 
   std::string llvmToolPath(std::string_view toolName) {
@@ -397,10 +397,10 @@ namespace {
   }
 
   std::filesystem::path createUniqueTempDirectory() {
-    std::error_code ec;
-    const auto tmpRoot = std::filesystem::temp_directory_path(ec);
-    if (ec) {
-      throw noria::CompileError("failed to resolve temporary directory: " + ec.message());
+    std::error_code error;
+    const auto tmpRoot = std::filesystem::temp_directory_path(error);
+    if (error) {
+      throw noria::CompileError("failed to resolve temporary directory: " + error.message());
     }
 
     std::string tmpl = (tmpRoot / "noria-XXXXXX").string();
@@ -419,8 +419,8 @@ namespace {
     ScopedTempDirectory& operator=(const ScopedTempDirectory&) = delete;
 
     ~ScopedTempDirectory() {
-      std::error_code ec;
-      std::filesystem::remove_all(path, ec);
+      std::error_code error;
+      std::filesystem::remove_all(path, error);
     }
   };
 
