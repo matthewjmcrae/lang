@@ -83,6 +83,10 @@ namespace noria {
     }
 
   private:
+    // std::list on purpose, for the frequency nodes and the entries inside them: keyNode_ and
+    // frequencyNode_ store iterators into these lists, and list iterators stay valid while other
+    // elements are inserted or erased. get() also splices an entry into the next frequency's list
+    // in O(1) without copying it, which a std::vector could not do.
     struct Node {
       std::size_t frequency = 0;
       std::list<std::pair<Key, Value>> entries;
