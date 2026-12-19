@@ -5,7 +5,6 @@
 #include <optional>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -14,14 +13,23 @@ namespace noria {
   namespace {
 
     std::optional<Type> builtinTypeFromName(std::string_view name) {
-      using TypeFactory = Type (*)();
-      static const std::unordered_map<std::string_view, TypeFactory> builtinTypes = {
-          {"i32", Type::i32}, {"f64", Type::f64},       {"bool", Type::boolean},
-          {"str", Type::str}, {"void", Type::voidType}, {"__rt_ptr", Type::rawPtr},
-      };
-
-      if (const auto type = builtinTypes.find(name); type != builtinTypes.end()) {
-        return type->second();
+      if (name == "i32") {
+        return Type::i32();
+      }
+      if (name == "f64") {
+        return Type::f64();
+      }
+      if (name == "bool") {
+        return Type::boolean();
+      }
+      if (name == "str") {
+        return Type::str();
+      }
+      if (name == "void") {
+        return Type::voidType();
+      }
+      if (name == "__rt_ptr") {
+        return Type::rawPtr();
       }
       return std::nullopt;
     }
