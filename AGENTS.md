@@ -88,7 +88,7 @@ These rules apply to code you add or change. Older code breaks some of them and 
 ### Types and names
 
 - Make the type say what the value is. If it can't be negative, make it unsigned.
-- Use fixed-width integers (`std::uint32_t`, `std::int64_t`) instead of plain `int` or `unsigned`.
+- Use fixed-width integers (`uint32_t`, `int64_t`) instead of plain `int` or `unsigned`. Write them without `std::` and `#include <stdint.h>`, which guarantees the unqualified names. `<cstdint>` only guarantees `std::uint32_t`.
 - Use signed types when negative values are valid. For example, Noria's `i32` is signed.
 - Use `std::size_t` only for sizes, counts and container indexes.
 - Watch for unsigned underflow: `size() - 1` is a huge number when the container is empty.
