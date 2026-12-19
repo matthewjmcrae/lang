@@ -3,13 +3,14 @@ set shell := ["bash", "-cu"]
 llvm_bin := env_var_or_default("LLVM_BIN", "")
 build_dir := env_var_or_default("BUILD_DIR", "build")
 sanitize_build_dir := env_var_or_default("SANITIZE_BUILD_DIR", "build-sanitize")
+cmake_flags := env_var_or_default("NORIA_CMAKE_FLAGS", "")
 noria := build_dir + "/noria"
 
 default:
     @just --list
 
 configure:
-    cmake -S . -B {{build_dir}}
+    cmake -S . -B {{build_dir}} {{cmake_flags}}
 
 build: configure
     cmake --build {{build_dir}}
@@ -18,7 +19,7 @@ test: build
     ctest --test-dir {{build_dir}} --output-on-failure
 
 sanitize:
-    cmake -S . -B {{sanitize_build_dir}} -DNORIA_ENABLE_SANITIZERS=ON
+    cmake -S . -B {{sanitize_build_dir}} -DNORIA_ENABLE_SANITIZERS=ON {{cmake_flags}}
     cmake --build {{sanitize_build_dir}}
     ctest --test-dir {{sanitize_build_dir}} --output-on-failure
 
