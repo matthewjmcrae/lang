@@ -2,6 +2,7 @@
 
 #include "noria/Ast.hpp"
 #include "noria/Constraints.hpp"
+#include "noria/HashTable.hpp"
 #include "noria/Types.hpp"
 
 #include <cstddef>
@@ -245,8 +246,8 @@ namespace noria {
     return info == table.end() ? nullptr : &info->second;
   }
 
-  inline const std::unordered_map<std::string_view, ast::BinaryOperator>& binaryOperatorSymbolTable() {
-    static const std::unordered_map<std::string_view, ast::BinaryOperator> table = {
+  inline const HashTable<std::string_view, ast::BinaryOperator>& binaryOperatorSymbolTable() {
+    static const HashTable<std::string_view, ast::BinaryOperator> table = {
         {"+", ast::BinaryOperator::Add},           {"-", ast::BinaryOperator::Subtract},
         {"*", ast::BinaryOperator::Multiply},      {"/", ast::BinaryOperator::Divide},
         {"%", ast::BinaryOperator::Modulo},        {"&&", ast::BinaryOperator::And},
@@ -291,8 +292,8 @@ namespace noria {
     return info == table.end() ? nullptr : &info->second;
   }
 
-  inline const std::unordered_map<std::string_view, ast::UnaryOperator>& unaryOperatorSymbolTable() {
-    static const std::unordered_map<std::string_view, ast::UnaryOperator> table = {
+  inline const HashTable<std::string_view, ast::UnaryOperator>& unaryOperatorSymbolTable() {
+    static const HashTable<std::string_view, ast::UnaryOperator> table = {
         {"-", ast::UnaryOperator::Negate},
         {"!", ast::UnaryOperator::Not},
         {"~", ast::UnaryOperator::BitNot},
@@ -353,8 +354,8 @@ namespace noria {
     return info == table.end() ? nullptr : &info->second;
   }
 
-  inline const std::unordered_map<std::string_view, ImplementationTag>& implementationTagNameTable() {
-    static const std::unordered_map<std::string_view, ImplementationTag> table = {
+  inline const HashTable<std::string_view, ImplementationTag>& implementationTagNameTable() {
+    static const HashTable<std::string_view, ImplementationTag> table = {
         {"arr", ImplementationTag::Arr},
         {"list", ImplementationTag::List},
         {"bst", ImplementationTag::Bst},
