@@ -317,7 +317,7 @@ namespace noria {
     specializations().recordStructRequest(
         StructSpecializationRequest{templateName, typeArgs, location, session().currentFunctionName});
   }
-  bool TypeRelations::isAssignable(Type expected, Type actual) const {
+  bool TypeRelations::isAssignable(const Type& expected, const Type& actual) const {
     if (expected == actual) {
       return true;
     }

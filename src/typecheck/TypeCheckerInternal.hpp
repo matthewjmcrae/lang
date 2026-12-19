@@ -131,7 +131,7 @@ namespace noria::typecheck_detail {
                           bool allowImplTags = false, bool allowInternalTypes = false) const;
     void unifyTypes(const Type&, const Type&, std::unordered_map<std::string, Type>&,
                     SourceLocation) const;
-    bool isAssignable(Type, Type) const;
+    bool isAssignable(const Type&, const Type&) const;
     void checkSpecializationConstraints(const std::string&, const std::vector<Type>&,
                                         SourceLocation) const;
     void recordStructSpecialization(const std::string&, const std::vector<Type>&,
@@ -281,8 +281,8 @@ namespace noria::typecheck_detail {
     std::optional<StandardContainer> standardContainerFor(const Type& type) const {
       return relations_.standardContainerFor(type);
     }
-    bool isAssignable(Type expected, Type actual) const {
-      return relations_.isAssignable(std::move(expected), std::move(actual));
+    bool isAssignable(const Type& expected, const Type& actual) const {
+      return relations_.isAssignable(expected, actual);
     }
     void recordImplicitContainerOperation(StandardContainer container, ContainerOperation operation,
                                           const std::vector<Type>& typeArgs, SourceLocation location) {
@@ -399,8 +399,8 @@ namespace noria::typecheck_detail {
     std::optional<StandardContainer> standardContainerFor(const Type& type) const {
       return relations_.standardContainerFor(type);
     }
-    bool isAssignable(Type expected, Type actual) const {
-      return relations_.isAssignable(std::move(expected), std::move(actual));
+    bool isAssignable(const Type& expected, const Type& actual) const {
+      return relations_.isAssignable(expected, actual);
     }
     void recordImplicitContainerOperation(StandardContainer container, ContainerOperation operation,
                                           const std::vector<Type>& typeArgs, SourceLocation location) {
@@ -456,8 +456,8 @@ namespace noria::typecheck_detail {
                      std::optional<Type> expected = std::nullopt) {
       return expressions_.checkRvalue(expression, std::move(expected));
     }
-    bool isAssignable(Type expected, Type actual) const {
-      return relations_.isAssignable(std::move(expected), std::move(actual));
+    bool isAssignable(const Type& expected, const Type& actual) const {
+      return relations_.isAssignable(expected, actual);
     }
     void requireDefaultInitializable(const Type& type, SourceLocation location) {
       structs_.requireDefaultInitializable(type, location);
