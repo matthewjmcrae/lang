@@ -1,6 +1,6 @@
 #pragma once
 
-#include <cstddef>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 
@@ -64,8 +64,8 @@ namespace noria {
 
   struct SourceLocation {
     std::string file;
-    std::size_t line = 1;
-    std::size_t column = 1;
+    uint32_t line = 1;
+    uint32_t column = 1;
   };
 
   struct Token {
