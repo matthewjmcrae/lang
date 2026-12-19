@@ -8,7 +8,6 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
-#include <cstdint>
 #include <limits>
 #include <optional>
 #include <sstream>
