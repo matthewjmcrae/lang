@@ -104,6 +104,24 @@ namespace noria {
       return *witness;
     }
 
+    std::string emitCall(IREmitter& emitter, const std::string& callee, const Type& returnType,
+                         const std::vector<Value>& arguments) {
+      const bool returnsVoid = returnType == Type::voidType();
+      const std::string result = returnsVoid ? "" : emitter.freshTemp();
+      std::string call = returnsVoid ? "call void @" + callee + "("
+                                     : result + " = call " + LLVMType(returnType) + " @" + callee +
+                                           "(";
+      for (std::size_t index{}; index < arguments.size(); ++index) {
+        if (index != 0) {
+          call += ", ";
+        }
+        call += LLVMType(arguments[index].type) + " " + arguments[index].text;
+      }
+      call += ")";
+      emitter.line(call);
+      return result;
+    }
+
     Value emitStandardContainerCall(StandardContainer container, ContainerOperation operation,
                                     const std::vector<Type>& typeArgs,
                                     const std::vector<Value>& arguments, IREmitter& emitter,
@@ -115,19 +133,7 @@ namespace noria {
         throw CompileError("codegen: missing container operation");
       }
 
-      const bool returnsVoid = function->second.returnType == Type::voidType();
-      const std::string result = returnsVoid ? "" : emitter.freshTemp();
-      std::string call = returnsVoid ? "call void @" + callee + "("
-                                     : result + " = call " + LLVMType(function->second.returnType) +
-                                           " @" + callee + "(";
-      for (std::size_t argument{}; argument < arguments.size(); ++argument) {
-        if (argument != 0) {
-          call += ", ";
-        }
-        call += LLVMType(arguments[argument].type) + " " + arguments[argument].text;
-      }
-      call += ")";
-      emitter.line(call);
+      const std::string result = emitCall(emitter, callee, function->second.returnType, arguments);
       Value value{result, function->second.returnType};
       if (operation == ContainerOperation::New || operation == ContainerOperation::Clone) {
         value.owned = true;

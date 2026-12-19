@@ -104,6 +104,9 @@ namespace noria::codegen_detail {
     throw CompileError("codegen: unknown local variable '" + name + "'");
   }
 
+  // Emits `call @callee(args...)` and returns the result temporary ("" for a void callee).
+  std::string emitCall(IREmitter&, const std::string& callee, const Type& returnType,
+                       const std::vector<Value>& arguments);
   Value emitStandardContainerCall(StandardContainer, ContainerOperation, const std::vector<Type>&,
                                   const std::vector<Value>&, IREmitter&, FunctionCodegenContext&);
   std::vector<Type> specializedStructTypeArgs(const Type&, const FunctionCodegenContext&);
