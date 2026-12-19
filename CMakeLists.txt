@@ -6,6 +6,7 @@ enable_testing()
 
 option(NORIA_ENABLE_SANITIZERS "Build Noria with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(NORIA_BUILD_FUZZER "Build libFuzzer target for compileSource (Clang only)" OFF)
+option(NORIA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors (CI turns this on)" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -62,6 +63,9 @@ set(NORIA_CORE_SOURCES
 function(noria_configure_compile target)
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    if(NORIA_WARNINGS_AS_ERRORS)
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
     if(NORIA_ENABLE_SANITIZERS)
       target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
     endif()
