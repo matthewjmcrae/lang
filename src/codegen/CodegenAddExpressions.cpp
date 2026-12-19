@@ -4,6 +4,7 @@
 
 #include "CodegenSupport.hpp"
 
+#include <stdint.h>
 #include <string>
 
 namespace noria::codegen_detail {
@@ -142,7 +143,7 @@ namespace noria::codegen_detail {
 
     const std::string leftLengthPointer = emitter.freshTemp();
     const std::string rightLengthPointer = emitter.freshTemp();
-    const int lengthOffset = tag == ImplementationTag::Arr ? 0 : 16;
+    const uint32_t lengthOffset = tag == ImplementationTag::Arr ? 0 : 16;
     emitter.line(leftLengthPointer + " = getelementptr i8, ptr " + leftHandle + ", i32 " +
                  std::to_string(lengthOffset));
     emitter.line(rightLengthPointer + " = getelementptr i8, ptr " + rightHandle + ", i32 " +
