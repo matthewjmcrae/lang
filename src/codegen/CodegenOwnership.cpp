@@ -233,7 +233,7 @@ namespace noria::codegen_detail {
 
   void OwnershipEmitter::emitDropScope(Scope& scope, IREmitter& emitter,
                                        FunctionCodegenContext& context) const {
-    if (!scope.containsPtr) {
+    if (!scope.containsManaged) {
       return;
     }
 

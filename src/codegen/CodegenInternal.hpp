@@ -37,7 +37,7 @@ namespace noria::codegen_detail {
 
   struct Scope {
     std::unordered_map<std::string, LocalBinding> bindings;
-    bool containsPtr = false;
+    bool containsManaged = false;
   };
 
   struct FunctionBinding {
@@ -88,7 +88,7 @@ namespace noria::codegen_detail {
       return false;
     }
     if (managed) {
-      scope.containsPtr = true;
+      scope.containsManaged = true;
     }
     scope.bindings.emplace(name, std::move(binding));
     return true;
