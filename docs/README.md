@@ -9,8 +9,7 @@ Noria V2.5 is currently in active development. Behaviourally identical to Noria 
 
 # Noria V3
 
-Noria V3 is currently in active development and will be the biggest update to the language yet. Development time is expected to be ~3-4 months
-
+Noria V3 is currently in active development and will be the biggest update to the language yet. Development time is expected to be ~3-4 months with aim to make a fully functional equivalent to other systems programming languages (C++, Rust)
 
 # Docs
 
