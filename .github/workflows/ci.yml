@@ -2,15 +2,22 @@ name: CI
 
 on:
   push:
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
 permissions:
   contents: read
 
+# Superseded runs on a PR branch are cancelled. Runs on main are not, so every
+# merged commit gets its own CI result.
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Passed to every cmake configure in the Justfile.
+  NORIA_CMAKE_FLAGS: -DNORIA_WARNINGS_AS_ERRORS=ON
 
 jobs:
   build-and-test:
