@@ -446,6 +446,8 @@ namespace noria {
       std::vector<std::string>& ownedSources_;
       CompilerCache* compilerCache_ = nullptr;
       std::string stdlibRootKey_;
+      // std::unordered_map on purpose: loadModule() returns references into this map, and the merge
+      // functions keep them while loading further imports, which inserts. Elements must not move.
       std::unordered_map<std::string, ParsedModule> cache_;
       std::unordered_set<std::string> visiting_;
       std::vector<std::string> visitingStack_;
