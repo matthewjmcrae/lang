@@ -1,18 +1,18 @@
 #include "noria/Lexer.hpp"
 
 #include "noria/Diagnostic.hpp"
+#include "noria/HashTable.hpp"
 
 #include <array>
 #include <cctype>
 #include <sstream>
 #include <string_view>
-#include <unordered_map>
 
 namespace noria {
 
   namespace {
 
-    using TwoCharacterTokens = std::unordered_map<char, TokenKind>;
+    using TwoCharacterTokens = HashTable<char, TokenKind>;
 
     [[noreturn]] void throwUnexpectedCharacter(SourceLocation location, char character);
   } // namespace
@@ -72,7 +72,7 @@ namespace noria {
   }
 
   std::optional<Token> Lexer::tryLexTwoCharacterToken(SourceLocation start) {
-    static const std::unordered_map<char, TwoCharacterTokens> twoCharacterTokens = {
+    static const HashTable<char, TwoCharacterTokens> twoCharacterTokens = {
         {'-', {{'>', TokenKind::Arrow}}},
         {':', {{':', TokenKind::ColonColon}}},
         {'=', {{'=', TokenKind::EqualEqual}}},
@@ -101,7 +101,7 @@ namespace noria {
   }
 
   std::optional<Token> Lexer::tryLexSingleCharacterToken(SourceLocation start) {
-    static const std::unordered_map<char, TokenKind> singleCharacterTokens = {
+    static const HashTable<char, TokenKind> singleCharacterTokens = {
         {'(', TokenKind::LeftParen},    {')', TokenKind::RightParen}, {'[', TokenKind::LeftBracket},
         {']', TokenKind::RightBracket}, {'{', TokenKind::LeftBrace},  {'}', TokenKind::RightBrace},
         {'.', TokenKind::Dot},          {';', TokenKind::Semicolon},  {',', TokenKind::Comma},
@@ -126,7 +126,7 @@ namespace noria {
 
     std::string text{};
 
-    static const std::unordered_map<std::string_view, TokenKind> keywords = {
+    static const HashTable<std::string_view, TokenKind> keywords = {
         {"fn", TokenKind::Fn},           {"util", TokenKind::Fn},
         {"helper", TokenKind::Fn},       {"recfn", TokenKind::Fn},
         {"import", TokenKind::Import},   {"struct", TokenKind::Struct},
