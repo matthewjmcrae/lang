@@ -5,6 +5,7 @@
 
 #include <memory>
 #include <sstream>
+#include <stdint.h>
 #include <string_view>
 
 namespace noria {
@@ -12,16 +13,16 @@ namespace noria {
 
     std::string_view binaryOperatorName(ast::BinaryOperator op);
     std::string_view unaryOperatorName(ast::UnaryOperator op);
-    void printIndent(std::ostream& out, int indent);
-    void printFunction(const ast::Function& function, std::ostream& out, int indent);
+    void printIndent(std::ostream& out, uint32_t indent);
+    void printFunction(const ast::Function& function, std::ostream& out, uint32_t indent);
     void printBlock(std::string_view blockType,
                     const std::vector<std::unique_ptr<ast::Statement>>& statements,
-                    std::ostream& out, int indent);
+                    std::ostream& out, uint32_t indent);
     std::string formatImportPath(const std::vector<std::string>& path);
 
     class AstPrintVisitor final : public ast::AstVisitor {
     public:
-      AstPrintVisitor(std::ostream& out, int indent) : out_(out), indent_(indent) {}
+      AstPrintVisitor(std::ostream& out, uint32_t indent) : out_(out), indent_(indent) {}
 
       void visit(const ast::ReturnStatement& node) override {
         printIndent(out_, indent_);
@@ -194,7 +195,7 @@ namespace noria {
 
     private:
       std::ostream& out_;
-      int indent_;
+      uint32_t indent_;
     };
 
   } // namespace
@@ -259,13 +260,13 @@ namespace noria {
       return "<unknown>";
     }
 
-    void printIndent(std::ostream& out, int indent) {
-      for (int index{}; index < indent; index++) {
+    void printIndent(std::ostream& out, uint32_t indent) {
+      for (uint32_t index{}; index < indent; index++) {
         out << "  ";
       }
     }
 
-    void printFunction(const ast::Function& function, std::ostream& out, int indent) {
+    void printFunction(const ast::Function& function, std::ostream& out, uint32_t indent) {
       printIndent(out, indent);
       out << "Function " << function.name;
       if (!function.typeParams.empty()) {
@@ -302,7 +303,7 @@ namespace noria {
 
     void printBlock(std::string_view blockType,
                     const std::vector<std::unique_ptr<ast::Statement>>& statements,
-                    std::ostream& out, int indent) {
+                    std::ostream& out, uint32_t indent) {
 
       printIndent(out, indent);
       out << blockType << "\n";
