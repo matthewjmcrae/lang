@@ -262,9 +262,9 @@ namespace noria {
 
   inline std::optional<ast::BinaryOperator> binaryOperatorFromSymbol(std::string_view symbol) {
     const auto& table = binaryOperatorSymbolTable();
-    const auto op = table.find(symbol);
-    if (op != table.end()) {
-      return op->second;
+    const auto entry = table.find(symbol);
+    if (entry != table.end()) {
+      return entry->second;
     }
     return std::nullopt;
   }
@@ -302,9 +302,9 @@ namespace noria {
 
   inline std::optional<ast::UnaryOperator> unaryOperatorFromSymbol(std::string_view symbol) {
     const auto& table = unaryOperatorSymbolTable();
-    const auto op = table.find(symbol);
-    if (op != table.end()) {
-      return op->second;
+    const auto entry = table.find(symbol);
+    if (entry != table.end()) {
+      return entry->second;
     }
     return std::nullopt;
   }
@@ -366,8 +366,9 @@ namespace noria {
 
   inline std::optional<StandardContainer>
   standardContainerKindFromStructName(std::string_view name) {
-    const std::size_t dollar = name.find('$');
-    const std::string_view base = dollar == std::string_view::npos ? name : name.substr(0, dollar);
+    const std::size_t dollarIndex = name.find('$');
+    const std::string_view base =
+        dollarIndex == std::string_view::npos ? name : name.substr(0, dollarIndex);
     for (const StandardContainerInfo& info : standardContainerTable()) {
       if (base == info.structName) {
         return info.kind;
