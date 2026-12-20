@@ -503,7 +503,7 @@ namespace noria {
                                        const std::string& modulePath, StandardContainer container,
                                        ContainerOperation operation, SymbolOrigins& symbolOrigins) {
       const std::string sourceName(containerOperationSourceName(container, operation));
-      const std::string hidden = hiddenName(sourceName);
+      const std::string hidden(containerOperationHiddenName(container, operation));
       if (hidden.empty() || symbolOrigins.functions.contains(hidden)) {
         return;
       }

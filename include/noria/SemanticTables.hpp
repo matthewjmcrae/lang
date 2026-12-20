@@ -193,9 +193,26 @@ namespace noria {
     return "";
   }
 
-  inline std::string containerOperationHiddenName(StandardContainer container,
-                                                  ContainerOperation operation) {
-    return hiddenName(containerOperationSourceName(container, operation));
+  // Returns a view into a table built once on first use, so callers pay no allocation. Empty for
+  // an operation the container does not have.
+  inline std::string_view containerOperationHiddenName(StandardContainer container,
+                                                       ContainerOperation operation) {
+    // Keep in step with the last enumerator of each enum (Set and Clone).
+    constexpr std::size_t containerCount = static_cast<std::size_t>(StandardContainer::Set) + 1;
+    constexpr std::size_t operationCount = static_cast<std::size_t>(ContainerOperation::Clone) + 1;
+    static const std::array<std::string, containerCount * operationCount> names = [] {
+      std::array<std::string, containerCount * operationCount> table;
+      for (std::size_t c = 0; c < containerCount; ++c) {
+        for (std::size_t o = 0; o < operationCount; ++o) {
+          table[c * operationCount + o] =
+              hiddenName(containerOperationSourceName(static_cast<StandardContainer>(c),
+                                                      static_cast<ContainerOperation>(o)));
+        }
+      }
+      return table;
+    }();
+    return names[static_cast<std::size_t>(container) * operationCount +
+                 static_cast<std::size_t>(operation)];
   }
 
   // Indexed by the enumerator's value: entries must stay in declaration order.
