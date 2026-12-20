@@ -37,7 +37,7 @@ namespace noria::codegen_detail {
 
   struct Scope {
     std::unordered_map<std::string, LocalBinding> bindings;
-    bool containsPtr = false;
+    bool containsManaged = false;
   };
 
   struct FunctionBinding {
@@ -88,7 +88,7 @@ namespace noria::codegen_detail {
       return false;
     }
     if (managed) {
-      scope.containsPtr = true;
+      scope.containsManaged = true;
     }
     scope.bindings.emplace(name, std::move(binding));
     return true;
@@ -155,14 +155,12 @@ namespace noria::codegen_detail {
         : memory_(memory), structs_(structs) {}
 
     bool typeNeedsDrop(const Type&, const FunctionCodegenContext&) const;
-    bool typeContainsManaged(const Type&, const FunctionCodegenContext&) const;
     void emitDropValue(const Value&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropLocal(const LocalBinding&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScope(Scope&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScopes(std::vector<Scope>&, IREmitter&, FunctionCodegenContext&) const;
     Value emitCloneValue(const Value&, IREmitter&, FunctionCodegenContext&) const;
-    void emitStoreManagedLocal(const LocalBinding&, const Value&, IREmitter&,
-                               FunctionCodegenContext&) const;
+    void emitStoreManagedLocal(const LocalBinding&, const Value&, IREmitter&) const;
     void emitAssignPlace(const LocalBinding&, Value, IREmitter&, FunctionCodegenContext&) const;
     void emitReleaseIfOwned(const Value&, IREmitter&, FunctionCodegenContext&) const;
 
