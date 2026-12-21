@@ -2,12 +2,12 @@
 
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
 #include <optional>
 #include <stdexcept>
+#include <stdint.h>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -23,7 +23,7 @@ namespace noria {
   class HashTable {
   private:
     using stored_type = std::pair<const Key, Val>;
-    enum class State : std::uint8_t { Empty, Occupied, Deleted };
+    enum class State : uint8_t { Empty, Occupied, Deleted };
 
     struct Slot {
       std::optional<stored_type> value;
