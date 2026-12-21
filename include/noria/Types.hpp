@@ -14,6 +14,7 @@ namespace noria {
     List,
     Bst,
     Hashmap, //hashset lexes to hashmap
+    Count,   // Not a tag: keep last. Sizes the tables in SemanticTables.hpp.
   };
 
   enum class StandardContainer {
@@ -33,7 +34,7 @@ namespace noria {
     TypeParam,
     ImplTag,
     RawPtr,
-    Void,
+    Void, // Keep last: SemanticTables.hpp sizes its TypeKind table from it.
   };
 
   // A type is represented by exactly one variant alternative. Array elements are owned by

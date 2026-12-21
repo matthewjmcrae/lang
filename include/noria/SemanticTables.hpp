@@ -15,13 +15,22 @@
 
 namespace noria {
 
-  namespace {
-    constexpr std::size_t NUM_BINARY_OPS = 18;
-    constexpr std::size_t NUM_UNARY_OPS = 3;
-    constexpr std::size_t NUM_TYPE_KINDS = 10;
-    constexpr std::size_t NUM_IMPLEMENTATION_TAGS = 4;
-    constexpr std::size_t NUM_REQUIRED_OPERATIONS = 3;
-  } // namespace
+  template <typename Enum>
+  inline constexpr std::size_t enumCount = static_cast<std::size_t>(Enum::Count);
+  inline constexpr std::size_t typeKindCount = static_cast<std::size_t>(TypeKind::Void) + 1;
+
+  // True when row i of an enum-indexed table describes the enumerator with value i. The tables
+  // below are looked up by enumerator value, so a reordered enum or a missing row would
+  // otherwise silently hand out another entry's metadata.
+  template <typename Table, typename Row, typename Enum>
+  constexpr bool rowsMatchEnum(const Table& table, Enum Row::*field) {
+    for (std::size_t index = 0; index < table.size(); ++index) {
+      if (static_cast<std::size_t>(table[index].*field) != index) {
+        return false;
+      }
+    }
+    return true;
+  }
 
   template <typename Enum>
   struct EnumHash {
@@ -59,6 +68,7 @@ namespace noria {
   };
 
   struct BinaryOperatorInfo {
+    ast::BinaryOperator op;
     std::string_view symbol;
     BinaryTypeCheckRule typeCheckRule;
     bool shortCircuit = false;
@@ -71,12 +81,14 @@ namespace noria {
   };
 
   struct UnaryOperatorInfo {
+    ast::UnaryOperator op;
     std::string_view symbol;
     UnaryTypeCheckRule typeCheckRule;
     UnaryCodegenRule codegenRule;
   };
 
   struct TypeKindInfo {
+    TypeKind kind;
     std::string_view displayName;
     std::string_view LLVMName;
     std::string_view mangleAtom;
@@ -84,11 +96,13 @@ namespace noria {
   };
 
   struct ImplementationTagInfo {
+    ImplementationTag tag;
     std::string_view name;
     std::vector<RequiredOperation> requiredOperations;
   };
 
   struct RequiredOperationInfo {
+    RequiredOperation operation;
     std::string_view name;
     std::vector<TypeKind> supportedTypeKinds;
   };
@@ -199,32 +213,39 @@ namespace noria {
     return "";
   }
 
-  // Indexed by the enumerator's value: entries must stay in declaration order.
-  inline const std::array<BinaryOperatorInfo, NUM_BINARY_OPS>& binaryOperatorTable() {
-    static const std::array<BinaryOperatorInfo, NUM_BINARY_OPS> table = {{
-        {"+", BinaryTypeCheckRule::Numeric, false, false, "add", "fadd", "", ""},
-        {"-", BinaryTypeCheckRule::Numeric, false, false, "sub", "fsub", "", ""},
-        {"*", BinaryTypeCheckRule::Numeric, false, false, "mul", "fmul", "", ""},
-        {"/", BinaryTypeCheckRule::Numeric, false, false, "sdiv", "fdiv", "", "",
+  // Indexed by the enumerator's value; rowsMatchEnum below checks rows are in enum order.
+  inline const std::array<BinaryOperatorInfo, enumCount<ast::BinaryOperator>>&
+  binaryOperatorTable() {
+    using Op = ast::BinaryOperator;
+    static constexpr auto table = std::to_array<BinaryOperatorInfo>({
+        {Op::Add, "+", BinaryTypeCheckRule::Numeric, false, false, "add", "fadd", "", ""},
+        {Op::Subtract, "-", BinaryTypeCheckRule::Numeric, false, false, "sub", "fsub", "", ""},
+        {Op::Multiply, "*", BinaryTypeCheckRule::Numeric, false, false, "mul", "fmul", "", ""},
+        {Op::Divide, "/", BinaryTypeCheckRule::Numeric, false, false, "sdiv", "fdiv", "", "",
          IntegerSafetyRule::SignedDivisionOrRemainder},
-        {"%", BinaryTypeCheckRule::Integer, false, false, "srem", "", "", "",
+        {Op::Modulo, "%", BinaryTypeCheckRule::Integer, false, false, "srem", "", "", "",
          IntegerSafetyRule::SignedDivisionOrRemainder},
-        {"&&", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
-        {"||", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
-        {"&", BinaryTypeCheckRule::Integer, false, false, "and", "", "", ""},
-        {"|", BinaryTypeCheckRule::Integer, false, false, "or", "", "", ""},
-        {"^", BinaryTypeCheckRule::Integer, false, false, "xor", "", "", ""},
-        {"<<", BinaryTypeCheckRule::Integer, false, false, "shl", "", "", "",
+        {Op::And, "&&", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
+        {Op::Or, "||", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
+        {Op::BitAnd, "&", BinaryTypeCheckRule::Integer, false, false, "and", "", "", ""},
+        {Op::BitOr, "|", BinaryTypeCheckRule::Integer, false, false, "or", "", "", ""},
+        {Op::BitXor, "^", BinaryTypeCheckRule::Integer, false, false, "xor", "", "", ""},
+        {Op::Shl, "<<", BinaryTypeCheckRule::Integer, false, false, "shl", "", "", "",
          IntegerSafetyRule::ShiftCount},
-        {">>", BinaryTypeCheckRule::Integer, false, false, "ashr", "", "", "",
+        {Op::Shr, ">>", BinaryTypeCheckRule::Integer, false, false, "ashr", "", "", "",
          IntegerSafetyRule::ShiftCount},
-        {"<", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "slt", "olt"},
-        {"<=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sle", "ole"},
-        {">", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sgt", "ogt"},
-        {">=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sge", "oge"},
-        {"==", BinaryTypeCheckRule::Equality, false, true, "", "", "eq", "oeq"},
-        {"!=", BinaryTypeCheckRule::Equality, false, true, "", "", "ne", "une"},
-    }};
+        {Op::Less, "<", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "slt", "olt"},
+        {Op::LessEqual, "<=", BinaryTypeCheckRule::OrderedComparison,
+         false, true, "", "", "sle", "ole"},
+        {Op::Greater, ">", BinaryTypeCheckRule::OrderedComparison,
+         false, true, "", "", "sgt", "ogt"},
+        {Op::GreaterEqual, ">=", BinaryTypeCheckRule::OrderedComparison,
+         false, true, "", "", "sge", "oge"},
+        {Op::Equal, "==", BinaryTypeCheckRule::Equality, false, true, "", "", "eq", "oeq"},
+        {Op::NotEqual, "!=", BinaryTypeCheckRule::Equality, false, true, "", "", "ne", "une"},
+    });
+    static_assert(table.size() == enumCount<Op>);
+    static_assert(rowsMatchEnum(table, &BinaryOperatorInfo::op));
     return table;
   }
 
@@ -258,12 +279,15 @@ namespace noria {
     return std::nullopt;
   }
 
-  inline const std::array<UnaryOperatorInfo, NUM_UNARY_OPS>& unaryOperatorTable() {
-    static const std::array<UnaryOperatorInfo, NUM_UNARY_OPS> table = {{
-        {"-", UnaryTypeCheckRule::Numeric, UnaryCodegenRule::Negate},
-        {"!", UnaryTypeCheckRule::Boolean, UnaryCodegenRule::LogicalNot},
-        {"~", UnaryTypeCheckRule::Integer, UnaryCodegenRule::BitNot},
-    }};
+  inline const std::array<UnaryOperatorInfo, enumCount<ast::UnaryOperator>>&
+  unaryOperatorTable() {
+    static constexpr auto table = std::to_array<UnaryOperatorInfo>({
+        {ast::UnaryOperator::Negate, "-", UnaryTypeCheckRule::Numeric, UnaryCodegenRule::Negate},
+        {ast::UnaryOperator::Not, "!", UnaryTypeCheckRule::Boolean, UnaryCodegenRule::LogicalNot},
+        {ast::UnaryOperator::BitNot, "~", UnaryTypeCheckRule::Integer, UnaryCodegenRule::BitNot},
+    });
+    static_assert(table.size() == enumCount<ast::UnaryOperator>);
+    static_assert(rowsMatchEnum(table, &UnaryOperatorInfo::op));
     return table;
   }
 
@@ -291,19 +315,21 @@ namespace noria {
     return std::nullopt;
   }
 
-  inline const std::array<TypeKindInfo, NUM_TYPE_KINDS>& typeKindTable() {
-    static const std::array<TypeKindInfo, NUM_TYPE_KINDS> table = {{
-        {"i32", "i32", "s.i32", 4},
-        {"f64", "double", "s.f64", 8},
-        {"bool", "i1", "s.bool", 1},
-        {"str", "ptr", "s.str", 8},
-        {"", "ptr", "", 8},
-        {"", "", "", std::nullopt},
-        {"", "", "", std::nullopt},
-        {"", "", "", std::nullopt},
-        {"__rt_ptr", "ptr", "s.rt_ptr", 8},
-        {"void", "void", "s.void", std::nullopt},
-    }};
+  inline const std::array<TypeKindInfo, typeKindCount>& typeKindTable() {
+    static constexpr auto table = std::to_array<TypeKindInfo>({
+        {TypeKind::I32, "i32", "i32", "s.i32", 4},
+        {TypeKind::F64, "f64", "double", "s.f64", 8},
+        {TypeKind::Bool, "bool", "i1", "s.bool", 1},
+        {TypeKind::Str, "str", "ptr", "s.str", 8},
+        {TypeKind::Array, "", "ptr", "", 8},
+        {TypeKind::Struct, "", "", "", std::nullopt},
+        {TypeKind::TypeParam, "", "", "", std::nullopt},
+        {TypeKind::ImplTag, "", "", "", std::nullopt},
+        {TypeKind::RawPtr, "__rt_ptr", "ptr", "s.rt_ptr", 8},
+        {TypeKind::Void, "void", "void", "s.void", std::nullopt},
+    });
+    static_assert(table.size() == typeKindCount);
+    static_assert(rowsMatchEnum(table, &TypeKindInfo::kind));
     return table;
   }
 
@@ -313,14 +339,20 @@ namespace noria {
     return index < table.size() ? &table[index] : nullptr;
   }
 
-  inline const std::array<ImplementationTagInfo, NUM_IMPLEMENTATION_TAGS>&
+  inline const std::array<ImplementationTagInfo, enumCount<ImplementationTag>>&
   implementationTagTable() {
-    static const std::array<ImplementationTagInfo, NUM_IMPLEMENTATION_TAGS> table = {{
-        {"arr", {}},
-        {"list", {}},
-        {"bst", {RequiredOperation::LessThan, RequiredOperation::Equality}},
-        {"hashmap", {RequiredOperation::Equality, RequiredOperation::Hash}},
-    }};
+    // Not constexpr: rows own a std::vector. Row order is checked by semantic_tables_test.
+    static const auto table = std::to_array<ImplementationTagInfo>({
+        {ImplementationTag::Arr, "arr", {}},
+        {ImplementationTag::List, "list", {}},
+        {ImplementationTag::Bst,
+         "bst",
+         {RequiredOperation::LessThan, RequiredOperation::Equality}},
+        {ImplementationTag::Hashmap,
+         "hashmap",
+         {RequiredOperation::Equality, RequiredOperation::Hash}},
+    });
+    static_assert(table.size() == enumCount<ImplementationTag>);
     return table;
   }
 
@@ -354,13 +386,17 @@ namespace noria {
     return std::nullopt;
   }
 
-  inline const std::array<RequiredOperationInfo, NUM_REQUIRED_OPERATIONS>&
+  inline const std::array<RequiredOperationInfo, enumCount<RequiredOperation>>&
   requiredOperationTable() {
-    static const std::array<RequiredOperationInfo, NUM_REQUIRED_OPERATIONS> table = {{
-        {"<", {TypeKind::I32, TypeKind::F64}},
-        {"==", {TypeKind::I32, TypeKind::F64, TypeKind::Bool, TypeKind::Str}},
-        {"hash", {TypeKind::I32, TypeKind::Bool, TypeKind::Str}},
-    }};
+    // Not constexpr: rows own a std::vector. Row order is checked by semantic_tables_test.
+    static const auto table = std::to_array<RequiredOperationInfo>({
+        {RequiredOperation::LessThan, "<", {TypeKind::I32, TypeKind::F64}},
+        {RequiredOperation::Equality,
+         "==",
+         {TypeKind::I32, TypeKind::F64, TypeKind::Bool, TypeKind::Str}},
+        {RequiredOperation::Hash, "hash", {TypeKind::I32, TypeKind::Bool, TypeKind::Str}},
+    });
+    static_assert(table.size() == enumCount<RequiredOperation>);
     return table;
   }
 

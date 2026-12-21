@@ -85,12 +85,14 @@ namespace noria::ast {
     GreaterEqual,
     Equal,
     NotEqual,
+    Count, // Not an operator: keep last. Sizes the tables in SemanticTables.hpp.
   };
 
   enum class UnaryOperator {
     Negate,
     Not,
     BitNot,
+    Count, // Not an operator: keep last. Sizes the tables in SemanticTables.hpp.
   };
 
   struct UnaryExpression final : Expression {
