@@ -1,8 +1,8 @@
 #pragma once
 
-#include <cstdint>
 #include <memory>
 #include <optional>
+#include <stdint.h>
 #include <string>
 #include <vector>
 
@@ -29,13 +29,13 @@ namespace noria::ast {
   inline Expression::~Expression() = default;
 
   struct IntegerLiteral final : Expression {
-    IntegerLiteral(std::int64_t value, SourceLocation location)
+    IntegerLiteral(int64_t value, SourceLocation location)
         : Expression(location), value(value) {}
 
     void accept(AstVisitor& visitor) const override { visitor.visit(*this); }
     void accept(AstMutator& visitor) override { visitor.visit(*this); }
 
-    std::int64_t value;
+    int64_t value;
   };
 
   struct FloatLiteral final : Expression {
