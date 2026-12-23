@@ -140,9 +140,9 @@ namespace noria::codegen_detail {
     emitter.emitStore(type, value.text, slot);
   }
 
-  std::unordered_map<std::string, FunctionBinding>
+  HashTable<std::string, FunctionBinding>
   ModuleEmitter::collectFunctionBindings(const ast::Module& module) const {
-    std::unordered_map<std::string, FunctionBinding> functions;
+    HashTable<std::string, FunctionBinding> functions;
 
     for (const auto& function : module.functions) {
       if (!function.typeParams.empty()) {

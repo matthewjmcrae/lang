@@ -57,8 +57,8 @@ namespace noria::codegen_detail {
         : functionSpecializationTypeArgs(functionTypeArgs),
           structSpecializationTypeArgs(structTypeArgs) {}
 
-    std::unordered_map<std::string, FunctionBinding> functions;
-    std::unordered_map<std::string, StructLayout> structs;
+    HashTable<std::string, FunctionBinding> functions;
+    HashTable<std::string, StructLayout> structs;
     std::ostringstream globals;
     uint32_t nextStringGlobal = 0;
     const std::unordered_map<std::string, std::vector<Type>>& functionSpecializationTypeArgs;
@@ -142,7 +142,7 @@ namespace noria::codegen_detail {
     Value generateFieldAccess(const ExpressionEmitter&, const OwnershipEmitter&,
                               const ast::FieldAccessExpression&, IREmitter&,
                               FunctionCodegenContext&, LLVMGenerator::OwnershipMode) const;
-    std::unordered_map<std::string, StructLayout> collectStructLayouts(const ast::Module&) const;
+    HashTable<std::string, StructLayout> collectStructLayouts(const ast::Module&) const;
     std::string emitStructTypeDefinitions(const ast::Module&) const;
     const StructLayout& lookupStructLayout(const FunctionCodegenContext&, const Type&) const;
     std::string emitStructFieldPointer(const Type&, const std::string&, std::size_t,
@@ -420,7 +420,7 @@ namespace noria::codegen_detail {
     Value emitDefaultValue(const Type&, IREmitter&, FunctionCodegenContext&) const;
     void emitDefaultStore(const Type&, const std::string&, IREmitter&,
                           FunctionCodegenContext&) const;
-    std::unordered_map<std::string, FunctionBinding>
+    HashTable<std::string, FunctionBinding>
     collectFunctionBindings(const ast::Module&) const;
 
   private:

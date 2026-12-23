@@ -10,9 +10,9 @@
 
 namespace noria::codegen_detail {
 
-  std::unordered_map<std::string, StructLayout>
+  HashTable<std::string, StructLayout>
   StructEmitter::collectStructLayouts(const ast::Module& module) const {
-    std::unordered_map<std::string, StructLayout> layouts;
+    HashTable<std::string, StructLayout> layouts;
 
     for (const auto& decl : module.structs) {
       if (!decl.typeParams.empty()) {
