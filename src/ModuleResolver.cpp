@@ -311,9 +311,9 @@ namespace noria {
 
     class Resolver {
     public:
-      Resolver(ModuleSourceProvider& provider, std::vector<std::string>& ownedSources,
-               CompilerCache* compilerCache, std::string stdlibRootKey)
-          : provider_(provider), ownedSources_(ownedSources), compilerCache_(compilerCache),
+      Resolver(ModuleSourceProvider& provider, CompilerCache* compilerCache,
+               std::string stdlibRootKey)
+          : provider_(provider), compilerCache_(compilerCache),
             stdlibRootKey_(std::move(stdlibRootKey)) {}
 
       const ast::Module& loadModule(const std::vector<std::string>& path, SourceLocation location) {
@@ -338,8 +338,7 @@ namespace noria {
           }
         }
 
-        const ParsedSourceModule parsedSource = parseModuleSource(modulePath, location);
-        ast::Module module = ast::cloneModule(parsedSource.module);
+        ast::Module module = parseModuleSource(modulePath, location);
 
         beginVisit(modulePath);
 
@@ -363,11 +362,6 @@ namespace noria {
     private:
       struct ParsedModule {
         ast::Module module;
-      };
-
-      struct ParsedSourceModule {
-        ast::Module module;
-        std::size_t sourceBytes = 0;
       };
 
       const ast::Module* cachedModule(const std::string& modulePath) {
@@ -411,21 +405,18 @@ namespace noria {
         }
       }
 
-      ParsedSourceModule parseModuleSource(const std::string& modulePath, SourceLocation location) {
+      ast::Module parseModuleSource(const std::string& modulePath, SourceLocation location) {
         const std::optional<std::string> source = provider_.loadModuleSource(modulePath);
         if (!source.has_value()) {
           throwResolverError(location, modulePath, "unknown module '" + modulePath + "'");
         }
 
-        ownedSources_.push_back(*source);
-        const std::string_view sourceView = ownedSources_.back();
-
-        Lexer lexer(sourceView, modulePath);
+        Lexer lexer(*source, modulePath);
         const std::vector<Token> tokens = lexer.lex();
         Parser parser(tokens);
         ast::Module module = parser.parseModule();
         validateModuleExports(module, modulePath);
-        return ParsedSourceModule{std::move(module), source->size()};
+        return module;
       }
 
       void beginVisit(const std::string& modulePath) {
@@ -439,7 +430,6 @@ namespace noria {
       }
 
       ModuleSourceProvider& provider_;
-      std::vector<std::string>& ownedSources_;
       CompilerCache* compilerCache_ = nullptr;
       std::string stdlibRootKey_;
       std::unordered_map<std::string, ParsedModule> cache_;
@@ -590,12 +580,10 @@ namespace noria {
       }
     }
 
-    void mergeImportsFromModule(ast::Module& merged, const ast::Module& importSource,
-                                const std::vector<ast::ImportDecl>& imports, Resolver& resolver,
-                                SymbolOrigins& symbolOrigins,
+    void mergeImportsFromModule(ast::Module& merged, const std::vector<ast::ImportDecl>& imports,
+                                Resolver& resolver, SymbolOrigins& symbolOrigins,
                                 const std::string& importingModulePath,
                                 std::unordered_set<std::string>& mergedStdlibModules) {
-      (void)importSource;
       for (const auto& importDecl : imports) {
         rejectInternalImport(importDecl.path, importDecl.location, importingModulePath);
 
@@ -679,7 +667,7 @@ namespace noria {
       stdlibRootKey = stdlibRootCacheKey(*options.stdlibRoot);
     }
 
-    Resolver resolver(provider, resolved.ownedSources, compilerCache, std::move(stdlibRootKey));
+    Resolver resolver(provider, compilerCache, std::move(stdlibRootKey));
     SymbolOrigins symbolOrigins;
     std::unordered_set<std::string> mergedStdlibModules;
     for (const auto& function : resolved.module.functions) {
@@ -688,8 +676,8 @@ namespace noria {
     for (const auto& structDecl : resolved.module.structs) {
       symbolOrigins.structs.emplace(structDecl.name, "");
     }
-    mergeImportsFromModule(resolved.module, resolved.module, resolved.module.imports, resolver,
-                           symbolOrigins, "", mergedStdlibModules);
+    mergeImportsFromModule(resolved.module, resolved.module.imports, resolver, symbolOrigins, "",
+                           mergedStdlibModules);
     resolved.symbolOrigins = std::move(symbolOrigins);
     return resolved;
   }
