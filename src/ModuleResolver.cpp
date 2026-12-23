@@ -155,17 +155,13 @@ namespace noria {
       return fileName.str();
     }
 
-    bool isStdlibModulePath(const std::string& modulePath) {
-      return modulePath.rfind("std::", 0) == 0;
-    }
-
     void rejectInternalImport(const std::vector<std::string>& importPath, SourceLocation location,
                               const std::string& importingModulePath) {
       if (importPath.size() < 2 || importPath[1] != "internal") {
         return;
       }
 
-      if (isStdlibModulePath(importingModulePath)) {
+      if (isStdlibModule(importingModulePath)) {
         return;
       }
 
@@ -330,7 +326,7 @@ namespace noria {
         rejectImportCycle(modulePath, location);
         validateLoadableModulePath(path, modulePath, location);
 
-        if (compilerCache_ != nullptr && isStdlibModulePath(modulePath)) {
+        if (compilerCache_ != nullptr && isStdlibModule(modulePath)) {
           const std::string cacheKey = parsedStdlibModuleCacheKey(stdlibRootKey_, modulePath);
           if (std::optional<ast::Module> cached =
                   compilerCache_->cloneParsedStdlibModule(cacheKey)) {
@@ -355,7 +351,7 @@ namespace noria {
 
         ParsedModule parsed;
         parsed.module = std::move(module);
-        if (compilerCache_ != nullptr && isStdlibModulePath(modulePath)) {
+        if (compilerCache_ != nullptr && isStdlibModule(modulePath)) {
           const std::string cacheKey = parsedStdlibModuleCacheKey(stdlibRootKey_, modulePath);
           compilerCache_->storeParsedStdlibModule(cacheKey, parsed.module);
         }
@@ -507,17 +503,17 @@ namespace noria {
                                        const std::string& modulePath, StandardContainer container,
                                        ContainerOperation operation, SymbolOrigins& symbolOrigins) {
       const std::string sourceName(containerOperationSourceName(container, operation));
-      const std::string hiddenName(containerOperationHiddenName(container, operation));
-      if (sourceName.empty() || hiddenName.empty() || symbolOrigins.functions.contains(hiddenName)) {
+      const std::string hidden(containerOperationHiddenName(container, operation));
+      if (hidden.empty() || symbolOrigins.functions.contains(hidden)) {
         return;
       }
 
       for (ast::Function& function : cloneFunctionFamily(sourceModule, sourceName)) {
-        function.name = hiddenName;
+        function.name = hidden;
         merged.functions.push_back(std::move(function));
       }
-      symbolOrigins.functions.emplace(hiddenName, modulePath);
-      symbolOrigins.hiddenFunctions.insert(hiddenName);
+      symbolOrigins.functions.emplace(hidden, modulePath);
+      symbolOrigins.hiddenFunctions.insert(hidden);
     }
 
     void mergeHiddenContainerOperations(ast::Module& merged, const ast::Module& sourceModule,
@@ -587,7 +583,7 @@ namespace noria {
           mergeImportedName(merged, dependency, dependencyPath, importedName, symbolOrigins);
         }
 
-        if (isStdlibModulePath(dependencyPath)) {
+        if (isStdlibModule(dependencyPath)) {
           mergeStdlibDependencies(merged, dependency, resolver, symbolOrigins, mergedStdlibModules,
                                   dependencyPath);
         }
@@ -612,7 +608,7 @@ namespace noria {
                                          symbolOrigins);
         }
 
-        if (isStdlibModulePath(modulePath)) {
+        if (isStdlibModule(modulePath)) {
           mergeStdlibDependencies(merged, dependency, resolver, symbolOrigins, mergedStdlibModules,
                                   modulePath);
         }

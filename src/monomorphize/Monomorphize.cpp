@@ -60,7 +60,7 @@ namespace noria::monomorphize_detail {
   }
 
   std::string parentSpecializationMangled(std::string_view enclosingFunction) {
-    if (enclosingFunction.find('$') == std::string_view::npos) {
+    if (!isMangledName(enclosingFunction)) {
       return {};
     }
     return std::string(enclosingFunction);
