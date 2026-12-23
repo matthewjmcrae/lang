@@ -76,17 +76,6 @@ namespace noria {
   std::string mangleSpecialization(std::string_view templateName,
                                    const std::vector<Type>& typeArgs);
 
-  std::size_t expandStructSpecializations(ast::Module& module,
-                                          const std::vector<StructSpecializationRequest>& requests,
-                                          SpecializationCache& cache);
-
-  std::size_t expandSpecializations(ast::Module& module,
-                                    const std::vector<SpecializationRequest>& requests,
-                                    SpecializationCache& cache);
-
-  void rewriteGenericCallSites(ast::Module& module,
-                               const std::vector<SpecializationRequest>& requests);
-
   MonomorphizationResult monomorphizeGenerics(ast::Module& module, TypeChecker& checker,
                                               SymbolOrigins& symbolOrigins,
                                               CompilerCache* compilerCache = nullptr);

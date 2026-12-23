@@ -5,11 +5,11 @@
 
 #include <charconv>
 #include <cstddef>
-#include <cstdint>
 #include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
+#include <stdint.h>
 #include <string>
 #include <utility>
 #include <vector>
@@ -29,8 +29,8 @@ namespace noria {
       return binaryOperatorFromSymbol(tokenKindName(kind));
     }
 
-    std::int64_t parseIntegerToken(const Token& integer) {
-      std::int64_t value = 0;
+    int64_t parseIntegerToken(const Token& integer) {
+      int64_t value = 0;
       const auto* begin = integer.text.data();
       const auto* end = integer.text.data() + integer.text.size();
       const auto result = std::from_chars(begin, end, value);
@@ -204,8 +204,8 @@ namespace noria {
       const Token& opToken = advance();
       if (peek().kind == TokenKind::Integer) {
         const Token& integer = advance();
-        const std::int64_t magnitude = parseIntegerToken(integer);
-        if (magnitude > static_cast<std::int64_t>(std::numeric_limits<std::int32_t>::max()) + 1)
+        const int64_t magnitude = parseIntegerToken(integer);
+        if (magnitude > static_cast<int64_t>(std::numeric_limits<int32_t>::max()) + 1)
           throw CompileError(
               formatDiagnostic(integer.location, "integer literal out of i32 range"));
         return std::make_unique<ast::IntegerLiteral>(-magnitude, opToken.location);

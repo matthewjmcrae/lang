@@ -38,22 +38,10 @@ namespace noria::typecheck_detail {
     structTypeArgs_.emplace(std::move(name), std::move(typeArgs));
   }
 
-  const std::vector<SpecializationRequest>& SpecializationRegistry::functionRequests() const {
-    return functionRequests_;
-  }
-
-  const std::vector<StructSpecializationRequest>& SpecializationRegistry::structRequests() const {
-    return structRequests_;
-  }
-
   void SpecializationRegistry::clearRequests() {
     functionRequests_.clear();
     structRequests_.clear();
   }
-
-  void SpecializationRegistry::clearFunctionRequests() { functionRequests_.clear(); }
-
-  void SpecializationRegistry::clearStructRequests() { structRequests_.clear(); }
 
   std::vector<SpecializationRequest> SpecializationRegistry::takeFunctionRequests() {
     std::vector<SpecializationRequest> requests;

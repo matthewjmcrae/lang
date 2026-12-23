@@ -37,7 +37,7 @@ namespace noria::codegen_detail {
 
   struct Scope {
     std::unordered_map<std::string, LocalBinding> bindings;
-    bool containsPtr = false;
+    bool containsManaged = false;
   };
 
   struct FunctionBinding {
@@ -57,8 +57,8 @@ namespace noria::codegen_detail {
         : functionSpecializationTypeArgs(functionTypeArgs),
           structSpecializationTypeArgs(structTypeArgs) {}
 
-    std::unordered_map<std::string, FunctionBinding> functions;
-    std::unordered_map<std::string, StructLayout> structs;
+    HashTable<std::string, FunctionBinding> functions;
+    HashTable<std::string, StructLayout> structs;
     std::ostringstream globals;
     uint32_t nextStringGlobal = 0;
     const std::unordered_map<std::string, std::vector<Type>>& functionSpecializationTypeArgs;
@@ -88,7 +88,7 @@ namespace noria::codegen_detail {
       return false;
     }
     if (managed) {
-      scope.containsPtr = true;
+      scope.containsManaged = true;
     }
     scope.bindings.emplace(name, std::move(binding));
     return true;
@@ -104,6 +104,9 @@ namespace noria::codegen_detail {
     throw CompileError("codegen: unknown local variable '" + name + "'");
   }
 
+  // Emits `call @callee(args...)` and returns the result temporary ("" for a void callee).
+  std::string emitCall(IREmitter&, const std::string& callee, const Type& returnType,
+                       const std::vector<Value>& arguments);
   Value emitStandardContainerCall(StandardContainer, ContainerOperation, const std::vector<Type>&,
                                   const std::vector<Value>&, IREmitter&, FunctionCodegenContext&);
   std::vector<Type> specializedStructTypeArgs(const Type&, const FunctionCodegenContext&);
@@ -139,7 +142,7 @@ namespace noria::codegen_detail {
     Value generateFieldAccess(const ExpressionEmitter&, const OwnershipEmitter&,
                               const ast::FieldAccessExpression&, IREmitter&,
                               FunctionCodegenContext&, LLVMGenerator::OwnershipMode) const;
-    std::unordered_map<std::string, StructLayout> collectStructLayouts(const ast::Module&) const;
+    HashTable<std::string, StructLayout> collectStructLayouts(const ast::Module&) const;
     std::string emitStructTypeDefinitions(const ast::Module&) const;
     const StructLayout& lookupStructLayout(const FunctionCodegenContext&, const Type&) const;
     std::string emitStructFieldPointer(const Type&, const std::string&, std::size_t,
@@ -152,14 +155,12 @@ namespace noria::codegen_detail {
         : memory_(memory), structs_(structs) {}
 
     bool typeNeedsDrop(const Type&, const FunctionCodegenContext&) const;
-    bool typeContainsManaged(const Type&, const FunctionCodegenContext&) const;
     void emitDropValue(const Value&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropLocal(const LocalBinding&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScope(Scope&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScopes(std::vector<Scope>&, IREmitter&, FunctionCodegenContext&) const;
     Value emitCloneValue(const Value&, IREmitter&, FunctionCodegenContext&) const;
-    void emitStoreManagedLocal(const LocalBinding&, const Value&, IREmitter&,
-                               FunctionCodegenContext&) const;
+    void emitStoreManagedLocal(const LocalBinding&, const Value&, IREmitter&) const;
     void emitAssignPlace(const LocalBinding&, Value, IREmitter&, FunctionCodegenContext&) const;
     void emitReleaseIfOwned(const Value&, IREmitter&, FunctionCodegenContext&) const;
 
@@ -419,7 +420,7 @@ namespace noria::codegen_detail {
     Value emitDefaultValue(const Type&, IREmitter&, FunctionCodegenContext&) const;
     void emitDefaultStore(const Type&, const std::string&, IREmitter&,
                           FunctionCodegenContext&) const;
-    std::unordered_map<std::string, FunctionBinding>
+    HashTable<std::string, FunctionBinding>
     collectFunctionBindings(const ast::Module&) const;
 
   private:
