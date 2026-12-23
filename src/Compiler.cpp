@@ -51,7 +51,7 @@ namespace noria {
       output.tokens = std::move(tokens);
       output.module = std::move(module);
 
-      if (stopAfter == StopAfter::Ast) {
+      if (stopAfter == StopAfter::Ast) [[unlikely]] {
         return output;
       }
 
@@ -62,7 +62,7 @@ namespace noria {
       const MonomorphizationResult monomorphization =
           monomorphizeGenerics(output.module, checker, symbolOrigins, &processCompilerCache());
 
-      if (stopAfter == StopAfter::Typed) {
+      if (stopAfter == StopAfter::Typed) [[unlikely]] {
         return output;
       }
 
@@ -80,7 +80,7 @@ namespace noria {
 
     Lexer lexer(source, options.rootFileName);
     std::vector<Token> tokens = lexer.lex();
-    if (stopAfter == StopAfter::Tokens) {
+    if (stopAfter == StopAfter::Tokens) [[unlikely]] {
       PipelineOutput output;
       output.tokens = std::move(tokens);
       return output;
