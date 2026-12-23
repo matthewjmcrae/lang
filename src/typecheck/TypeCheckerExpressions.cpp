@@ -68,31 +68,36 @@ namespace noria {
                                           "invalid operation on __rt_ptr"));
     }
 
-    using BinaryCheck =
-        Type (ExpressionChecker::*)(const ast::BinaryExpression&, const Type&, const Type&) const;
-    static const std::unordered_map<BinaryTypeCheckRule, BinaryCheck, EnumHash<BinaryTypeCheckRule>>
-        checks = {
-            {BinaryTypeCheckRule::Logical, &ExpressionChecker::checkLogicalBinaryExpression},
-            {BinaryTypeCheckRule::Numeric, &ExpressionChecker::checkAdditiveBinaryExpression},
-            {BinaryTypeCheckRule::Integer, &ExpressionChecker::checkIntegerBinaryExpression},
-            {BinaryTypeCheckRule::OrderedComparison,
-             &ExpressionChecker::checkOrderedComparisonExpression},
-            {BinaryTypeCheckRule::Equality, &ExpressionChecker::checkEqualityExpression},
-        };
-
     const BinaryOperatorInfo* info = binaryOperatorInfo(binary.op);
     if (info == nullptr) {
       throw CompileError("typecheck: internal error: unknown binary operator");
     }
 
-    const auto check = checks.find(info->typeCheckRule);
-    if (check == checks.end()) {
+    std::optional<Type> result;
+    switch (info->typeCheckRule) {
+    case BinaryTypeCheckRule::Logical:
+      result = checkLogicalBinaryExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::Numeric:
+      result = checkAdditiveBinaryExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::Integer:
+      result = checkIntegerBinaryExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::OrderedComparison:
+      result = checkOrderedComparisonExpression(binary, left, right);
+      break;
+    case BinaryTypeCheckRule::Equality:
+      result = checkEqualityExpression(binary, left, right);
+      break;
+    }
+
+    if (!result) {
       throw CompileError("typecheck: internal error: unknown binary type-check rule");
     }
 
-    const Type result = (this->*check->second)(binary, left, right);
-    rejectStaticallyInvalidIntegerOperation(binary, result);
-    return result;
+    rejectStaticallyInvalidIntegerOperation(binary, *result);
+    return *result;
   }
 
   void ExpressionChecker::rejectStaticallyInvalidIntegerOperation(const ast::BinaryExpression& binary,
@@ -279,25 +284,21 @@ namespace noria {
 
   Type ExpressionChecker::checkUnaryExpression(const ast::UnaryExpression& unary,
                                          const Type& operandType) const {
-    using UnaryCheck = Type (ExpressionChecker::*)(const ast::UnaryExpression&, const Type&) const;
-    static const std::unordered_map<UnaryTypeCheckRule, UnaryCheck, EnumHash<UnaryTypeCheckRule>>
-        checks = {
-            {UnaryTypeCheckRule::Numeric, &ExpressionChecker::checkNumericUnaryExpression},
-            {UnaryTypeCheckRule::Boolean, &ExpressionChecker::checkBooleanUnaryExpression},
-            {UnaryTypeCheckRule::Integer, &ExpressionChecker::checkIntegerUnaryExpression},
-        };
-
     const UnaryOperatorInfo* info = unaryOperatorInfo(unary.op);
     if (info == nullptr) {
       throw CompileError("typecheck: internal error: unknown unary operator");
     }
 
-    const auto check = checks.find(info->typeCheckRule);
-    if (check == checks.end()) {
-      throw CompileError("typecheck: internal error: unknown unary type-check rule");
+    switch (info->typeCheckRule) {
+    case UnaryTypeCheckRule::Numeric:
+      return checkNumericUnaryExpression(unary, operandType);
+    case UnaryTypeCheckRule::Boolean:
+      return checkBooleanUnaryExpression(unary, operandType);
+    case UnaryTypeCheckRule::Integer:
+      return checkIntegerUnaryExpression(unary, operandType);
     }
 
-    return (this->*check->second)(unary, operandType);
+    throw CompileError("typecheck: internal error: unknown unary type-check rule");
   }
 
   Type ExpressionChecker::checkNumericUnaryExpression(const ast::UnaryExpression& unary,
