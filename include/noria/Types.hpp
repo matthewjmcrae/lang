@@ -34,7 +34,9 @@ namespace noria {
     TypeParam,
     ImplTag,
     RawPtr,
-    Void, // Keep last: SemanticTables.hpp sizes its TypeKind table from it.
+    // Keep last: SemanticTables.hpp sizes its TypeKind table from it. Unlike the other table
+    // enums this has no Count sentinel, because TypeKind is switched on exhaustively under -Werror.
+    Void,
   };
 
   // A type is represented by exactly one variant alternative. Array elements are owned by
