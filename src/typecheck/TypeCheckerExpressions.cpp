@@ -8,16 +8,90 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
+#include <type_traits>
 #include <unordered_map>
 #include <unordered_set>
 
 namespace noria {
 
   using namespace typecheck_detail;
+
+  namespace {
+
+    // A map from an enum to a value, stored in a fixed-size array indexed by the enumerator's
+    // value: no heap allocation, no hashing and no chain of branches. Entries may be listed in
+    // any order; isComplete (checked by a static_assert) says each enumerator below KeyCount
+    // has exactly one entry.
+    template <typename Key, typename Value, size_t KeyCount>
+    class EnumIndexedMap {
+      static_assert(std::is_enum_v<Key>);
+
+    public:
+      struct Entry {
+        Key key;
+        Value value{};
+      };
+
+      constexpr explicit EnumIndexedMap(const std::array<Entry, KeyCount>& entries) {
+        std::array<bool, KeyCount> filled{};
+        for (const Entry& entry : entries) {
+          const size_t index = indexOf(entry.key);
+          if (index >= KeyCount || filled[index]) {
+            complete_ = false;
+            continue;
+          }
+          filled[index] = true;
+          values_[index] = entry.value;
+        }
+      }
+
+      constexpr bool isComplete() const { return complete_; }
+
+      // Returns the value for key, or nullptr if key is past the enumerators the map was
+      // built for.
+      constexpr const Value* find(Key key) const {
+        const size_t index = indexOf(key);
+        if (index >= KeyCount) [[unlikely]] {
+          return nullptr;
+        }
+        return &values_[index];
+      }
+
+    private:
+      static constexpr size_t indexOf(Key key) {
+        return static_cast<size_t>(static_cast<std::underlying_type_t<Key>>(key));
+      }
+
+      std::array<Value, KeyCount> values_{};
+      bool complete_ = true;
+    };
+
+    using BinaryCheck = Type (*)(const ExpressionChecker&, const ast::BinaryExpression&, const Type&,
+                                 const Type&);
+    using UnaryCheck = Type (*)(const ExpressionChecker&, const ast::UnaryExpression&, const Type&);
+
+    // Plain functions that call one check method directly. The dispatch tables store these
+    // instead of member-function pointers, whose calls must also test for a virtual target.
+    template <Type (ExpressionChecker::*Check)(const ast::BinaryExpression&, const Type&,
+                                               const Type&) const>
+    Type applyBinaryCheck(const ExpressionChecker& checker, const ast::BinaryExpression& binary,
+                          const Type& left, const Type& right) {
+      return (checker.*Check)(binary, left, right);
+    }
+
+    template <Type (ExpressionChecker::*Check)(const ast::UnaryExpression&, const Type&) const>
+    Type applyUnaryCheck(const ExpressionChecker& checker, const ast::UnaryExpression& unary,
+                         const Type& operandType) {
+      return (checker.*Check)(unary, operandType);
+    }
+
+  } // namespace
 
   ExpressionChecker::ExpressionChecker(TypeCheckContext& context, TypeRelations& relations,
                                        DeclarationChecker& declarations, CallChecker& calls,
@@ -73,31 +147,30 @@ namespace noria {
       throw CompileError("typecheck: internal error: unknown binary operator");
     }
 
-    std::optional<Type> result;
-    switch (info->typeCheckRule) {
-    case BinaryTypeCheckRule::Logical:
-      result = checkLogicalBinaryExpression(binary, left, right);
-      break;
-    case BinaryTypeCheckRule::Numeric:
-      result = checkAdditiveBinaryExpression(binary, left, right);
-      break;
-    case BinaryTypeCheckRule::Integer:
-      result = checkIntegerBinaryExpression(binary, left, right);
-      break;
-    case BinaryTypeCheckRule::OrderedComparison:
-      result = checkOrderedComparisonExpression(binary, left, right);
-      break;
-    case BinaryTypeCheckRule::Equality:
-      result = checkEqualityExpression(binary, left, right);
-      break;
-    }
+    // Inside the method because the check methods are private.
+    using BinaryCheckMap = EnumIndexedMap<BinaryTypeCheckRule, BinaryCheck, 5>;
+    static constexpr BinaryCheckMap checks(std::to_array<BinaryCheckMap::Entry>({
+        {BinaryTypeCheckRule::Logical,
+         applyBinaryCheck<&ExpressionChecker::checkLogicalBinaryExpression>},
+        {BinaryTypeCheckRule::Numeric,
+         applyBinaryCheck<&ExpressionChecker::checkAdditiveBinaryExpression>},
+        {BinaryTypeCheckRule::Integer,
+         applyBinaryCheck<&ExpressionChecker::checkIntegerBinaryExpression>},
+        {BinaryTypeCheckRule::OrderedComparison,
+         applyBinaryCheck<&ExpressionChecker::checkOrderedComparisonExpression>},
+        {BinaryTypeCheckRule::Equality,
+         applyBinaryCheck<&ExpressionChecker::checkEqualityExpression>},
+    }));
+    static_assert(checks.isComplete(), "each binary type-check rule needs exactly one check");
 
-    if (!result) {
+    const BinaryCheck* check = checks.find(info->typeCheckRule);
+    if (check == nullptr) [[unlikely]] {
       throw CompileError("typecheck: internal error: unknown binary type-check rule");
     }
 
-    rejectStaticallyInvalidIntegerOperation(binary, *result);
-    return *result;
+    const Type result = (*check)(*this, binary, left, right);
+    rejectStaticallyInvalidIntegerOperation(binary, result);
+    return result;
   }
 
   void ExpressionChecker::rejectStaticallyInvalidIntegerOperation(const ast::BinaryExpression& binary,
@@ -290,16 +363,21 @@ namespace noria {
       throw CompileError("typecheck: internal error: unknown unary operator");
     }
 
-    switch (info->typeCheckRule) {
-    case UnaryTypeCheckRule::Numeric:
-      return checkNumericUnaryExpression(unary, operandType);
-    case UnaryTypeCheckRule::Boolean:
-      return checkBooleanUnaryExpression(unary, operandType);
-    case UnaryTypeCheckRule::Integer:
-      return checkIntegerUnaryExpression(unary, operandType);
+    // Inside the method because the check methods are private.
+    using UnaryCheckMap = EnumIndexedMap<UnaryTypeCheckRule, UnaryCheck, 3>;
+    static constexpr UnaryCheckMap checks(std::to_array<UnaryCheckMap::Entry>({
+        {UnaryTypeCheckRule::Numeric, applyUnaryCheck<&ExpressionChecker::checkNumericUnaryExpression>},
+        {UnaryTypeCheckRule::Boolean, applyUnaryCheck<&ExpressionChecker::checkBooleanUnaryExpression>},
+        {UnaryTypeCheckRule::Integer, applyUnaryCheck<&ExpressionChecker::checkIntegerUnaryExpression>},
+    }));
+    static_assert(checks.isComplete(), "each unary type-check rule needs exactly one check");
+
+    const UnaryCheck* check = checks.find(info->typeCheckRule);
+    if (check == nullptr) [[unlikely]] {
+      throw CompileError("typecheck: internal error: unknown unary type-check rule");
     }
 
-    throw CompileError("typecheck: internal error: unknown unary type-check rule");
+    return (*check)(*this, unary, operandType);
   }
 
   Type ExpressionChecker::checkNumericUnaryExpression(const ast::UnaryExpression& unary,
