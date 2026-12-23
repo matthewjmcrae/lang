@@ -4,14 +4,16 @@ set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 
+# Count tracked files only, like tests/ir_baseline.sh, so a stray untracked .noria file cannot
+# make the count differ between a local checkout and CI. Newly added files must be `git add`ed.
 count_noria() {
   local dir="$1"
-  find "${dir}" -maxdepth 1 -type f -name '*.noria' | wc -l | tr -d ' '
+  git -C "${ROOT_DIR}" ls-files -- "${dir}" | grep -Ec "^${dir}/[^/]+\.noria$" || true
 }
 
-accepted="$(count_noria "${ROOT_DIR}/examples/basic")"
-semantic="$(count_noria "${ROOT_DIR}/examples/invalid")"
-syntax="$(count_noria "${ROOT_DIR}/examples/invalid_syntax")"
+accepted="$(count_noria examples/basic)"
+semantic="$(count_noria examples/invalid)"
+syntax="$(count_noria examples/invalid_syntax)"
 negative=$((semantic + syntax))
 
 echo "corpus: accepted=${accepted} semantic=${semantic} syntax=${syntax} negative=${negative}"

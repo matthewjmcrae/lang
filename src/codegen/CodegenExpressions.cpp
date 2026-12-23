@@ -9,7 +9,6 @@
 #include "CodegenSupport.hpp"
 #include <array>
 #include <charconv>
-#include <cstdint>
 #include <limits>
 #include <sstream>
 #include <stdint.h>
@@ -121,19 +120,8 @@ namespace noria::codegen_detail {
     }
 
     const bool returnsVoid = function->second.returnType == Type::voidType();
-    const std::string result = returnsVoid ? "" : emitter_.freshTemp();
-    std::string callLine = returnsVoid
-                               ? "call void @" + call.callee + "("
-                               : result + " = call " + LLVMType(function->second.returnType) +
-                                     " @" + call.callee + "(";
-    for (std::size_t index{}; index < arguments.size(); ++index) {
-      if (index != 0)
-        callLine += ", ";
-
-      callLine += LLVMType(arguments[index].type) + " " + arguments[index].text;
-    }
-    callLine += ")";
-    emitter_.line(callLine);
+    const std::string result =
+        emitCall(emitter_, call.callee, function->second.returnType, arguments);
 
     for (const Value& argument : arguments) {
       state_.ownership_.emitReleaseIfOwned(argument, emitter_, context_);
@@ -293,9 +281,9 @@ namespace noria::codegen_detail {
   Value ExpressionEmitter::emitCheckedF64ToI32Cast(const Value& source, IREmitter& emitter,
                                                    FunctionCodegenContext& context) const {
     constexpr double minimumInput =
-        static_cast<double>(std::numeric_limits<std::int32_t>::min()) - 1.0;
+        static_cast<double>(std::numeric_limits<int32_t>::min()) - 1.0;
     constexpr double maximumInput =
-        static_cast<double>(std::numeric_limits<std::int32_t>::max()) + 1.0;
+        static_cast<double>(std::numeric_limits<int32_t>::max()) + 1.0;
 
     const std::string aboveMinimum = emitter.freshTemp();
     emitter.line(aboveMinimum + " = fcmp ogt double " + source.text + ", " +

@@ -208,7 +208,7 @@ namespace noria::codegen_detail {
       if (!context.declareLocal(
             parameter.name,
             std::move(binding),
-            ownership_.typeContainsManaged(parameterType, context))) {
+            ownership_.typeNeedsDrop(parameterType, context))) {
         throw CompileError("codegen: duplicate parameter '" + parameter.name + "'");
       }
 
@@ -225,7 +225,7 @@ namespace noria::codegen_detail {
       }
 
       const LocalBinding& local = context.lookupLocal(parameter.name);
-      ownership_.emitStoreManagedLocal(local, parameterValue, emitter, context);
+      ownership_.emitStoreManagedLocal(local, parameterValue, emitter);
     }
 
     const bool emittedReturn =

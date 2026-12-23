@@ -8,9 +8,11 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <cstdint>
+#include <algorithm>
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stdint.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -30,8 +32,8 @@ namespace noria {
         expectedType_(std::move(expectedType)) {}
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::IntegerLiteral& integer) {
-    if (integer.value < std::numeric_limits<std::int32_t>::min() ||
-        integer.value > std::numeric_limits<std::int32_t>::max()) {
+    if (integer.value < std::numeric_limits<int32_t>::min() ||
+        integer.value > std::numeric_limits<int32_t>::max()) {
       throw CompileError(formatDiagnostic(integer.location, DiagnosticStage::TypeCheck,
                                           "integer literal out of i32 range"));
     }
@@ -126,7 +128,7 @@ namespace noria {
     }
 
     const auto* left = dynamic_cast<const ast::IntegerLiteral*>(binary.left.get());
-    if (left == nullptr || left->value != std::numeric_limits<std::int32_t>::min() ||
+    if (left == nullptr || left->value != std::numeric_limits<int32_t>::min() ||
         right->value != -1) {
       return;
     }
@@ -212,11 +214,10 @@ namespace noria {
       if (specialization == specializations().structTypeArgs().end()) {
         return std::nullopt;
       }
-      const std::size_t dollarIndex = structName.find('$');
-      if (dollarIndex == std::string::npos) {
+      if (!isMangledName(structName)) {
         return std::nullopt;
       }
-      structName.erase(dollarIndex);
+      structName = std::string(templateNameOf(structName));
       typeArgs = specialization->second;
     }
 

@@ -8,6 +8,8 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <cstdint>
+#include <algorithm>
+#include <limits>
 #include <optional>
 #include <unordered_map>
 #include <unordered_set>
@@ -19,16 +21,12 @@ namespace noria {
   DeclarationChecker::DeclarationChecker(TypeCheckContext& context, TypeRelations& relations)
       : TypeCheckComponent(context), relations_(relations) {}
 
-  bool DeclarationChecker::isStdlibOrigin(const std::string& modulePath) const {
-    return modulePath.rfind("std::", 0) == 0;
-  }
-
   bool DeclarationChecker::isStdlibContext() const {
     const auto origin = environment().symbolOrigins.functions.find(session().currentFunctionName);
     if (origin == environment().symbolOrigins.functions.end()) {
       return false;
     }
-    return isStdlibOrigin(origin->second);
+    return isStdlibModule(origin->second);
   }
 
   bool DeclarationChecker::isInternalModuleOrigin(const std::string& modulePath) const {
@@ -200,7 +198,7 @@ namespace noria {
 
   bool DeclarationChecker::allowsInternalFunctionTypes(const ast::Function& function) const {
     const auto origin = environment().symbolOrigins.functions.find(function.name);
-    return origin != environment().symbolOrigins.functions.end() && isStdlibOrigin(origin->second);
+    return origin != environment().symbolOrigins.functions.end() && isStdlibModule(origin->second);
   }
 
 } // namespace noria

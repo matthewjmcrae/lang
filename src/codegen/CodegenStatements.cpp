@@ -35,7 +35,7 @@ namespace noria::codegen_detail {
     }
 
     if (!context_.declareLocal(letStatement.name, std::move(binding),
-                               state_.ownership_.typeContainsManaged(localType, context_))) {
+                               state_.ownership_.typeNeedsDrop(localType, context_))) {
       throw CompileError("codegen: duplicate local variable '" + letStatement.name + "'");
     }
 
@@ -54,13 +54,13 @@ namespace noria::codegen_detail {
       } else if (state_.ownership_.typeNeedsDrop(localType, context_) && !stored.owned) {
         stored.owned = true;
       }
-      state_.ownership_.emitStoreManagedLocal(local, stored, emitter_, context_);
+      state_.ownership_.emitStoreManagedLocal(local, stored, emitter_);
     } else {
       Value defaultValue = state_.module().emitDefaultValue(localType, emitter_, context_);
       if (state_.ownership_.typeNeedsDrop(localType, context_) && !defaultValue.owned) {
         defaultValue.owned = true;
       }
-      state_.ownership_.emitStoreManagedLocal(local, defaultValue, emitter_, context_);
+      state_.ownership_.emitStoreManagedLocal(local, defaultValue, emitter_);
     }
     returned_ = false;
   }
