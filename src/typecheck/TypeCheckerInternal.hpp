@@ -79,11 +79,7 @@ namespace noria::typecheck_detail {
   public:
     void registerFunction(std::string, std::vector<Type>);
     void registerStruct(std::string, std::vector<Type>);
-    const std::vector<SpecializationRequest>& functionRequests() const;
-    const std::vector<StructSpecializationRequest>& structRequests() const;
     void clearRequests();
-    void clearFunctionRequests();
-    void clearStructRequests();
     std::vector<SpecializationRequest> takeFunctionRequests();
     std::vector<StructSpecializationRequest> takeStructRequests() const;
     void recordFunctionRequest(SpecializationRequest);

@@ -31,10 +31,6 @@ namespace noria {
                                      const SymbolOrigins& symbolOrigins = {});
     void registerFunctionSpecialization(std::string mangledName, std::vector<Type> typeArgs);
     void registerStructSpecialization(std::string mangledName, std::vector<Type> typeArgs);
-    const std::vector<SpecializationRequest>& specializationRequests() const;
-    const std::vector<StructSpecializationRequest>& structSpecializationRequests() const;
-    void clearSpecializationRequests();
-    void clearStructSpecializationRequests();
     std::vector<SpecializationRequest> takeSpecializationRequests();
     std::vector<StructSpecializationRequest> takeStructSpecializationRequests() const;
 
