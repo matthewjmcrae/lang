@@ -10,6 +10,7 @@
 #include "noria/TypeChecker.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <filesystem>
 
 namespace noria {
@@ -44,8 +45,33 @@ namespace noria {
       }
     }
 
+    // Records the time since the previous lap under a phase name; a no-op without a sink.
+    class PhaseTimer {
+    public:
+      explicit PhaseTimer(PhaseTimings* sink)
+          : sink_(sink), last_(std::chrono::steady_clock::now()) {}
+
+      void lap(const char* phase) {
+        if (sink_ == nullptr) {
+          return;
+        }
+        const auto now = std::chrono::steady_clock::now();
+        sink_->phases.push_back({phase, std::chrono::duration<double>(now - last_).count()});
+        last_ = now;
+      }
+
+    private:
+      PhaseTimings* sink_;
+      std::chrono::steady_clock::time_point last_;
+    };
+
+    CompilerCache* compilerCacheFor(const CompileOptions& options) {
+      return options.useProcessCache ? &processCompilerCache() : nullptr;
+    }
+
     PipelineOutput compileParsedModule(std::vector<Token> tokens, ast::Module module,
-                                       StopAfter stopAfter, SymbolOrigins symbolOrigins = {}) {
+                                       StopAfter stopAfter, const CompileOptions& options,
+                                       PhaseTimer& timer, SymbolOrigins symbolOrigins = {}) {
       PipelineOutput output;
       applyDefaultAdtImplementations(module, symbolOrigins);
       output.tokens = std::move(tokens);
@@ -58,9 +84,12 @@ namespace noria {
       TypeChecker checker;
       checker.check(output.module, symbolOrigins);
       validateMainEntryPoint(output.module, output.tokens.back().location);
+      timer.lap("typecheck");
 
       const MonomorphizationResult monomorphization =
-          monomorphizeGenerics(output.module, checker, symbolOrigins, &processCompilerCache());
+          monomorphizeGenerics(output.module, checker, symbolOrigins, compilerCacheFor(options),
+                               options.frontierOnlySpecialization);
+      timer.lap("monomorphize");
 
       if (stopAfter == StopAfter::Typed) [[unlikely]] {
         return output;
@@ -70,6 +99,7 @@ namespace noria {
       generator.setFunctionSpecializationTypeArgs(monomorphization.functionSpecializationTypeArgs);
       generator.setStructSpecializationTypeArgs(monomorphization.structSpecializationTypeArgs);
       output.LLVM = generator.generate(output.module);
+      timer.lap("ir");
       return output;
     }
 
@@ -78,8 +108,10 @@ namespace noria {
   PipelineOutput compileSource(std::string_view source, StopAfter stopAfter,
                                const CompileOptions& options) {
 
+    PhaseTimer timer(options.phaseTimings);
     Lexer lexer(source, options.rootFileName);
     std::vector<Token> tokens = lexer.lex();
+    timer.lap("lex");
     if (stopAfter == StopAfter::Tokens) [[unlikely]] {
       PipelineOutput output;
       output.tokens = std::move(tokens);
@@ -88,9 +120,11 @@ namespace noria {
 
     Parser parser(tokens);
     ast::Module rootModule = parser.parseModule();
+    timer.lap("parse");
 
     if (rootModule.imports.empty()) {
-      return compileParsedModule(std::move(tokens), std::move(rootModule), stopAfter);
+      return compileParsedModule(std::move(tokens), std::move(rootModule), stopAfter, options,
+                                 timer);
     }
 
     if (!options.stdlibRoot.has_value()) {
@@ -102,9 +136,10 @@ namespace noria {
 
     FileModuleSourceProvider provider(*options.stdlibRoot);
     ResolvedProgram resolved =
-        resolveImports(std::move(rootModule), options, provider, &processCompilerCache());
-    return compileParsedModule(std::move(tokens), std::move(resolved.module), stopAfter,
-                               resolved.symbolOrigins);
+        resolveImports(std::move(rootModule), options, provider, compilerCacheFor(options));
+    timer.lap("imports");
+    return compileParsedModule(std::move(tokens), std::move(resolved.module), stopAfter, options,
+                               timer, resolved.symbolOrigins);
   }
 
 } // namespace noria

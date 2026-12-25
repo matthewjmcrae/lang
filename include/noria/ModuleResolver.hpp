@@ -40,7 +40,6 @@ namespace noria {
 
   struct ResolvedProgram {
     ast::Module module;
-    std::vector<std::string> ownedSources;
     SymbolOrigins symbolOrigins;
   };
 

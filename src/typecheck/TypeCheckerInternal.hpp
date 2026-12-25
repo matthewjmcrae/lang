@@ -79,11 +79,7 @@ namespace noria::typecheck_detail {
   public:
     void registerFunction(std::string, std::vector<Type>);
     void registerStruct(std::string, std::vector<Type>);
-    const std::vector<SpecializationRequest>& functionRequests() const;
-    const std::vector<StructSpecializationRequest>& structRequests() const;
     void clearRequests();
-    void clearFunctionRequests();
-    void clearStructRequests();
     std::vector<SpecializationRequest> takeFunctionRequests();
     std::vector<StructSpecializationRequest> takeStructRequests() const;
     void recordFunctionRequest(SpecializationRequest);
@@ -169,7 +165,6 @@ namespace noria::typecheck_detail {
     void requireDefinableFunctionName(const ast::Function&) const;
     void validateGenericFunctionFamily(std::string_view, const std::vector<std::size_t>&) const;
     bool allowsInternalFunctionTypes(const ast::Function&) const;
-    bool isStdlibOrigin(const std::string&) const;
     bool isInternalModuleOrigin(const std::string&) const;
     bool isStdlibContext() const;
     void requireFunctionCallable(const std::string&, SourceLocation) const;
@@ -483,6 +478,7 @@ namespace noria::typecheck_detail {
     void check(ast::Module&, const SymbolOrigins&);
     void checkSpecializationFrontier(const ast::Module&, std::size_t, std::size_t,
                                      const SymbolOrigins&);
+    void recheckSpecializedFunctions(const ast::Module&, std::size_t, std::size_t);
     bool inferringReturnTypes() const { return inferringReturnTypes_; }
     const std::unordered_set<std::string>& pendingReturnTypeFunctions() const {
       return pendingReturnTypeFunctions_;

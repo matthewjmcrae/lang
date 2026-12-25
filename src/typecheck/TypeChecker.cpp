@@ -22,6 +22,12 @@ namespace noria {
     impl_->driver.checkSpecializationFrontier(module, firstStruct, firstFunction, origins);
   }
 
+  void TypeChecker::recheckSpecializedFunctions(const ast::Module& module,
+                                                std::size_t firstFunction,
+                                                std::size_t lastFunction) {
+    impl_->driver.recheckSpecializedFunctions(module, firstFunction, lastFunction);
+  }
+
   void TypeChecker::registerFunctionSpecialization(std::string mangledName,
                                                    std::vector<Type> typeArgs) {
     impl_->context.specializations.registerFunction(std::move(mangledName), std::move(typeArgs));
@@ -30,22 +36,6 @@ namespace noria {
   void TypeChecker::registerStructSpecialization(std::string mangledName,
                                                  std::vector<Type> typeArgs) {
     impl_->context.specializations.registerStruct(std::move(mangledName), std::move(typeArgs));
-  }
-
-  const std::vector<SpecializationRequest>& TypeChecker::specializationRequests() const {
-    return impl_->context.specializations.functionRequests();
-  }
-
-  const std::vector<StructSpecializationRequest>& TypeChecker::structSpecializationRequests() const {
-    return impl_->context.specializations.structRequests();
-  }
-
-  void TypeChecker::clearSpecializationRequests() {
-    impl_->context.specializations.clearFunctionRequests();
-  }
-
-  void TypeChecker::clearStructSpecializationRequests() {
-    impl_->context.specializations.clearStructRequests();
   }
 
   std::vector<SpecializationRequest> TypeChecker::takeSpecializationRequests() {

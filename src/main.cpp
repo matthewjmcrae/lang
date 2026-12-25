@@ -5,11 +5,13 @@
 #include "noria/Token.hpp"
 
 #include <cerrno>
+#include <chrono>
 #include <cstdlib>
 #include <cstring>
 #include <exception>
 #include <filesystem>
 #include <fstream>
+#include <iomanip>
 #include <iostream>
 #include <optional>
 #include <spawn.h>
@@ -43,6 +45,27 @@ namespace {
     std::filesystem::path stdlibRoot;
     OutputMode outputMode = OutputMode::LlvmIr;
     uint32_t optimizationLevel = 0;
+    bool timePhases = false;
+  };
+
+  // Times driver-side phases (opt, llc, link) into the same list as compileSource's phases.
+  class DriverTimer {
+  public:
+    explicit DriverTimer(noria::PhaseTimings* sink) : sink_(sink) {}
+
+    template <typename Fn> void time(const std::string& phase, Fn&& fn) {
+      if (sink_ == nullptr) {
+        fn();
+        return;
+      }
+      const auto start = std::chrono::steady_clock::now();
+      fn();
+      sink_->phases.push_back(
+          {phase, std::chrono::duration<double>(std::chrono::steady_clock::now() - start).count()});
+    }
+
+  private:
+    noria::PhaseTimings* sink_;
   };
 
   const char* displayName(const char* argv0) {
@@ -57,10 +80,11 @@ namespace {
     out << "Noria compiler\n\n";
     out << "Usage:\n";
     out << "  " << name
-        << " [--emit-tokens|--emit-ast] [--stdlib <dir>] [-O0|-O1|-O2|-O3] <input.noria> [-o "
-           "output]\n";
+        << " [--emit-tokens|--emit-ast] [--stdlib <dir>] [-O0|-O1|-O2|-O3] [--time-phases] "
+           "<input.noria> [-o output]\n";
     out << "  " << name
-        << " build [--stdlib <dir>] [-O0|-O1|-O2|-O3] <input.noria> [-o executable]\n\n";
+        << " build [--stdlib <dir>] [-O0|-O1|-O2|-O3] [--time-phases] <input.noria> [-o "
+           "executable]\n\n";
     out << "Examples:\n";
     out << "  " << name << " examples/basic/return_answer.noria\n";
     out << "  " << name << " examples/basic/return_answer.noria -o build/return_answer.ll\n\n";
@@ -68,6 +92,8 @@ namespace {
     out << "  " << name << " --emit-ast examples/basic/factorial.noria\n\n";
     out << "  " << name << " build examples/basic/factorial.noria -o build/factorial\n\n";
     out << "  " << name << " -O2 examples/basic/variables.noria -o build/variables.opt.ll\n\n";
+    out << "  " << name << " build --time-phases -O2 examples/basic/factorial.noria -o build/f\n\n";
+    out << "--time-phases prints the wall time of each compiler phase to stderr.\n\n";
     out << "Current output:\n";
     out << "  LLVM IR text by default, or debug output with --emit-tokens / --emit-ast\n";
   }
@@ -233,6 +259,11 @@ namespace {
         throw noria::CompileError("expected path after -o");
       }
       options.outputPath = argv[++index];
+      return true;
+    }
+
+    if (arg == "--time-phases") {
+      options.timePhases = true;
       return true;
     }
 
@@ -439,7 +470,8 @@ namespace {
     return readFile(outputPath);
   }
 
-  void buildNativeExecutable(const std::filesystem::path& outputPath, const std::string& llvmIr) {
+  void buildNativeExecutable(const std::filesystem::path& outputPath, const std::string& llvmIr,
+                             DriverTimer& timer) {
     const std::filesystem::path executable = outputPath.empty() ? "a.out" : outputPath;
     const ScopedTempDirectory temp;
     const std::filesystem::path llPath = temp.path / "program.ll";
@@ -453,8 +485,10 @@ namespace {
     // attributes). Assemble with the same LLVM's llc, then link with the host driver.
     std::string linkInput = llPath.string();
     if (pathExists(llcPath)) {
-      runCommand({llcPath, "-relocation-model=pic", "-filetype=obj", llPath.string(),
-                  "-o", objPath.string()});
+      timer.time("llc", [&] {
+        runCommand({llcPath, "-relocation-model=pic", "-filetype=obj", llPath.string(), "-o",
+                    objPath.string()});
+      });
       linkInput = objPath.string();
     }
 
@@ -467,7 +501,7 @@ namespace {
     command.push_back("-lm");
     command.push_back("-o");
     command.push_back(executable.string());
-    runCommand(command);
+    timer.time("link", [&] { runCommand(command); });
   }
 
   std::string escapeTokenText(const std::string& text) {
@@ -529,7 +563,9 @@ namespace {
     return compileOptions;
   }
 
-  void writePipelineOutput(const Options& options, const noria::PipelineOutput& output) {
+  void writePipelineOutput(const Options& options, const noria::PipelineOutput& output,
+                           noria::PhaseTimings* timings) {
+    DriverTimer timer(timings);
     if (options.outputMode == OutputMode::Tokens) {
       writeOutput(options.outputPath, dumpTokens(output.tokens));
       return;
@@ -542,21 +578,48 @@ namespace {
       return;
     }
 
-    const std::string llvmIr = optimizeLlvmIr(output.LLVM, options.optimizationLevel);
+    std::string llvmIr;
+    if (options.optimizationLevel == 0) {
+      llvmIr = output.LLVM;  // -O0 skips opt entirely, so there is no phase to time
+    } else {
+      timer.time("opt -O" + std::to_string(options.optimizationLevel),
+                 [&] { llvmIr = optimizeLlvmIr(output.LLVM, options.optimizationLevel); });
+    }
     if (options.outputMode == OutputMode::NativeExecutable) {
-      buildNativeExecutable(options.outputPath, llvmIr);
+      buildNativeExecutable(options.outputPath, llvmIr, timer);
       return;
     }
 
     writeOutput(options.outputPath, llvmIr);
   }
 
+  void printPhaseTimings(const Options& options, const noria::PhaseTimings& timings) {
+    double total = 0.0;
+    std::cerr << "noria: phase times for " << options.inputPath.string() << "\n";
+    std::cerr << std::fixed << std::setprecision(3);
+    for (const noria::PhaseTiming& timing : timings.phases) {
+      std::cerr << "  " << std::left << std::setw(14) << timing.phase << std::right
+                << std::setw(10) << timing.seconds * 1000.0 << " ms\n";
+      total += timing.seconds;
+    }
+    std::cerr << "  " << std::left << std::setw(14) << "total" << std::right << std::setw(10)
+              << total * 1000.0 << " ms\n";
+  }
+
   void runCompiler(int argc, char** argv) {
     const Options options = parseOptions(argc, argv);
     const std::string source = readFile(options.inputPath);
-    const noria::PipelineOutput output = noria::compileSource(
-        source, stopAfterForOutputMode(options.outputMode), compileOptionsFor(options));
-    writePipelineOutput(options, output);
+    noria::PhaseTimings timings;
+    noria::CompileOptions compileOptions = compileOptionsFor(options);
+    if (options.timePhases) {
+      compileOptions.phaseTimings = &timings;
+    }
+    const noria::PipelineOutput output =
+        noria::compileSource(source, stopAfterForOutputMode(options.outputMode), compileOptions);
+    writePipelineOutput(options, output, options.timePhases ? &timings : nullptr);
+    if (options.timePhases) {
+      printPhaseTimings(options, timings);
+    }
   }
 
 } // namespace

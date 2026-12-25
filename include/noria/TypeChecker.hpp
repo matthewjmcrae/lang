@@ -29,12 +29,12 @@ namespace noria {
     void checkSpecializationFrontier(const ast::Module& module, std::size_t firstNewStruct,
                                      std::size_t firstNewFunction,
                                      const SymbolOrigins& symbolOrigins = {});
+    // Re-runs body checking for already-collected concrete functions in [first, last).
+    // Used only when frontier-only specialization is disabled for benchmarking.
+    void recheckSpecializedFunctions(const ast::Module& module, std::size_t firstFunction,
+                                     std::size_t lastFunction);
     void registerFunctionSpecialization(std::string mangledName, std::vector<Type> typeArgs);
     void registerStructSpecialization(std::string mangledName, std::vector<Type> typeArgs);
-    const std::vector<SpecializationRequest>& specializationRequests() const;
-    const std::vector<StructSpecializationRequest>& structSpecializationRequests() const;
-    void clearSpecializationRequests();
-    void clearStructSpecializationRequests();
     std::vector<SpecializationRequest> takeSpecializationRequests();
     std::vector<StructSpecializationRequest> takeStructSpecializationRequests() const;
 

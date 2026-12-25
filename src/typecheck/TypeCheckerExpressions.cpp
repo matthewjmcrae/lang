@@ -213,11 +213,10 @@ namespace noria {
       if (specialization == specializations().structTypeArgs().end()) {
         return std::nullopt;
       }
-      const std::size_t dollarIndex = structName.find('$');
-      if (dollarIndex == std::string::npos) {
+      if (!isMangledName(structName)) {
         return std::nullopt;
       }
-      structName.erase(dollarIndex);
+      structName = std::string(templateNameOf(structName));
       typeArgs = specialization->second;
     }
 

@@ -255,17 +255,3 @@ namespace noria::monomorphize_detail {
   }
 
 } // namespace noria::monomorphize_detail
-
-namespace noria {
-
-  using namespace monomorphize_detail;
-
-  void rewriteGenericCallSites(ast::Module& module,
-                               const std::vector<SpecializationRequest>& requests) {
-    CallSiteMutator rewriter(requests);
-    for (auto& function : module.functions) {
-      rewriter.rewriteFunction(function);
-    }
-  }
-
-} // namespace noria
