@@ -2,10 +2,12 @@
 
 #include "noria/Diagnostic.hpp"
 
+#include <array>
 #include <optional>
+#include <stddef.h>
+#include <stdint.h>
 #include <string>
 #include <string_view>
-#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -13,18 +15,73 @@ namespace noria {
 
   namespace {
 
-    std::optional<Type> builtinTypeFromName(std::string_view name) {
-      using TypeFactory = Type (*)();
-      static const std::unordered_map<std::string_view, TypeFactory> builtinTypes = {
-          {"i32", Type::i32}, {"f64", Type::f64},       {"bool", Type::boolean},
-          {"str", Type::str}, {"void", Type::voidType}, {"__rt_ptr", Type::rawPtr},
+    // A fixed-size map from names to values, built at compile time in a std::array, so it
+    // needs no heap allocation. Every name gets its own slot (isCollisionFree is checked by a
+    // static_assert), so a lookup is one hash, one load and one string comparison, however
+    // many names there are.
+    template <typename Value, size_t SlotCount>
+    class StaticNameMap {
+      static_assert(SlotCount > 0 && (SlotCount & (SlotCount - 1)) == 0,
+                    "SlotCount must be a power of two");
+
+    public:
+      struct Entry {
+        std::string_view name;
+        Value value{};
       };
 
-      if (const auto type = builtinTypes.find(name); type != builtinTypes.end()) {
-        return type->second();
+      template <size_t EntryCount>
+      constexpr explicit StaticNameMap(const std::array<Entry, EntryCount>& entries) {
+        for (const Entry& entry : entries) {
+          if (entry.name.empty()) {
+            collisionFree_ = false;
+            continue;
+          }
+          Entry& slot = slots_[slotIndex(entry.name)];
+          if (!slot.name.empty()) {
+            collisionFree_ = false;
+          }
+          slot = entry;
+        }
       }
-      return std::nullopt;
-    }
+
+      constexpr bool isCollisionFree() const { return collisionFree_; }
+
+      // Returns the value stored for name, or nullptr if name is not in the map.
+      constexpr const Value* find(std::string_view name) const {
+        if (name.empty()) [[unlikely]] {
+          return nullptr;
+        }
+        const Entry& slot = slots_[slotIndex(name)];
+        return slot.name == name ? &slot.value : nullptr;
+      }
+
+    private:
+      // Requires a non-empty name. Empty slots keep an empty name, so they never match.
+      static constexpr size_t slotIndex(std::string_view name) {
+        return (static_cast<uint8_t>(name.front()) ^ name.size()) & (SlotCount - 1);
+      }
+
+      std::array<Entry, SlotCount> slots_{};
+      bool collisionFree_ = true;
+    };
+
+    // A function pointer, because Type is not a literal type and so cannot be stored in a
+    // constexpr table. The factories are defined in Types.cpp, so a direct call from here
+    // would not be inlined either.
+    using TypeFactory = Type (*)();
+    using BuiltinTypeMap = StaticNameMap<TypeFactory, 16>;
+
+    constexpr BuiltinTypeMap builtinTypes(std::to_array<BuiltinTypeMap::Entry>({
+        {"i32", Type::i32},
+        {"f64", Type::f64},
+        {"bool", Type::boolean},
+        {"str", Type::str},
+        {"void", Type::voidType},
+        {"__rt_ptr", Type::rawPtr},
+    }));
+    static_assert(builtinTypes.isCollisionFree(),
+                  "two builtin type names share a slot: grow the table or change slotIndex");
 
   } // namespace
 
@@ -48,7 +105,7 @@ namespace noria {
   }
 
   bool Parser::isClearSimpleTypeName(std::string_view name) const {
-    return builtinTypeFromName(name).has_value() ||
+    return builtinTypes.find(name) != nullptr ||
            typeParamsInScope_.contains(std::string(name)) ||
            structNames_.contains(std::string(name));
   }
@@ -78,8 +135,8 @@ namespace noria {
       return Type::typeParam(token.text);
     }
 
-    if (std::optional<Type> builtinType = builtinTypeFromName(token.text)) {
-      return *builtinType;
+    if (const TypeFactory* makeBuiltinType = builtinTypes.find(token.text)) {
+      return (*makeBuiltinType)();
     }
 
     if (const std::optional<ImplementationTag> tag = implementationTagFromName(token.text)) {
