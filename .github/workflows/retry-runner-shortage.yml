@@ -1,0 +1,74 @@
+name: Retry runner shortages
+
+# GitHub is sometimes short of macOS arm64 runners. When no runner picks up a
+# job for about 15 minutes, GitHub cancels it with the annotation "The job was
+# not acquired by Runner of type hosted even after multiple attempts". Nothing
+# ran, but both CI jobs are required checks, so the PR stays blocked until
+# someone reruns it by hand.
+#
+# This reruns such jobs, and only when every job that did not pass was one of
+# them. Real failures, and runs cancelled because a newer push superseded them,
+# are left alone, so a rerun never hides a flaky test.
+#
+# workflow_run always uses this file as it is on main, so changes take effect
+# once merged.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+
+permissions:
+  actions: write
+  checks: read
+
+jobs:
+  rerun:
+    name: Rerun jobs that never got a runner
+    # At most two reruns, so a long outage does not queue jobs forever.
+    if: >-
+      github.event.workflow_run.conclusion != 'success' &&
+      github.event.workflow_run.run_attempt < 3
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Rerun if every unfinished job was a runner shortage
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+        run: |
+          set -euo pipefail
+          pattern='not acquired by Runner'
+
+          unfinished=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs" --paginate \
+            --jq '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | .id')
+
+          shortage=()
+          other=()
+          for job in $unfinished; do
+            # A job's id is also its check run id, which holds the annotations.
+            if gh api "repos/$GH_REPO/check-runs/$job/annotations" --jq '.[].message' | grep -q "$pattern"; then
+              shortage+=("$job")
+            else
+              other+=("$job")
+            fi
+          done
+
+          if [ "${#shortage[@]}" -eq 0 ]; then
+            echo "No job in run $RUN_ID was cancelled for lack of a runner; nothing to do."
+            exit 0
+          fi
+          if [ "${#other[@]}" -gt 0 ]; then
+            echo "::notice::Run $RUN_ID also has jobs that really failed or were superseded (${other[*]}); not rerunning."
+            exit 0
+          fi
+
+          echo "Rerunning run $RUN_ID (attempt $ATTEMPT): jobs ${shortage[*]} never got a runner."
+          if [ "${#shortage[@]}" -eq 1 ]; then
+            gh run rerun --job "${shortage[0]}"
+          else
+            # Only one rerun can be in progress per run, so rerun them together.
+            gh run rerun "$RUN_ID" --failed
+          fi
