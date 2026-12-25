@@ -50,12 +50,20 @@ namespace noria {
       return result;
     }
 
+    // Admission policy: a new entry starts at frequency 1 and only displaces another
+    // frequency-1 entry (the oldest one). When the cache is full and every resident has been
+    // read at least once (frequency >= 2), the new entry is not admitted and put returns false.
+    // This keeps reused stdlib components resident under a stream of one-off specializations.
+    // put also returns false for duplicates and for a zero-capacity cache.
     bool put(Key key, Value value) {
       if (maxEntries_ == 0 || keyNode_.find(key) != keyNode_.end()) {
         return false;
       }
 
       auto frequencyOne = frequencyNode_.find(1);
+      if (frequencyOne == frequencyNode_.end() && keyNode_.size() >= maxEntries_) {
+        return false;
+      }
       typename NodeList::iterator target;
       if (frequencyOne == frequencyNode_.end()) {
         target = data_.insert(data_.begin(), Node{1, {}});

@@ -1,0 +1,15 @@
+build-bench/noria_bench --inputs examples/basic --stdlib stdlib --rounds 100 --trials 5 --csv build-bench/bench.csv
+inputs: 277 from examples/basic (0 skipped: do not compile to IR)
+repeat rounds: 100, trials: 5 (configs interleaved per trial; median reported)
+timed: compileSource(StopAfter::Ir), i.e. lex + parse + imports + typecheck + monomorphize + LLVM IR text; not timed: LLVM opt/codegen, linking, file I/O
+
+| Workload | Process cache | Frontier-only | Compilations | Median | Min | Max | vs. both off |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: |
+| cold | off | off | 277 | 0.546s | 0.521s | 0.559s | 1.00x |
+| cold | on | off | 277 | 0.395s | 0.388s | 0.574s | 1.38x |
+| cold | off | on | 277 | 0.490s | 0.474s | 0.784s | 1.11x |
+| cold | on | on | 277 | 0.341s | 0.334s | 0.407s | 1.60x |
+| repeat | off | off | 27700 | 54.957s | 52.847s | 56.158s | 1.00x |
+| repeat | on | off | 27700 | 41.375s | 38.693s | 43.332s | 1.33x |
+| repeat | off | on | 27700 | 49.399s | 47.695s | 51.725s | 1.11x |
+| repeat | on | on | 27700 | 36.110s | 34.133s | 38.404s | 1.52x |

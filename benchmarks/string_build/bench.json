@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "name": "string_build",
+  "description": "Build lines from N pseudo-randomly chosen words, hashing each line's bytes once it passes 60 bytes: string append and byte indexing.",
+  "tags": ["strings", "allocation", "indexing"],
+  "input": "embedded",
+  "timing": "external",
+  "sizes": {"small": 10000, "default": 10000000, "large": 40000000},
+  "languages": {"noria": "main.noria", "cpp": "main.cpp", "rust": "main.rs"},
+  "expected": {"small": "expected.small.txt", "default": "expected.txt", "large": "expected.large.txt"},
+  "notes": "Noria str is an immutable heap C string: each `line = line + word` allocates a new string and frees the old one, and indexing a [str] array clones the element. C++ std::string += and Rust String::push_str append in place and reuse capacity after clear(). This gap is what Noria's string representation work (#12) should close."
+}

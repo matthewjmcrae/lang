@@ -78,7 +78,8 @@ namespace noria {
 
   MonomorphizationResult monomorphizeGenerics(ast::Module& module, TypeChecker& checker,
                                               SymbolOrigins& symbolOrigins,
-                                              CompilerCache* compilerCache = nullptr);
+                                              CompilerCache* compilerCache = nullptr,
+                                              bool frontierOnly = true);
 
   void stripGenericTemplates(ast::Module& module);
 

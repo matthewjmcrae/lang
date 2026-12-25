@@ -478,6 +478,7 @@ namespace noria::typecheck_detail {
     void check(ast::Module&, const SymbolOrigins&);
     void checkSpecializationFrontier(const ast::Module&, std::size_t, std::size_t,
                                      const SymbolOrigins&);
+    void recheckSpecializedFunctions(const ast::Module&, std::size_t, std::size_t);
     bool inferringReturnTypes() const { return inferringReturnTypes_; }
     const std::unordered_set<std::string>& pendingReturnTypeFunctions() const {
       return pendingReturnTypeFunctions_;

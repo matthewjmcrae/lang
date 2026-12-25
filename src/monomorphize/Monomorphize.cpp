@@ -246,7 +246,7 @@ namespace noria {
 
   MonomorphizationResult monomorphizeGenerics(ast::Module& module, TypeChecker& checker,
                                               SymbolOrigins& symbolOrigins,
-                                              CompilerCache* compilerCache) {
+                                              CompilerCache* compilerCache, bool frontierOnly) {
     static constexpr std::size_t kMaxSpecializationRounds = 64; //REVIEW: why 64
     SpecializationCache cache(compilerCache, &symbolOrigins);
     PendingSpecializations accumulated;
@@ -255,6 +255,7 @@ namespace noria {
     SourceLocation lastSpecializationLocation{};
 
     cache.seedFromModule(module);
+    const std::size_t firstSpecializedFunction = module.functions.size();
     for (std::size_t round = 0; round < kMaxSpecializationRounds; ++round) {
       if (pending.empty()) {
         break;
@@ -272,6 +273,13 @@ namespace noria {
 
       checker.checkSpecializationFrontier(module, firstNewStruct, firstNewFunction, symbolOrigins);
       pending = takePendingSpecializations(checker);
+      if (!frontierOnly) {
+        // Benchmark-only: also re-check everything emitted in earlier rounds. Those functions'
+        // requests were already handled in the rounds that emitted them, so the rediscovered
+        // requests are discarded and the emitted program is unchanged.
+        checker.recheckSpecializedFunctions(module, firstSpecializedFunction, firstNewFunction);
+        (void)takePendingSpecializations(checker);
+      }
     }
     cache.clearLinks();
 

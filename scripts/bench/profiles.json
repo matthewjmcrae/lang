@@ -1,0 +1,39 @@
+{
+  "schema_version": 1,
+  "default": "release",
+  "groups": {
+    "all": ["O0", "O1", "O2", "O3"]
+  },
+  "language_defaults": {
+    "noria": [],
+    "cpp": ["-std=c++20", "-ffp-contract=off"],
+    "rust": [
+      "--edition", "2021",
+      "-C", "debug-assertions=off",
+      "-C", "overflow-checks=off",
+      "-C", "codegen-units=16"
+    ]
+  },
+  "profiles": {
+    "O0": {
+      "description": "No optimization in any language.",
+      "flags": {"noria": ["-O0"], "cpp": ["-O0"], "rust": ["-C", "opt-level=0"]}
+    },
+    "O1": {
+      "description": "Light optimization.",
+      "flags": {"noria": ["-O1"], "cpp": ["-O1"], "rust": ["-C", "opt-level=1"]}
+    },
+    "O2": {
+      "description": "Same nominal level in every language.",
+      "flags": {"noria": ["-O2"], "cpp": ["-O2"], "rust": ["-C", "opt-level=2"]}
+    },
+    "O3": {
+      "description": "Aggressive optimization.",
+      "flags": {"noria": ["-O3"], "cpp": ["-O3"], "rust": ["-C", "opt-level=3"]}
+    },
+    "release": {
+      "description": "What each language ships with by default: noria build -O2, C++ -O2, cargo --release (opt-level=3).",
+      "flags": {"noria": ["-O2"], "cpp": ["-O2"], "rust": ["-C", "opt-level=3"]}
+    }
+  }
+}

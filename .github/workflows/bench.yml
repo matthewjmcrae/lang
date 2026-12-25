@@ -1,0 +1,118 @@
+name: Benchmarks
+
+# Runtime suite (Noria vs C++ vs Rust, benchmarks/) and compiler-speed suite (bench/),
+# run in the pinned container from ci/bench.Dockerfile. See docs/BENCHMARKS.md.
+#
+# - Manual runs and pushes to main: results go to the job summary and an artifact.
+# - Pull requests labelled `perf`: the PR's compiler and its base's compiler are timed
+#   side by side in the same job, giving a before/after table.
+# Slowdowns never fail the job (shared runners are too noisy to gate on). Wrong output
+# or a failed build does.
+
+on:
+  workflow_dispatch:
+    inputs:
+      profiles:
+        description: "Flag profiles or groups, comma-separated (release, O0, O1, O2, O3, all)"
+        default: "release"
+      sizes:
+        description: "Size tiers, comma-separated (small, default, large)"
+        default: "default"
+      only:
+        description: "Benchmarks to run, comma-separated (empty = all)"
+        default: ""
+      runs:
+        description: "Timed runs per binary (after one warm-up)"
+        default: "3"
+  push:
+    branches: [main]
+  pull_request:
+    types: [opened, synchronize, reopened, labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  bench:
+    name: Benchmarks
+    # On PRs, run only with the `perf` label, and only once when that label is added.
+    if: >-
+      github.event_name != 'pull_request' ||
+      (contains(github.event.pull_request.labels.*.name, 'perf') &&
+       (github.event.action != 'labeled' || github.event.label.name == 'perf'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Check out PR base (for before/after comparison)
+        if: github.event_name == 'pull_request'
+        uses: actions/checkout@v6
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Build benchmark image
+        uses: docker/build-push-action@v6
+        with:
+          context: ci
+          file: ci/bench.Dockerfile
+          tags: noria-bench:ci
+          load: true
+          cache-from: type=gha,scope=noria-bench
+          cache-to: type=gha,scope=noria-bench,mode=max
+
+      - name: Run benchmarks
+        env:
+          EVENT: ${{ github.event_name }}
+          PROFILES: ${{ inputs.profiles || 'release' }}
+          SIZES: ${{ inputs.sizes || 'default' }}
+          ONLY: ${{ inputs.only || '' }}
+          RUNS: ${{ inputs.runs || '3' }}
+        run: |
+          args=(--profile "$PROFILES" --size "$SIZES" --runs "$RUNS")
+          if [[ -n "$ONLY" ]]; then args+=(--only "$ONLY"); fi
+          prep=":"
+          if [[ "$EVENT" == "pull_request" ]]; then
+            # Build the base branch's compiler; it finds base/stdlib next to itself.
+            prep="cmake -S base -B base/build-bench -DCMAKE_BUILD_TYPE=Release -G Ninja && cmake --build base/build-bench --target noria"
+            args+=(--noria "main=base/build-bench/noria" --noria "pr=build-bench/noria")
+          fi
+          printf -v quoted '%q ' "${args[@]}"
+          docker run --rm -v "$PWD:/work" -w /work noria-bench:ci \
+            bash -euo pipefail -c "$prep && just bench $quoted"
+
+      - name: Write job summary
+        if: always()
+        run: |
+          if [[ -f build-bench/summary.md ]]; then
+            cat build-bench/summary.md >> "$GITHUB_STEP_SUMMARY"
+          elif [[ -f build-bench/runtime/summary.md ]]; then
+            cat build-bench/runtime/summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "No benchmark summary was produced; see the job log." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: benchmarks-${{ github.sha }}
+          retention-days: 90
+          if-no-files-found: warn
+          path: |
+            build-bench/summary.md
+            build-bench/frontend.txt
+            build-bench/bench.csv
+            build-bench/runtime/results.json
+            build-bench/runtime/results.csv
+            build-bench/runtime/summary.md

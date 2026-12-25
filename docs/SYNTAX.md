@@ -1046,6 +1046,12 @@ Debug the parsed AST:
 ./build/noria --emit-ast examples/basic/ast_smoke.noria
 ```
 
+Time each compiler phase (lex, parse, imports, typecheck, monomorphize, ir, then `opt`, `llc` and link for `build`). The times go to stderr, so the output is unchanged:
+
+```bash
+./build/noria build --time-phases -O2 examples/basic/factorial.noria -o build/factorial
+```
+
 Type-checking errors include source line and column information:
 
 ```text
