@@ -4,10 +4,12 @@
 // resolution, type checking, monomorphization, and LLVM IR text generation. It does not run the
 // LLVM optimizer/backend, assemble, or link. Source files are read before timing starts.
 //
-// Two workloads, each measured in all four combinations of the two optimizations
+// Three workloads, each measured in all four combinations of the two optimizations
 // (process cache on/off x frontier-only specialization on/off):
 //   cold    each input compiled once, process cache cleared at the start of the pass
 //   repeat  every input compiled --rounds times in one process (round-major order)
+//   single  each input compiled once, process cache cleared before every input: what one
+//           `noria` invocation per program gets, since the cache only lives in-process
 //
 // Every configuration must emit byte-identical IR (compared by hash) for every input, otherwise
 // the benchmark fails: the switches are only allowed to change cost, not output.
@@ -44,6 +46,7 @@ namespace {
     bool cache;
     bool frontier;
     std::size_t rounds;
+    bool freshCachePerInput = false;
   };
 
   struct Settings {
@@ -119,6 +122,9 @@ namespace {
     std::chrono::steady_clock::duration total{};
     for (std::size_t round = 0; round < config.rounds; ++round) {
       for (std::size_t index = 0; index < inputs.size(); ++index) {
+        if (config.freshCachePerInput) {
+          noria::processCompilerCache().clear(); // untimed: a new process starts empty
+        }
         const auto start = std::chrono::steady_clock::now();
         std::size_t hash = 0;
         try {
@@ -182,11 +188,11 @@ int main(int argc, char** argv) {
   }
 
   std::vector<Config> configs;
-  for (const auto& [workload, rounds] :
-       std::vector<std::pair<std::string, std::size_t>>{{"cold", 1}, {"repeat", settings.rounds}}) {
+  for (const auto& [workload, rounds] : std::vector<std::pair<std::string, std::size_t>>{
+           {"cold", 1}, {"repeat", settings.rounds}, {"single", 1}}) {
     for (bool frontier : {false, true}) {
       for (bool cache : {false, true}) {
-        configs.push_back({workload, cache, frontier, rounds});
+        configs.push_back({workload, cache, frontier, rounds, workload == "single"});
       }
     }
   }

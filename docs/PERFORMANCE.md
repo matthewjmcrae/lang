@@ -31,7 +31,8 @@ build/noria build --time-phases -O2 examples/basic/factorial.noria -o build/fact
 - **Workloads:**
   - *cold:* each input compiled once (277 compilations), with the process cache cleared at the start of the pass.
   - *repeat:* all inputs compiled for 100 rounds in one process (27,700 compilations), cache cleared once at the start. This is a warm-cache, repeated-input workload; it is not how a normal one-shot `noria` invocation runs.
-- **Configurations:** both workloads run in all four combinations of two switches on `CompileOptions` (defaults = production):
+  - *single:* each input compiled once (277 compilations), with the process cache cleared before every input. A `noria` invocation compiles one program and the cache lives only in its process, so this is what one CLI build gets.
+- **Configurations:** all workloads run in all four combinations of two switches on `CompileOptions` (defaults = production):
   - `useProcessCache`: the parsed-module and stdlib-specialization LFU caches (including selective admission).
   - `frontierOnlySpecialization`: when off, each monomorphization round also re-checks every specialization emitted in earlier rounds, which reconstructs the pre-worklist cost model. It is a benchmark switch, not the original pre-worklist code.
 - **Correctness guard:** every configuration must emit byte-identical IR (compared by hash) for every input in every round, or the benchmark fails.
@@ -61,8 +62,22 @@ Reading the results:
 - **The effects are close to additive.** On the repeated workload the cache alone saves 13.6s and frontier-only alone saves 5.6s; together they save 18.8s.
 - **Selective admission is not measured separately.** It is part of the cache switch.
 
+### Single compile
+
+The `single` workload was added after the run above, so its numbers come from a later run on the same machine with the same settings, committed as [`bench/results/2026-12-24-apple-m4.txt`](../bench/results/2026-12-24-apple-m4.txt):
+
+| Workload | Neither | Cache only | Frontier-only only | Both (production) |
+| --- | ---: | ---: | ---: | ---: |
+| single, 277 compilations | 0.550 | 0.566 | 0.492 | 0.527 |
+| speedup | 1.00× | 0.97× | 1.12× | 1.04× |
+
+- **A one-file compile gets nothing from the cache.** It starts empty, so filling it is pure overhead (about 3%). Frontier-only specialization still saves its 1.12×, so the production configuration nets 1.04×.
+- **The cache gains above come from sharing work across programs in one process.** That is the shape of planned batch compilation, not of today's one-file CLI.
+- **In the same run, `cold` and `repeat` measured 1.50× and 1.53×** with both optimizations, against 1.60× and 1.52× in the earlier run. The tables above are from the earlier run.
+
 ## Limitations
 
+- Cache gains need many programs compiled in one process; a single `noria build` sees 1.04× (see [Single compile](#single-compile)).
 - Front-end only, as listed above; LLVM backend and linking time are excluded and would dilute these ratios in an end-to-end build.
 - One machine, one corpus. The corpus is a regression suite of small programs, not a sample of real-world code.
 - The "frontier-only off" configuration is a reconstruction of the old cost model, not the historical implementation.
