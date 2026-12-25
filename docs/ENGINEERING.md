@@ -260,7 +260,7 @@ Runtime failures use a stable trap path with exit status 70 and diagnostic text.
 
 ## Performance engineering
 
-`just bench-frontend` compiles the 277 accepted corpus programs in-process through LLVM IR generation (front end only; no LLVM backend or linking) with each optimization switched on and off. With both the process-local LFU cache and frontier-only specialization enabled, aggregate time drops 1.60× for a single cold pass and 1.52× over 100 repeated rounds; on its own, the cache gives 1.38× cold (1.33× repeated) and frontier-only specialization about 1.11×. [PERFORMANCE.md](PERFORMANCE.md) records the method, per-configuration results, and limitations. CI does not gate on performance.
+`just bench-frontend` compiles the 277 accepted corpus programs in-process through LLVM IR generation (front end only; no LLVM backend or linking) with each optimization switched on and off. With both the process-local LFU cache and frontier-only specialization enabled, aggregate time drops 1.60× for one cold pass over the corpus in one process and 1.52× over 100 repeated rounds (a one-file compile, which starts with an empty cache, gains 1.04×); on its own, the cache gives 1.38× cold (1.33× repeated) and frontier-only specialization about 1.11×. [PERFORMANCE.md](PERFORMANCE.md) records the method, per-configuration results, and limitations. CI does not gate on performance.
 
 ### Compile-time work
 
