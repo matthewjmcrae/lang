@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_argument_non_struct.noria:11:12: typecheck: argument 1 of 'm' expects point, got i32

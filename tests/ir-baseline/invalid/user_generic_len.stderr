@@ -1,0 +1,1 @@
+noria: error: examples/invalid/user_generic_len.noria:1:1: typecheck: cannot define function 'len': name is a builtin

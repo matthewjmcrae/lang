@@ -38,22 +38,6 @@ namespace noria {
     impl_->context.specializations.registerStruct(std::move(mangledName), std::move(typeArgs));
   }
 
-  const std::vector<SpecializationRequest>& TypeChecker::specializationRequests() const {
-    return impl_->context.specializations.functionRequests();
-  }
-
-  const std::vector<StructSpecializationRequest>& TypeChecker::structSpecializationRequests() const {
-    return impl_->context.specializations.structRequests();
-  }
-
-  void TypeChecker::clearSpecializationRequests() {
-    impl_->context.specializations.clearFunctionRequests();
-  }
-
-  void TypeChecker::clearStructSpecializationRequests() {
-    impl_->context.specializations.clearStructRequests();
-  }
-
   std::vector<SpecializationRequest> TypeChecker::takeSpecializationRequests() {
     return impl_->context.specializations.takeFunctionRequests();
   }

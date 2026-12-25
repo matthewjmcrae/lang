@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unknown_variable.noria:2:10: typecheck: unknown local variable 'missing'

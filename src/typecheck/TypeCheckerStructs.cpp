@@ -8,7 +8,6 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
-#include <cstdint>
 #include <limits>
 #include <optional>
 #include <sstream>
@@ -362,7 +361,7 @@ namespace noria {
   bool StructChecker::allowsInternalStructTypes(const ast::StructDecl& decl) const {
     const auto origin = environment().symbolOrigins.structs.find(decl.name);
     return origin != environment().symbolOrigins.structs.end() &&
-           declarations_.isStdlibOrigin(origin->second);
+           isStdlibModule(origin->second);
   }
 
   std::string StructChecker::structOriginModule(const std::string& structName) const {

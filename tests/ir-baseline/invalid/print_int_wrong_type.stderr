@@ -1,0 +1,1 @@
+noria: error: examples/invalid/print_int_wrong_type.noria:2:13: typecheck: print_int expects i32, got str

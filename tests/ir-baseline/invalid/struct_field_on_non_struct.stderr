@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_field_on_non_struct.noria:3:10: typecheck: field access requires struct base, got i32

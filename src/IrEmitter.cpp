@@ -1,21 +1,22 @@
 #include "noria/IrEmitter.hpp"
 
+#include <stdint.h>
 #include <string>
 
 namespace noria {
 
-  IREmitter::IREmitter(std::ostringstream& out, int nextTemporary, int nextLabel)
+  IREmitter::IREmitter(std::ostringstream& out, uint32_t nextTemporary, uint32_t nextLabel)
       : out_(out), nextTemporary_(nextTemporary), nextLabel_(nextLabel) {}
 
   std::string IREmitter::freshTemp() {
     return "%t" + std::to_string(nextTemporary_++);
   }
 
-  int IREmitter::freshTempCounter() {
+  uint32_t IREmitter::freshTempCounter() {
     return nextTemporary_++;
   }
 
-  int IREmitter::freshLabelId() {
+  uint32_t IREmitter::freshLabelId() {
     return nextLabel_++;
   }
 

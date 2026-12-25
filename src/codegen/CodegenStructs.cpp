@@ -2,6 +2,7 @@
 
 #include "noria/Diagnostic.hpp"
 
+#include <algorithm>
 #include <sstream>
 #include <string>
 #include <unordered_map>
@@ -9,9 +10,9 @@
 
 namespace noria::codegen_detail {
 
-  std::unordered_map<std::string, StructLayout>
+  HashTable<std::string, StructLayout>
   StructEmitter::collectStructLayouts(const ast::Module& module) const {
-    std::unordered_map<std::string, StructLayout> layouts;
+    HashTable<std::string, StructLayout> layouts;
 
     for (const auto& decl : module.structs) {
       if (!decl.typeParams.empty()) {
@@ -77,23 +78,20 @@ namespace noria::codegen_detail {
     const Type structType = Type::structType(literal.structName);
     const StructLayout& layout = lookupStructLayout(context, structType);
 
-    std::unordered_map<std::string, const ast::Expression*> fieldValues;
-    for (const auto& field : literal.fields) {
-      fieldValues.emplace(field.name, field.value.get());
-    }
-
     const std::string slot = emitter.freshTemp();
     emitter.emitAlloca(structType, slot);
 
     for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
       const std::string& fieldName = layout.fieldNames[index];
-      const auto valueExpression = fieldValues.find(fieldName);
-      if (valueExpression == fieldValues.end()) {
+      const auto literalField = std::find_if(
+          literal.fields.begin(), literal.fields.end(),
+          [&](const ast::StructLiteralField& field) { return field.name == fieldName; });
+      if (literalField == literal.fields.end()) {
         throw CompileError("codegen: missing struct literal field '" + fieldName + "'");
       }
 
-      const Value fieldValue = expressions.generateRvalue(*valueExpression->second, emitter,
-                                                          context, layout.fieldTypes[index]);
+      const Value fieldValue = expressions.generateRvalue(*literalField->value, emitter, context,
+                                                          layout.fieldTypes[index]);
       const std::string pointer = emitStructFieldPointer(structType, slot, index, emitter);
       emitter.emitStore(layout.fieldTypes[index], fieldValue.text, pointer);
     }

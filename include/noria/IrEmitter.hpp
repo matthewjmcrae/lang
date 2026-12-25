@@ -3,17 +3,18 @@
 #include "noria/Types.hpp"
 
 #include <sstream>
+#include <stdint.h>
 #include <string>
 
 namespace noria {
 
   class IREmitter {
   public:
-    IREmitter(std::ostringstream& out, int nextTemporary = 0, int nextLabel = 0);
+    IREmitter(std::ostringstream& out, uint32_t nextTemporary = 0, uint32_t nextLabel = 0);
 
     std::string freshTemp();
-    int freshTempCounter();
-    int freshLabelId();
+    uint32_t freshTempCounter();
+    uint32_t freshLabelId();
 
     void emitLoad(const Type& type, const std::string& slot, const std::string& result);
     void emitStore(const Type& type, const std::string& value, const std::string& slot);
@@ -26,8 +27,8 @@ namespace noria {
 
   private:
     std::ostringstream& out_;
-    int nextTemporary_;
-    int nextLabel_;
+    uint32_t nextTemporary_;
+    uint32_t nextLabel_;
   };
 
 } // namespace noria

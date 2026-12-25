@@ -1,0 +1,1 @@
+noria: error: examples/invalid/array_add_type_mismatch.noria:4:21: typecheck: collection addition requires matching array types, got [i32] and [bool]

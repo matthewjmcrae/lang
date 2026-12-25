@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_field_type_mismatch.noria:7:29: typecheck: field 'x' of 'point' expects i32, got bool

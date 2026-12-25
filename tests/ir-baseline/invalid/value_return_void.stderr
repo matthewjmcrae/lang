@@ -1,0 +1,1 @@
+noria: error: examples/invalid/value_return_void.noria:2:3: typecheck: void function cannot return a value

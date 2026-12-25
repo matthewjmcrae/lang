@@ -1,0 +1,1 @@
+noria: error: examples/invalid/concat_str_i32.noria:2:21: typecheck: string concatenation requires str operands, got str and i32

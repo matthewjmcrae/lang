@@ -1,0 +1,1 @@
+noria: error: examples/invalid/void_cast.noria:2:25: typecheck: void is only valid as a function return type

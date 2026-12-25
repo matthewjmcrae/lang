@@ -5,6 +5,7 @@
 #include "noria/SemanticTables.hpp"
 #include "noria/Types.hpp"
 
+#include <stdint.h>
 #include <string>
 
 namespace noria::codegen_detail {
@@ -23,16 +24,11 @@ namespace noria::codegen_detail {
 
     const StructLayout& layout = structs_.lookupStructLayout(context, type);
     for (const Type& fieldType : layout.fieldTypes) {
-      if (typeContainsManaged(fieldType, context)) {
+      if (typeNeedsDrop(fieldType, context)) {
         return true;
       }
     }
     return false;
-  }
-
-  bool OwnershipEmitter::typeContainsManaged(const Type& type,
-                                             const FunctionCodegenContext& context) const {
-    return typeNeedsDrop(type, context);
   }
 
   void OwnershipEmitter::emitReleaseIfOwned(const Value& value, IREmitter& emitter,
@@ -54,8 +50,8 @@ namespace noria::codegen_detail {
       const std::string length = emitter.freshTemp();
       emitter.line(length + " = load i64, ptr " + value.text);
 
-      if (typeContainsManaged(elementType, context)) {
-        const int labelId = emitter.freshLabelId();
+      if (typeNeedsDrop(elementType, context)) {
+        const uint32_t labelId = emitter.freshLabelId();
         const std::string indexSlot = emitter.freshTemp();
         emitter.line(indexSlot + " = alloca i64");
         emitter.line("store i64 0, ptr " + indexSlot);
@@ -108,7 +104,7 @@ namespace noria::codegen_detail {
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];
-        if (!typeContainsManaged(fieldType, context)) {
+        if (!typeNeedsDrop(fieldType, context)) {
           continue;
         }
         const std::string fieldPointer =
@@ -144,7 +140,7 @@ namespace noria::codegen_detail {
       const std::string destElements = emitter.freshTemp();
       emitter.line(destElements + " = getelementptr inbounds i8, ptr " + cloneBase + ", i64 8");
 
-      const int labelId = emitter.freshLabelId();
+      const uint32_t labelId = emitter.freshLabelId();
       const std::string indexSlot = emitter.freshTemp();
       emitter.line(indexSlot + " = alloca i64");
       emitter.line("store i64 0, ptr " + indexSlot);
@@ -196,7 +192,7 @@ namespace noria::codegen_detail {
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];
-        if (!typeContainsManaged(fieldType, context)) {
+        if (!typeNeedsDrop(fieldType, context)) {
           continue;
         }
         const std::string fieldPointer =
@@ -223,17 +219,13 @@ namespace noria::codegen_detail {
 
     const std::string owned = emitter.freshTemp();
     emitter.line(owned + " = load i1, ptr " + local.ownedSlot);
-    const int labelId = emitter.freshLabelId();
+    const uint32_t labelId = emitter.freshLabelId();
     const std::string bodyLabel = "drop.local.body" + std::to_string(labelId);
     const std::string endLabel = "drop.local.end" + std::to_string(labelId);
     emitter.emitCondBranch(owned, bodyLabel, endLabel);
     emitter.emitLabel(bodyLabel);
     const std::string valueText = emitter.freshTemp();
-    if (local.byteBuffer) {
-      emitter.line(valueText + " = load " + LLVMType(local.type) + ", ptr " + local.slot);
-    } else {
-      emitter.emitLoad(local.type, local.slot, valueText);
-    }
+    emitter.emitLoad(local.type, local.slot, valueText);
     emitDropValue(Value{valueText, local.type, true}, emitter, context);
     emitter.emitBranch(endLabel);
     emitter.emitLabel(endLabel);
@@ -241,7 +233,7 @@ namespace noria::codegen_detail {
 
   void OwnershipEmitter::emitDropScope(Scope& scope, IREmitter& emitter,
                                        FunctionCodegenContext& context) const {
-    if (!scope.containsPtr) {
+    if (!scope.containsManaged) {
       return;
     }
 
@@ -259,9 +251,7 @@ namespace noria::codegen_detail {
   }
 
   void OwnershipEmitter::emitStoreManagedLocal(const LocalBinding& local, const Value& value,
-                                               IREmitter& emitter,
-                                               FunctionCodegenContext& context) const {
-    (void)context;
+                                               IREmitter& emitter) const {
     if (local.byteBuffer) {
       memory_.emitBufferStore(local.type, value.text, local.slot, emitter);
     } else {
@@ -287,7 +277,7 @@ namespace noria::codegen_detail {
         rvalue = emitCloneValue(rvalue, emitter, context);
       }
     }
-    emitStoreManagedLocal(dest, rvalue, emitter, context);
+    emitStoreManagedLocal(dest, rvalue, emitter);
   }
 
 } // namespace noria::codegen_detail

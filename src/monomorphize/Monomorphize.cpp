@@ -60,7 +60,7 @@ namespace noria::monomorphize_detail {
   }
 
   std::string parentSpecializationMangled(std::string_view enclosingFunction) {
-    if (enclosingFunction.find('$') == std::string_view::npos) {
+    if (!isMangledName(enclosingFunction)) {
       return {};
     }
     return std::string(enclosingFunction);
@@ -235,27 +235,6 @@ namespace noria::monomorphize_detail {
 namespace noria {
 
   using namespace monomorphize_detail;
-
-  std::size_t expandSpecializations(ast::Module& module,
-                                    const std::vector<SpecializationRequest>& requests,
-                                    SpecializationCache& cache) {
-    // Emit deterministic, deduplicated function clones before rewriting call sites to them.
-    const std::vector<SpecializationRequest> sorted = sortedFunctionRequests(requests);
-    const std::size_t added = emitUniqueFunctionSpecializations(module, sorted, cache);
-    rewriteGenericCallSites(module, requests);
-    return added;
-  }
-
-  std::size_t expandStructSpecializations(ast::Module& module,
-                                          const std::vector<StructSpecializationRequest>& requests,
-                                          SpecializationCache& cache) {
-    // Emit deterministic, deduplicated struct declarations before normalizing applied types.
-    const std::vector<StructSpecializationRequest> sorted = sortedStructRequests(requests);
-    const std::size_t added = emitUniqueStructSpecializations(module, sorted, cache);
-    rewriteStructApplications(module, requests);
-
-    return added;
-  }
 
   void stripGenericTemplates(ast::Module& module) {
     module.structs.erase(std::remove_if(module.structs.begin(), module.structs.end(),

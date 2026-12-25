@@ -1,0 +1,1 @@
+noria: error: examples/invalid/non_bool_if_condition.noria:3:6: typecheck: if condition must be bool, got i32

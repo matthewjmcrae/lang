@@ -1,0 +1,1 @@
+noria: error: examples/invalid/inferred_return_mixed_forms.noria:5:10: typecheck: void function cannot return a value

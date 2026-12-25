@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_default_return.noria:6:1: typecheck: not all control-flow paths in function 'zero' return

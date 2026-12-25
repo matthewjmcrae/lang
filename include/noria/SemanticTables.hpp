@@ -2,16 +2,27 @@
 
 #include "noria/Ast.hpp"
 #include "noria/Constraints.hpp"
+#include "noria/HashTable.hpp"
 #include "noria/Types.hpp"
 
+#include <array>
 #include <cstddef>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
 #include <vector>
 
 namespace noria {
+
+  namespace {
+    constexpr std::size_t NUM_BINARY_OPS = 18;
+    constexpr std::size_t NUM_UNARY_OPS = 3;
+    constexpr std::size_t NUM_TYPE_KINDS = 10;
+    constexpr std::size_t NUM_IMPLEMENTATION_TAGS = 4;
+    constexpr std::size_t NUM_REQUIRED_OPERATIONS = 3;
+  } // namespace
 
   template <typename Enum>
   struct EnumHash {
@@ -21,6 +32,33 @@ namespace noria {
       return static_cast<std::size_t>(std::underlying_type_t<Enum>(value));
     }
   };
+
+  // Names of specializations are mangled as "<template>$<type args>", e.g. "pair$s.i32$s.i32".
+  inline constexpr char mangledNameSeparator = '$';
+
+  inline bool isMangledName(std::string_view name) {
+    return name.find(mangledNameSeparator) != std::string_view::npos;
+  }
+
+  // The template a mangled specialization name was made from; any other name is returned as is.
+  inline std::string_view templateNameOf(std::string_view mangled) {
+    return mangled.substr(0, mangled.find(mangledNameSeparator));
+  }
+
+  // Module paths are "::"-separated; everything under "std" is the standard library.
+  inline bool isStdlibModule(std::string_view modulePath) {
+    return modulePath.starts_with("std::");
+  }
+
+  inline constexpr std::string_view hiddenNamePrefix = "__noria_";
+
+  // The compiler-internal name of a stdlib function (empty stays empty).
+  inline std::string hiddenName(std::string_view sourceName) {
+    if (sourceName.empty()) {
+      return {};
+    }
+    return std::string(hiddenNamePrefix).append(sourceName);
+  }
 
   enum class BinaryTypeCheckRule {
     Logical,
@@ -155,98 +193,65 @@ namespace noria {
     return "";
   }
 
+  // Returns a view into a table built once on first use, so callers pay no allocation. Empty for
+  // an operation the container does not have.
   inline std::string_view containerOperationHiddenName(StandardContainer container,
                                                        ContainerOperation operation) {
-    switch (container) {
-    case StandardContainer::Sequence:
-      switch (operation) {
-      case ContainerOperation::New: return "__noria_sequence_new";
-      case ContainerOperation::Get: return "__noria_sequence_get";
-      case ContainerOperation::Set: return "__noria_sequence_set";
-      case ContainerOperation::Drop: return "__noria_sequence_drop";
-      case ContainerOperation::Clone: return "__noria_sequence_clone";
-      default: return "";
+    // Keep in step with the last enumerator of each enum (Set and Clone).
+    constexpr std::size_t containerCount = static_cast<std::size_t>(StandardContainer::Set) + 1;
+    constexpr std::size_t operationCount = static_cast<std::size_t>(ContainerOperation::Clone) + 1;
+    static const std::array<std::string, containerCount * operationCount> names = [] {
+      std::array<std::string, containerCount * operationCount> table;
+      for (std::size_t c = 0; c < containerCount; ++c) {
+        for (std::size_t o = 0; o < operationCount; ++o) {
+          table[c * operationCount + o] =
+              hiddenName(containerOperationSourceName(static_cast<StandardContainer>(c),
+                                                      static_cast<ContainerOperation>(o)));
+        }
       }
-    case StandardContainer::Dictionary:
-      switch (operation) {
-      case ContainerOperation::New: return "__noria_dictionary_new";
-      case ContainerOperation::Get: return "__noria_dictionary_get";
-      case ContainerOperation::Contains: return "__noria_dictionary_contains";
-      case ContainerOperation::Insert: return "__noria_dictionary_insert";
-      case ContainerOperation::Drop: return "__noria_dictionary_drop";
-      case ContainerOperation::Clone: return "__noria_dictionary_clone";
-      default: return "";
-      }
-    case StandardContainer::Set:
-      switch (operation) {
-      case ContainerOperation::New: return "__noria_set_new";
-      case ContainerOperation::Contains: return "__noria_set_contains";
-      case ContainerOperation::Drop: return "__noria_set_drop";
-      case ContainerOperation::Clone: return "__noria_set_clone";
-      default: return "";
-      }
-    }
-    return "";
+      return table;
+    }();
+    return names[static_cast<std::size_t>(container) * operationCount +
+                 static_cast<std::size_t>(operation)];
   }
 
-  inline const std::unordered_map<ast::BinaryOperator, BinaryOperatorInfo,
-                                  EnumHash<ast::BinaryOperator>>&
-  binaryOperatorTable() {
-    static const std::unordered_map<ast::BinaryOperator, BinaryOperatorInfo,
-                                    EnumHash<ast::BinaryOperator>>
-        table = {
-            {ast::BinaryOperator::Add,
-             {"+", BinaryTypeCheckRule::Numeric, false, false, "add", "fadd", "", ""}},
-            {ast::BinaryOperator::Subtract,
-             {"-", BinaryTypeCheckRule::Numeric, false, false, "sub", "fsub", "", ""}},
-            {ast::BinaryOperator::Multiply,
-             {"*", BinaryTypeCheckRule::Numeric, false, false, "mul", "fmul", "", ""}},
-            {ast::BinaryOperator::Divide,
-             {"/", BinaryTypeCheckRule::Numeric, false, false, "sdiv", "fdiv", "", "",
-              IntegerSafetyRule::SignedDivisionOrRemainder}},
-            {ast::BinaryOperator::Modulo,
-             {"%", BinaryTypeCheckRule::Integer, false, false, "srem", "", "", "",
-              IntegerSafetyRule::SignedDivisionOrRemainder}},
-            {ast::BinaryOperator::And,
-             {"&&", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""}},
-            {ast::BinaryOperator::Or,
-             {"||", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""}},
-            {ast::BinaryOperator::BitAnd,
-             {"&", BinaryTypeCheckRule::Integer, false, false, "and", "", "", ""}},
-            {ast::BinaryOperator::BitOr,
-             {"|", BinaryTypeCheckRule::Integer, false, false, "or", "", "", ""}},
-            {ast::BinaryOperator::BitXor,
-             {"^", BinaryTypeCheckRule::Integer, false, false, "xor", "", "", ""}},
-            {ast::BinaryOperator::Shl,
-             {"<<", BinaryTypeCheckRule::Integer, false, false, "shl", "", "", "",
-              IntegerSafetyRule::ShiftCount}},
-            {ast::BinaryOperator::Shr,
-             {">>", BinaryTypeCheckRule::Integer, false, false, "ashr", "", "", "",
-              IntegerSafetyRule::ShiftCount}},
-            {ast::BinaryOperator::Less,
-             {"<", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "slt", "olt"}},
-            {ast::BinaryOperator::LessEqual,
-             {"<=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sle", "ole"}},
-            {ast::BinaryOperator::Greater,
-             {">", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sgt", "ogt"}},
-            {ast::BinaryOperator::GreaterEqual,
-             {">=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sge", "oge"}},
-            {ast::BinaryOperator::Equal,
-             {"==", BinaryTypeCheckRule::Equality, false, true, "", "", "eq", "oeq"}},
-            {ast::BinaryOperator::NotEqual,
-             {"!=", BinaryTypeCheckRule::Equality, false, true, "", "", "ne", "une"}},
-        };
+  // Indexed by the enumerator's value: entries must stay in declaration order.
+  inline const std::array<BinaryOperatorInfo, NUM_BINARY_OPS>& binaryOperatorTable() {
+    static const std::array<BinaryOperatorInfo, NUM_BINARY_OPS> table = {{
+        {"+", BinaryTypeCheckRule::Numeric, false, false, "add", "fadd", "", ""},
+        {"-", BinaryTypeCheckRule::Numeric, false, false, "sub", "fsub", "", ""},
+        {"*", BinaryTypeCheckRule::Numeric, false, false, "mul", "fmul", "", ""},
+        {"/", BinaryTypeCheckRule::Numeric, false, false, "sdiv", "fdiv", "", "",
+         IntegerSafetyRule::SignedDivisionOrRemainder},
+        {"%", BinaryTypeCheckRule::Integer, false, false, "srem", "", "", "",
+         IntegerSafetyRule::SignedDivisionOrRemainder},
+        {"&&", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
+        {"||", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
+        {"&", BinaryTypeCheckRule::Integer, false, false, "and", "", "", ""},
+        {"|", BinaryTypeCheckRule::Integer, false, false, "or", "", "", ""},
+        {"^", BinaryTypeCheckRule::Integer, false, false, "xor", "", "", ""},
+        {"<<", BinaryTypeCheckRule::Integer, false, false, "shl", "", "", "",
+         IntegerSafetyRule::ShiftCount},
+        {">>", BinaryTypeCheckRule::Integer, false, false, "ashr", "", "", "",
+         IntegerSafetyRule::ShiftCount},
+        {"<", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "slt", "olt"},
+        {"<=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sle", "ole"},
+        {">", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sgt", "ogt"},
+        {">=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sge", "oge"},
+        {"==", BinaryTypeCheckRule::Equality, false, true, "", "", "eq", "oeq"},
+        {"!=", BinaryTypeCheckRule::Equality, false, true, "", "", "ne", "une"},
+    }};
     return table;
   }
 
   inline const BinaryOperatorInfo* binaryOperatorInfo(ast::BinaryOperator op) {
     const auto& table = binaryOperatorTable();
-    const auto info = table.find(op);
-    return info == table.end() ? nullptr : &info->second;
+    const auto index = static_cast<std::size_t>(op);
+    return index < table.size() ? &table[index] : nullptr;
   }
 
-  inline const std::unordered_map<std::string_view, ast::BinaryOperator>& binaryOperatorSymbolTable() {
-    static const std::unordered_map<std::string_view, ast::BinaryOperator> table = {
+  inline const HashTable<std::string_view, ast::BinaryOperator>& binaryOperatorSymbolTable() {
+    static const HashTable<std::string_view, ast::BinaryOperator> table = {
         {"+", ast::BinaryOperator::Add},           {"-", ast::BinaryOperator::Subtract},
         {"*", ast::BinaryOperator::Multiply},      {"/", ast::BinaryOperator::Divide},
         {"%", ast::BinaryOperator::Modulo},        {"&&", ast::BinaryOperator::And},
@@ -262,37 +267,30 @@ namespace noria {
 
   inline std::optional<ast::BinaryOperator> binaryOperatorFromSymbol(std::string_view symbol) {
     const auto& table = binaryOperatorSymbolTable();
-    const auto op = table.find(symbol);
-    if (op != table.end()) {
-      return op->second;
+    const auto entry = table.find(symbol);
+    if (entry != table.end()) {
+      return entry->second;
     }
     return std::nullopt;
   }
 
-  inline const std::unordered_map<ast::UnaryOperator, UnaryOperatorInfo,
-                                  EnumHash<ast::UnaryOperator>>&
-  unaryOperatorTable() {
-    static const std::unordered_map<ast::UnaryOperator, UnaryOperatorInfo,
-                                    EnumHash<ast::UnaryOperator>>
-        table = {
-            {ast::UnaryOperator::Negate,
-             {"-", UnaryTypeCheckRule::Numeric, UnaryCodegenRule::Negate}},
-            {ast::UnaryOperator::Not,
-             {"!", UnaryTypeCheckRule::Boolean, UnaryCodegenRule::LogicalNot}},
-            {ast::UnaryOperator::BitNot,
-             {"~", UnaryTypeCheckRule::Integer, UnaryCodegenRule::BitNot}},
-        };
+  inline const std::array<UnaryOperatorInfo, NUM_UNARY_OPS>& unaryOperatorTable() {
+    static const std::array<UnaryOperatorInfo, NUM_UNARY_OPS> table = {{
+        {"-", UnaryTypeCheckRule::Numeric, UnaryCodegenRule::Negate},
+        {"!", UnaryTypeCheckRule::Boolean, UnaryCodegenRule::LogicalNot},
+        {"~", UnaryTypeCheckRule::Integer, UnaryCodegenRule::BitNot},
+    }};
     return table;
   }
 
   inline const UnaryOperatorInfo* unaryOperatorInfo(ast::UnaryOperator op) {
     const auto& table = unaryOperatorTable();
-    const auto info = table.find(op);
-    return info == table.end() ? nullptr : &info->second;
+    const auto index = static_cast<std::size_t>(op);
+    return index < table.size() ? &table[index] : nullptr;
   }
 
-  inline const std::unordered_map<std::string_view, ast::UnaryOperator>& unaryOperatorSymbolTable() {
-    static const std::unordered_map<std::string_view, ast::UnaryOperator> table = {
+  inline const HashTable<std::string_view, ast::UnaryOperator>& unaryOperatorSymbolTable() {
+    static const HashTable<std::string_view, ast::UnaryOperator> table = {
         {"-", ast::UnaryOperator::Negate},
         {"!", ast::UnaryOperator::Not},
         {"~", ast::UnaryOperator::BitNot},
@@ -302,59 +300,54 @@ namespace noria {
 
   inline std::optional<ast::UnaryOperator> unaryOperatorFromSymbol(std::string_view symbol) {
     const auto& table = unaryOperatorSymbolTable();
-    const auto op = table.find(symbol);
-    if (op != table.end()) {
-      return op->second;
+    const auto entry = table.find(symbol);
+    if (entry != table.end()) {
+      return entry->second;
     }
     return std::nullopt;
   }
 
-  inline const std::unordered_map<TypeKind, TypeKindInfo, EnumHash<TypeKind>>& typeKindTable() {
-    static const std::unordered_map<TypeKind, TypeKindInfo, EnumHash<TypeKind>> table = {
-        {TypeKind::I32, {"i32", "i32", "s.i32", 4}},
-        {TypeKind::F64, {"f64", "double", "s.f64", 8}},
-        {TypeKind::Bool, {"bool", "i1", "s.bool", 1}},
-        {TypeKind::Str, {"str", "ptr", "s.str", 8}},
-        {TypeKind::Array, {"", "ptr", "", 8}},
-        {TypeKind::Struct, {"", "", "", std::nullopt}},
-        {TypeKind::TypeParam, {"", "", "", std::nullopt}},
-        {TypeKind::ImplTag, {"", "", "", std::nullopt}},
-        {TypeKind::RawPtr, {"__rt_ptr", "ptr", "s.rt_ptr", 8}},
-        {TypeKind::Void, {"void", "void", "s.void", std::nullopt}},
-    };
+  inline const std::array<TypeKindInfo, NUM_TYPE_KINDS>& typeKindTable() {
+    static const std::array<TypeKindInfo, NUM_TYPE_KINDS> table = {{
+        {"i32", "i32", "s.i32", 4},
+        {"f64", "double", "s.f64", 8},
+        {"bool", "i1", "s.bool", 1},
+        {"str", "ptr", "s.str", 8},
+        {"", "ptr", "", 8},
+        {"", "", "", std::nullopt},
+        {"", "", "", std::nullopt},
+        {"", "", "", std::nullopt},
+        {"__rt_ptr", "ptr", "s.rt_ptr", 8},
+        {"void", "void", "s.void", std::nullopt},
+    }};
     return table;
   }
 
   inline const TypeKindInfo* typeKindInfo(TypeKind kind) {
     const auto& table = typeKindTable();
-    const auto info = table.find(kind);
-    return info == table.end() ? nullptr : &info->second;
+    const auto index = static_cast<std::size_t>(kind);
+    return index < table.size() ? &table[index] : nullptr;
   }
 
-  inline const std::unordered_map<ImplementationTag, ImplementationTagInfo,
-                                  EnumHash<ImplementationTag>>&
+  inline const std::array<ImplementationTagInfo, NUM_IMPLEMENTATION_TAGS>&
   implementationTagTable() {
-    static const std::unordered_map<ImplementationTag, ImplementationTagInfo,
-                                    EnumHash<ImplementationTag>>
-        table = {
-            {ImplementationTag::Arr, {"arr", {}}},
-            {ImplementationTag::List, {"list", {}}},
-            {ImplementationTag::Bst,
-             {"bst", {RequiredOperation::LessThan, RequiredOperation::Equality}}},
-            {ImplementationTag::Hashmap,
-             {"hashmap", {RequiredOperation::Equality, RequiredOperation::Hash}}},
-        };
+    static const std::array<ImplementationTagInfo, NUM_IMPLEMENTATION_TAGS> table = {{
+        {"arr", {}},
+        {"list", {}},
+        {"bst", {RequiredOperation::LessThan, RequiredOperation::Equality}},
+        {"hashmap", {RequiredOperation::Equality, RequiredOperation::Hash}},
+    }};
     return table;
   }
 
   inline const ImplementationTagInfo* implementationTagInfo(ImplementationTag tag) {
     const auto& table = implementationTagTable();
-    const auto info = table.find(tag);
-    return info == table.end() ? nullptr : &info->second;
+    const auto index = static_cast<std::size_t>(tag);
+    return index < table.size() ? &table[index] : nullptr;
   }
 
-  inline const std::unordered_map<std::string_view, ImplementationTag>& implementationTagNameTable() {
-    static const std::unordered_map<std::string_view, ImplementationTag> table = {
+  inline const HashTable<std::string_view, ImplementationTag>& implementationTagNameTable() {
+    static const HashTable<std::string_view, ImplementationTag> table = {
         {"arr", ImplementationTag::Arr},
         {"list", ImplementationTag::List},
         {"bst", ImplementationTag::Bst},
@@ -366,8 +359,7 @@ namespace noria {
 
   inline std::optional<StandardContainer>
   standardContainerKindFromStructName(std::string_view name) {
-    const std::size_t dollar = name.find('$');
-    const std::string_view base = dollar == std::string_view::npos ? name : name.substr(0, dollar);
+    const std::string_view base = templateNameOf(name);
     for (const StandardContainerInfo& info : standardContainerTable()) {
       if (base == info.structName) {
         return info.kind;
@@ -376,24 +368,20 @@ namespace noria {
     return std::nullopt;
   }
 
-  inline const std::unordered_map<RequiredOperation, RequiredOperationInfo,
-                                  EnumHash<RequiredOperation>>&
+  inline const std::array<RequiredOperationInfo, NUM_REQUIRED_OPERATIONS>&
   requiredOperationTable() {
-    static const std::unordered_map<RequiredOperation, RequiredOperationInfo,
-                                    EnumHash<RequiredOperation>>
-        table = {
-            {RequiredOperation::LessThan, {"<", {TypeKind::I32, TypeKind::F64}}},
-            {RequiredOperation::Equality,
-             {"==", {TypeKind::I32, TypeKind::F64, TypeKind::Bool, TypeKind::Str}}},
-            {RequiredOperation::Hash, {"hash", {TypeKind::I32, TypeKind::Bool, TypeKind::Str}}},
-        };
+    static const std::array<RequiredOperationInfo, NUM_REQUIRED_OPERATIONS> table = {{
+        {"<", {TypeKind::I32, TypeKind::F64}},
+        {"==", {TypeKind::I32, TypeKind::F64, TypeKind::Bool, TypeKind::Str}},
+        {"hash", {TypeKind::I32, TypeKind::Bool, TypeKind::Str}},
+    }};
     return table;
   }
 
   inline const RequiredOperationInfo* requiredOperationInfo(RequiredOperation operation) {
     const auto& table = requiredOperationTable();
-    const auto info = table.find(operation);
-    return info == table.end() ? nullptr : &info->second;
+    const auto index = static_cast<std::size_t>(operation);
+    return index < table.size() ? &table[index] : nullptr;
   }
 
 } // namespace noria

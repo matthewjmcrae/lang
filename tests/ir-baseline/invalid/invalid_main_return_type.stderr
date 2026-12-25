@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_main_return_type.noria:1:1: typecheck: entry point 'main' must return i32, got bool

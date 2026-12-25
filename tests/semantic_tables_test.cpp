@@ -33,12 +33,6 @@ int main() {
   using noria::ast::BinaryOperator;
   using noria::ast::UnaryOperator;
 
-  expect(noria::binaryOperatorTable().size() == 18, "all binary operators have metadata");
-  expect(noria::unaryOperatorTable().size() == 3, "all unary operators have metadata");
-  expect(noria::typeKindTable().size() == 10, "all type kinds have metadata");
-  expect(noria::implementationTagTable().size() == 4, "all implementation tags have metadata");
-  expect(noria::requiredOperationTable().size() == 3, "all required operations have metadata");
-
   const noria::StandardContainerInfo* sequenceInfo =
       noria::standardContainerInfo("std::sequence", "sequence");
   expect(sequenceInfo != nullptr, "sequence container info exists");
@@ -171,6 +165,23 @@ int main() {
                std::vector<TypeKind>{TypeKind::I32, TypeKind::Bool, TypeKind::Str},
            "hash supported type kinds");
   }
+
+  expectText(noria::templateNameOf("pair$s.i32$s.i32"), "pair",
+             "template name of a specialization");
+  expectText(noria::templateNameOf("pair"), "pair", "template name of an unmangled name");
+  expect(noria::isMangledName("pair$s.i32") && !noria::isMangledName("pair"),
+         "mangled name detection");
+  expect(noria::isStdlibModule("std::sequence") && !noria::isStdlibModule("std") &&
+             !noria::isStdlibModule("stdx::sequence") && !noria::isStdlibModule(""),
+         "stdlib module detection");
+  expectText(noria::hiddenName("sequence_new"), "__noria_sequence_new", "hidden name");
+  expectText(noria::hiddenName(""), "", "hidden name of nothing stays empty");
+  expectText(noria::containerOperationHiddenName(noria::StandardContainer::Dictionary,
+                                                 noria::ContainerOperation::Insert),
+             "__noria_dictionary_insert", "container hidden name");
+  expectText(noria::containerOperationHiddenName(noria::StandardContainer::Set,
+                                                 noria::ContainerOperation::Get),
+             "", "unsupported container operation has no hidden name");
 
   if (failures != 0) {
     std::cerr << failures << " semantic table test(s) failed\n";

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/bare_return_non_void.noria:2:3: typecheck: non-void function must return a value

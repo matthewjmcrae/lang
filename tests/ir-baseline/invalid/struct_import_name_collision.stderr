@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_import_name_collision.noria:4:3: typecheck: __rt_ptr cannot be used outside the standard library

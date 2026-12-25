@@ -8,7 +8,6 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
-#include <cstdint>
 #include <limits>
 #include <optional>
 #include <sstream>
@@ -383,12 +382,11 @@ namespace noria {
       return;
     }
 
-    const std::size_t dollar = session().currentFunctionName.find('$');
-    if (dollar == std::string::npos) {
+    if (!isMangledName(session().currentFunctionName)) {
       return;
     }
 
-    const std::string templateName = session().currentFunctionName.substr(0, dollar);
+    const std::string templateName(templateNameOf(session().currentFunctionName));
     const auto family = environment().genericFunctions.find(templateName);
     if (family == environment().genericFunctions.end() || family->second.empty()) {
       return;

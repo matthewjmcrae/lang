@@ -4,6 +4,15 @@ Noria is a statically typed compiled language created by Matthew McRae. Its C++2
 
 This repository is deliberately scoped as a focused language implementation rather than a production ecosystem. Within that scope it tackles the parts that make compiler work interesting: type and return inference, source modules, generic specialization, representation-independent data structures, ownership-aware code generation, deterministic diagnostics, runtime safety checks, and cross-platform validation.
 
+# Noria V2.5
+Noria V2.5 is currently in active development. Behaviourally identical to Noria V2, but with improved code cleanliness, bugfixes, and CI infrastructure, including a perf harness that benchmarks Noria programs against identical programs in C++ and Rust, which will be used for implementing compiler optimizations in Noria V3.
+
+# Noria V3
+
+Noria V3 is currently in active development and will be the biggest update to the language yet. Development time is expected to be ~3-4 months with aim to make a fully functional equivalent to other systems programming languages (C++, Rust)
+
+# Docs
+
 | Document | Use it for |
 | --- | --- |
 | **This page** | Project scope, current status, build instructions, and a guided code tour |
@@ -11,6 +20,7 @@ This repository is deliberately scoped as a focused language implementation rath
 | [Performance](PERFORMANCE.md) | Benchmark methodology, optimization attribution, cache design, and measurement limits |
 | [Benchmarks](BENCHMARKS.md) | Runtime benchmarks: the same programs in Noria, C++ and Rust, run in CI |
 | [Language reference](SYNTAX.md) | Implemented syntax, semantics, standard-library APIs, traps, and limitations |
+| [Contributing](../CONTRIBUTING.md) | Commit and merge conventions, including keeping granular history |
 
 ## Project Highlights
 
@@ -22,7 +32,7 @@ This repository is deliberately scoped as a focused language implementation rath
 - **Failure behavior is part of the contract.** The current regression suite compiles 277 accepted programs, rejects 148 semantic failures and 22 lexer/parser failures, runs native exit/stdout/trap checks, and includes 13 focused C++ test executables.
 - **Memory safety and resilience get dedicated workflows.** Compiler and generated-code sanitizers, portable leak checks, deterministic container reference models
 
-## A taste of Noria
+## Examples
 
 ```noria
 import std::sequence::{Sequence, sequence_len, sequence_push};

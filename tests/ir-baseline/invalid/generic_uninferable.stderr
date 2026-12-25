@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_uninferable.noria:6:10: typecheck: cannot infer type parameter 't'

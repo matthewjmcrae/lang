@@ -1,0 +1,1 @@
+noria: error: examples/invalid/integer_literal_overflow.noria:2:10: typecheck: integer literal out of i32 range

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/impl_tag_wrong_arity.noria:6:3: typecheck: type 'box<i32>' expects 2 type argument(s), got 1

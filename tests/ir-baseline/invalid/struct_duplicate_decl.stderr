@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_duplicate_decl.noria:6:1: typecheck: duplicate struct 'point'

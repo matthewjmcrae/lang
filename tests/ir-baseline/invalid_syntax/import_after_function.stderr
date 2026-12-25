@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/import_after_function.noria:5:1: imports must appear before other declarations

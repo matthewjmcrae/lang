@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_impl_mixed_tagged.noria:9:1: typecheck: generic function 'kind' mixes tagged and untagged implementations

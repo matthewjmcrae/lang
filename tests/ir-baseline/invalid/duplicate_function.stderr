@@ -1,0 +1,1 @@
+noria: error: examples/invalid/duplicate_function.noria:5:1: typecheck: duplicate function 'main'

@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_recursive_specialization.noria:2:10: typecheck: specialization expansion limit exceeded

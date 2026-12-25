@@ -1,0 +1,1 @@
+noria: error: examples/invalid/index_non_i32.noria:4:15: typecheck: index requires i32 index, got bool

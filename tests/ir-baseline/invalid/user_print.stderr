@@ -1,0 +1,1 @@
+noria: error: examples/invalid/user_print.noria:1:1: typecheck: cannot define function 'print': name is a builtin

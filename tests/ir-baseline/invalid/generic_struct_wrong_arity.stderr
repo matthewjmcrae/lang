@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_struct_wrong_arity.noria:6:3: typecheck: type 'box<i32, bool>' expects 1 type argument(s), got 2

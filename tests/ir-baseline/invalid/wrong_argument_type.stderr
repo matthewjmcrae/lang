@@ -1,0 +1,1 @@
+noria: error: examples/invalid/wrong_argument_type.noria:10:20: typecheck: argument 1 of 'take_bool' expects bool, got i32

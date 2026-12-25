@@ -2,6 +2,7 @@
 
 #include "noria/Diagnostic.hpp"
 
+#include <stdint.h>
 #include <string>
 
 namespace noria::codegen_detail {
@@ -22,7 +23,7 @@ namespace noria::codegen_detail {
 
     const Type localType =
         letStatement.declaredType ? *letStatement.declaredType : initializer->type;
-    const int localId = emitter_.freshTempCounter();
+    const uint32_t localId = emitter_.freshTempCounter();
     const std::string slot = "%" + letStatement.name + ".slot" + std::to_string(localId);
 
     emitter_.emitAlloca(localType, slot);
@@ -34,7 +35,7 @@ namespace noria::codegen_detail {
     }
 
     if (!context_.declareLocal(letStatement.name, std::move(binding),
-                               state_.ownership_.typeContainsManaged(localType, context_))) {
+                               state_.ownership_.typeNeedsDrop(localType, context_))) {
       throw CompileError("codegen: duplicate local variable '" + letStatement.name + "'");
     }
 
@@ -53,13 +54,13 @@ namespace noria::codegen_detail {
       } else if (state_.ownership_.typeNeedsDrop(localType, context_) && !stored.owned) {
         stored.owned = true;
       }
-      state_.ownership_.emitStoreManagedLocal(local, stored, emitter_, context_);
+      state_.ownership_.emitStoreManagedLocal(local, stored, emitter_);
     } else {
       Value defaultValue = state_.module().emitDefaultValue(localType, emitter_, context_);
       if (state_.ownership_.typeNeedsDrop(localType, context_) && !defaultValue.owned) {
         defaultValue.owned = true;
       }
-      state_.ownership_.emitStoreManagedLocal(local, defaultValue, emitter_, context_);
+      state_.ownership_.emitStoreManagedLocal(local, defaultValue, emitter_);
     }
     returned_ = false;
   }
@@ -98,7 +99,7 @@ namespace noria::codegen_detail {
         if (!local.ownedSlot.empty()) {
           const std::string owned = emitter_.freshTemp();
           emitter_.line(owned + " = load i1, ptr " + local.ownedSlot);
-          const int labelId = emitter_.freshLabelId();
+          const uint32_t labelId = emitter_.freshLabelId();
           const std::string moveLabel = "return.move" + std::to_string(labelId);
           const std::string cloneLabel = "return.clone" + std::to_string(labelId);
           const std::string readyLabel = "return.ready" + std::to_string(labelId);
@@ -150,7 +151,7 @@ namespace noria::codegen_detail {
   }
 
   void StatementEmitter::StatementVisitor::visit(const ast::IfStatement& ifStatement) {
-    const int labelId = emitter_.freshLabelId();
+    const uint32_t labelId = emitter_.freshLabelId();
     const std::string thenLabel = "if.then" + std::to_string(labelId);
     const std::string elseLabel = "if.else" + std::to_string(labelId);
     const std::string endLabel = "if.end" + std::to_string(labelId);
@@ -194,7 +195,7 @@ namespace noria::codegen_detail {
   }
 
   void StatementEmitter::StatementVisitor::visit(const ast::WhileStatement& whileStatement) {
-    const int labelId = emitter_.freshLabelId();
+    const uint32_t labelId = emitter_.freshLabelId();
     const std::string conditionLabel = "while.cond" + std::to_string(labelId);
     const std::string bodyLabel = "while.body" + std::to_string(labelId);
     const std::string endLabel = "while.end" + std::to_string(labelId);

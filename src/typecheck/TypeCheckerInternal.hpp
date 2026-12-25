@@ -79,11 +79,7 @@ namespace noria::typecheck_detail {
   public:
     void registerFunction(std::string, std::vector<Type>);
     void registerStruct(std::string, std::vector<Type>);
-    const std::vector<SpecializationRequest>& functionRequests() const;
-    const std::vector<StructSpecializationRequest>& structRequests() const;
     void clearRequests();
-    void clearFunctionRequests();
-    void clearStructRequests();
     std::vector<SpecializationRequest> takeFunctionRequests();
     std::vector<StructSpecializationRequest> takeStructRequests() const;
     void recordFunctionRequest(SpecializationRequest);
@@ -131,7 +127,7 @@ namespace noria::typecheck_detail {
                           bool allowImplTags = false, bool allowInternalTypes = false) const;
     void unifyTypes(const Type&, const Type&, std::unordered_map<std::string, Type>&,
                     SourceLocation) const;
-    bool isAssignable(Type, Type) const;
+    bool isAssignable(const Type&, const Type&) const;
     void checkSpecializationConstraints(const std::string&, const std::vector<Type>&,
                                         SourceLocation) const;
     void recordStructSpecialization(const std::string&, const std::vector<Type>&,
@@ -169,7 +165,6 @@ namespace noria::typecheck_detail {
     void requireDefinableFunctionName(const ast::Function&) const;
     void validateGenericFunctionFamily(std::string_view, const std::vector<std::size_t>&) const;
     bool allowsInternalFunctionTypes(const ast::Function&) const;
-    bool isStdlibOrigin(const std::string&) const;
     bool isInternalModuleOrigin(const std::string&) const;
     bool isStdlibContext() const;
     void requireFunctionCallable(const std::string&, SourceLocation) const;
@@ -281,8 +276,8 @@ namespace noria::typecheck_detail {
     std::optional<StandardContainer> standardContainerFor(const Type& type) const {
       return relations_.standardContainerFor(type);
     }
-    bool isAssignable(Type expected, Type actual) const {
-      return relations_.isAssignable(std::move(expected), std::move(actual));
+    bool isAssignable(const Type& expected, const Type& actual) const {
+      return relations_.isAssignable(expected, actual);
     }
     void recordImplicitContainerOperation(StandardContainer container, ContainerOperation operation,
                                           const std::vector<Type>& typeArgs, SourceLocation location) {
@@ -399,8 +394,8 @@ namespace noria::typecheck_detail {
     std::optional<StandardContainer> standardContainerFor(const Type& type) const {
       return relations_.standardContainerFor(type);
     }
-    bool isAssignable(Type expected, Type actual) const {
-      return relations_.isAssignable(std::move(expected), std::move(actual));
+    bool isAssignable(const Type& expected, const Type& actual) const {
+      return relations_.isAssignable(expected, actual);
     }
     void recordImplicitContainerOperation(StandardContainer container, ContainerOperation operation,
                                           const std::vector<Type>& typeArgs, SourceLocation location) {
@@ -456,8 +451,8 @@ namespace noria::typecheck_detail {
                      std::optional<Type> expected = std::nullopt) {
       return expressions_.checkRvalue(expression, std::move(expected));
     }
-    bool isAssignable(Type expected, Type actual) const {
-      return relations_.isAssignable(std::move(expected), std::move(actual));
+    bool isAssignable(const Type& expected, const Type& actual) const {
+      return relations_.isAssignable(expected, actual);
     }
     void requireDefaultInitializable(const Type& type, SourceLocation location) {
       structs_.requireDefaultInitializable(type, location);

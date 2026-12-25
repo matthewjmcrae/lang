@@ -2,12 +2,12 @@
 
 #include <cmath>
 #include <cstddef>
-#include <cstdint>
 #include <functional>
 #include <initializer_list>
 #include <iterator>
 #include <optional>
 #include <stdexcept>
+#include <stdint.h>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -23,7 +23,7 @@ namespace noria {
   class HashTable {
   private:
     using stored_type = std::pair<const Key, Val>;
-    enum class State : std::uint8_t { Empty, Occupied, Deleted };
+    enum class State : uint8_t { Empty, Occupied, Deleted };
 
     struct Slot {
       std::optional<stored_type> value;
@@ -102,15 +102,6 @@ namespace noria {
     explicit HashTable(size_type bucketCount = kMinimumCapacity, const Hasher& hash = Hasher{},
                        const KeyEqual& equal = KeyEqual{})
         : hasher_(hash), equal_(equal) {
-      initialize(bucketCount);
-    }
-
-    // Compatibility with the original interface. The tombstone value is used
-    // only by get(); slot state is tracked independently, so this value may
-    // also be stored as an ordinary mapped value.
-    HashTable(size_type bucketCount, Val tombstone, const Hasher& hash = Hasher{},
-              const KeyEqual& equal = KeyEqual{})
-        : missingValue_(std::move(tombstone)), hasher_(hash), equal_(equal) {
       initialize(bucketCount);
     }
 
@@ -216,11 +207,6 @@ namespace noria {
       return insertOrAssignImpl(std::move(key), std::forward<M>(value));
     }
 
-    // Camel-case compatibility with the initial draft.
-    template <typename M> std::pair<iterator, bool> insertOrAssign(Key key, M&& value) {
-      return insert_or_assign(std::move(key), std::forward<M>(value));
-    }
-
     iterator erase(const_iterator position) {
       const size_type index = position.index_;
       iterator next(this, index + 1);
@@ -245,8 +231,6 @@ namespace noria {
       eraseAt(index);
       return 1;
     }
-
-    bool remove(const Key& key) { return erase(key) != 0; }
 
     [[nodiscard]] Val& at(const Key& key) {
       const size_type index = findIndex(key);
@@ -301,18 +285,6 @@ namespace noria {
       return {found, after};
     }
 
-    // Compatibility accessor from the original draft. Prefer find() or at().
-    [[nodiscard]] Val get(const Key& key) const {
-      const_iterator found = find(key);
-      if (found != end()) {
-        return found->second;
-      }
-      if (missingValue_) {
-        return *missingValue_;
-      }
-      throw std::out_of_range("HashTable::get: key not found");
-    }
-
     [[nodiscard]] size_type bucket_count() const noexcept { return slots_.size(); }
     [[nodiscard]] size_type capacity() const noexcept { return bucket_count(); }
     [[nodiscard]] float load_factor() const noexcept {
@@ -358,7 +330,6 @@ namespace noria {
       swap(size_, other.size_);
       swap(deleted_, other.deleted_);
       swap(maxLoadFactor_, other.maxLoadFactor_);
-      swap(missingValue_, other.missingValue_);
       swap(hasher_, other.hasher_);
       swap(equal_, other.equal_);
     }
@@ -391,7 +362,6 @@ namespace noria {
     size_type size_ = 0;
     size_type deleted_ = 0;
     float maxLoadFactor_ = 0.70F;
-    std::optional<Val> missingValue_;
     [[no_unique_address]] Hasher hasher_;
     [[no_unique_address]] KeyEqual equal_;
 

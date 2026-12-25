@@ -1,0 +1,1 @@
+noria: error: examples/invalid/void_inferred_local.noria:2:11: typecheck: cannot infer local variable 'x' from void initializer

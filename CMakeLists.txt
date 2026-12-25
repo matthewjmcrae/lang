@@ -6,6 +6,7 @@ enable_testing()
 
 option(NORIA_ENABLE_SANITIZERS "Build Noria with AddressSanitizer and UndefinedBehaviorSanitizer" OFF)
 option(NORIA_BUILD_FUZZER "Build libFuzzer target for compileSource (Clang only)" OFF)
+option(NORIA_WARNINGS_AS_ERRORS "Treat compiler warnings as errors (CI turns this on)" OFF)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,6 +17,8 @@ set(NORIA_CORE_SOURCES
   src/AstPrinter.cpp
   src/AstVisitor.cpp
   src/codegen/Codegen.cpp
+  src/codegen/CodegenAddExpressions.cpp
+  src/codegen/CodegenBinaryExpressions.cpp
   src/codegen/CodegenBuiltins.cpp
   src/codegen/CodegenExpressions.cpp
   src/codegen/CodegenMemory.cpp
@@ -38,7 +41,11 @@ set(NORIA_CORE_SOURCES
   src/monomorphize/SpecializationClone.cpp
   src/monomorphize/SpecializationRewrite.cpp
   src/monomorphize/SpecializationTypes.cpp
-  src/Parser.cpp
+  src/parser/Parser.cpp
+  src/parser/ParserDeclarations.cpp
+  src/parser/ParserExpressions.cpp
+  src/parser/ParserStatements.cpp
+  src/parser/ParserTypes.cpp
   src/typecheck/TypeChecker.cpp
   src/typecheck/TypeCheckerCalls.cpp
   src/typecheck/TypeCheckerContext.cpp
@@ -56,6 +63,9 @@ set(NORIA_CORE_SOURCES
 function(noria_configure_compile target)
   if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(${target} PRIVATE -Wall -Wextra -Wpedantic)
+    if(NORIA_WARNINGS_AS_ERRORS)
+      target_compile_options(${target} PRIVATE -Werror)
+    endif()
     if(NORIA_ENABLE_SANITIZERS)
       target_compile_options(${target} PRIVATE -fsanitize=address,undefined -fno-omit-frame-pointer)
     endif()
@@ -83,6 +93,13 @@ add_executable(noria
 
 target_include_directories(noria PRIVATE include)
 noria_configure_executable(noria)
+
+# The compiler looks for <exe dir>/stdlib first (defaultStdlibRoot in src/main.cpp),
+# so link it into the build tree: a build folder outside the repo then finds the
+# in-tree stdlib the same way <repo>/build does.
+if(NOT CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
+  file(CREATE_LINK ${CMAKE_SOURCE_DIR}/stdlib ${CMAKE_BINARY_DIR}/stdlib SYMBOLIC)
+endif()
 
 include(GNUInstallDirs)
 install(TARGETS noria RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR})

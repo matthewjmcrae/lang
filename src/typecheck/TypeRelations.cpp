@@ -8,7 +8,6 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
-#include <cstdint>
 #include <limits>
 #include <optional>
 #include <sstream>
@@ -229,12 +228,11 @@ namespace noria {
       return type;
     }
 
-    const std::size_t dollar = type.structName().find('$');
-    if (dollar == std::string::npos) {
+    if (!isMangledName(type.structName())) {
       return type;
     }
 
-    return Type::structType(type.structName().substr(0, dollar), specialization->second);
+    return Type::structType(std::string(templateNameOf(type.structName())), specialization->second);
   }
 
   void TypeRelations::unifyStructTypes(
@@ -317,7 +315,7 @@ namespace noria {
     specializations().recordStructRequest(
         StructSpecializationRequest{templateName, typeArgs, location, session().currentFunctionName});
   }
-  bool TypeRelations::isAssignable(Type expected, Type actual) const {
+  bool TypeRelations::isAssignable(const Type& expected, const Type& actual) const {
     if (expected == actual) {
       return true;
     }
