@@ -589,6 +589,13 @@ run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests.noria" \
   "${ROOT_DIR}/examples/basic/unit_tests.test.expected" 0
 run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests_failing.noria" \
   "${ROOT_DIR}/examples/basic/unit_tests_failing.test.expected" 1
+if [[ -n "${CLANG}" ]]; then
+  # A bare `-o name` keeps the runner in the working directory; it must not be looked up on PATH.
+  set_case "noria test -o with a relative path"
+  (cd "${TEST_OUT_DIR}" &&
+    run_noria test "${ROOT_DIR}/examples/basic/unit_tests.noria" -o unit_tests_runner >/dev/null)
+  test -x "${TEST_OUT_DIR}/unit_tests_runner"
+fi
 
 phase "integer safety acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \

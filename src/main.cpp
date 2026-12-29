@@ -617,9 +617,10 @@ namespace {
       const std::filesystem::path runner =
           options.outputPath.empty() ? temp.path / "test-runner" : options.outputPath;
       buildNativeExecutable(runner, llvmIr, timer);
-      // Flush first: the runner shares this process's stdout.
+      // Flush first: the runner shares this process's stdout. The path is made absolute so a
+      // bare `-o runner` is not looked up on PATH.
       std::cout.flush();
-      return runCommandForExitCode({runner.string()});
+      return runCommandForExitCode({std::filesystem::absolute(runner).string()});
     }
 
     writeOutput(options.outputPath, llvmIr);
