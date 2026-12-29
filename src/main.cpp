@@ -37,6 +37,8 @@ namespace {
     Tokens,
     Ast,
     NativeExecutable,
+    // `noria test`: build the program's tests into a runner and run it.
+    TestRunner,
   };
 
   struct Options {
@@ -84,16 +86,21 @@ namespace {
            "<input.noria> [-o output]\n";
     out << "  " << name
         << " build [--stdlib <dir>] [-O0|-O1|-O2|-O3] [--time-phases] <input.noria> [-o "
+           "executable]\n";
+    out << "  " << name
+        << " test [--stdlib <dir>] [-O0|-O1|-O2|-O3] [--time-phases] <input.noria> [-o "
            "executable]\n\n";
     out << "Examples:\n";
     out << "  " << name << " examples/basic/return_answer.noria\n";
     out << "  " << name << " examples/basic/return_answer.noria -o build/return_answer.ll\n\n";
     out << "  " << name << " --emit-tokens examples/basic/lexer_smoke.noria\n";
     out << "  " << name << " --emit-ast examples/basic/factorial.noria\n\n";
-    out << "  " << name << " build examples/basic/factorial.noria -o build/factorial\n\n";
+    out << "  " << name << " build examples/basic/factorial.noria -o build/factorial\n";
+    out << "  " << name << " test examples/basic/unit_tests.noria\n\n";
     out << "  " << name << " -O2 examples/basic/variables.noria -o build/variables.opt.ll\n\n";
     out << "  " << name << " build --time-phases -O2 examples/basic/factorial.noria -o build/f\n\n";
-    out << "--time-phases prints the wall time of each compiler phase to stderr.\n\n";
+    out << "--time-phases prints the wall time of each compiler phase to stderr.\n";
+    out << "test runs every `test` declaration and exits 1 if any failed; -o keeps the runner.\n\n";
     out << "Current output:\n";
     out << "  LLVM IR text by default, or debug output with --emit-tokens / --emit-ast\n";
   }
@@ -241,6 +248,11 @@ namespace {
       return true;
     }
 
+    if (arg == "test") {
+      options.outputMode = OutputMode::TestRunner;
+      return true;
+    }
+
     if (arg == "--stdlib") {
       if (index + 1 >= argc) {
         throw noria::CompileError("expected directory after --stdlib");
@@ -346,7 +358,9 @@ namespace {
     return out.str();
   }
 
-  void runCommand(const std::vector<std::string>& args) {
+  // Runs a command with this process's stdio and returns its exit code. Throws if the command
+  // cannot be launched or is killed by a signal.
+  int runCommandForExitCode(const std::vector<std::string>& args) {
     if (args.empty()) {
       throw noria::CompileError("internal error: empty command");
     }
@@ -375,12 +389,7 @@ namespace {
     }
 
     if (WIFEXITED(status)) {
-      const int exitCode = WEXITSTATUS(status);
-      if (exitCode != 0) {
-        throw noria::CompileError("command failed (" + std::to_string(exitCode) +
-                                  "): " + joinCommand(args));
-      }
-      return;
+      return WEXITSTATUS(status);
     }
 
     if (WIFSIGNALED(status)) {
@@ -389,6 +398,14 @@ namespace {
     }
 
     throw noria::CompileError("command failed: " + joinCommand(args));
+  }
+
+  void runCommand(const std::vector<std::string>& args) {
+    const int exitCode = runCommandForExitCode(args);
+    if (exitCode != 0) {
+      throw noria::CompileError("command failed (" + std::to_string(exitCode) +
+                                "): " + joinCommand(args));
+    }
   }
 
   bool pathExists(const std::filesystem::path& path) {
@@ -550,6 +567,7 @@ namespace {
       return noria::StopAfter::Ast;
     case OutputMode::LlvmIr:
     case OutputMode::NativeExecutable:
+    case OutputMode::TestRunner:
       return noria::StopAfter::Ir;
     }
 
@@ -560,22 +578,26 @@ namespace {
     noria::CompileOptions compileOptions;
     compileOptions.stdlibRoot = options.stdlibRoot;
     compileOptions.rootFileName = options.inputPath.string();
+    if (options.outputMode == OutputMode::TestRunner) {
+      compileOptions.testMode = noria::TestMode::Run;
+    }
     return compileOptions;
   }
 
-  void writePipelineOutput(const Options& options, const noria::PipelineOutput& output,
-                           noria::PhaseTimings* timings) {
+  // Returns the process exit code: the test runner's for `noria test`, otherwise 0.
+  int writePipelineOutput(const Options& options, const noria::PipelineOutput& output,
+                          noria::PhaseTimings* timings) {
     DriverTimer timer(timings);
     if (options.outputMode == OutputMode::Tokens) {
       writeOutput(options.outputPath, dumpTokens(output.tokens));
-      return;
+      return 0;
     }
 
     if (options.outputMode == OutputMode::Ast) {
       std::ostringstream out;
       noria::printAst(output.module, out);
       writeOutput(options.outputPath, out.str());
-      return;
+      return 0;
     }
 
     std::string llvmIr;
@@ -587,10 +609,21 @@ namespace {
     }
     if (options.outputMode == OutputMode::NativeExecutable) {
       buildNativeExecutable(options.outputPath, llvmIr, timer);
-      return;
+      return 0;
+    }
+
+    if (options.outputMode == OutputMode::TestRunner) {
+      const ScopedTempDirectory temp;
+      const std::filesystem::path runner =
+          options.outputPath.empty() ? temp.path / "test-runner" : options.outputPath;
+      buildNativeExecutable(runner, llvmIr, timer);
+      // Flush first: the runner shares this process's stdout.
+      std::cout.flush();
+      return runCommandForExitCode({runner.string()});
     }
 
     writeOutput(options.outputPath, llvmIr);
+    return 0;
   }
 
   void printPhaseTimings(const Options& options, const noria::PhaseTimings& timings) {
@@ -606,7 +639,7 @@ namespace {
               << total * 1000.0 << " ms\n";
   }
 
-  void runCompiler(int argc, char** argv) {
+  int runCompiler(int argc, char** argv) {
     const Options options = parseOptions(argc, argv);
     const std::string source = readFile(options.inputPath);
     noria::PhaseTimings timings;
@@ -616,17 +649,19 @@ namespace {
     }
     const noria::PipelineOutput output =
         noria::compileSource(source, stopAfterForOutputMode(options.outputMode), compileOptions);
-    writePipelineOutput(options, output, options.timePhases ? &timings : nullptr);
+    const int exitCode =
+        writePipelineOutput(options, output, options.timePhases ? &timings : nullptr);
     if (options.timePhases) {
       printPhaseTimings(options, timings);
     }
+    return exitCode;
   }
 
 } // namespace
 
 int main(int argc, char** argv) {
   try {
-    runCompiler(argc, argv);
+    return runCompiler(argc, argv);
   } catch (const noria::CompileError& error) {
     std::cerr << "noria: error: " << error.what() << "\n";
     return 1;
@@ -634,6 +669,4 @@ int main(int argc, char** argv) {
     std::cerr << "noria: error: " << error.what() << "\n";
     return 1;
   }
-
-  return 0;
 }
