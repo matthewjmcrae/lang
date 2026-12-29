@@ -1,0 +1,1 @@
+noria: error: examples/invalid/test_unknown_target.noria:5:2: typecheck: unknown test target 'missing'

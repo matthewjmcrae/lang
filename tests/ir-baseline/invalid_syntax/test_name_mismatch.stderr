@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/test_name_mismatch.noria:10:6: test name 'sub' must match its target '@add'

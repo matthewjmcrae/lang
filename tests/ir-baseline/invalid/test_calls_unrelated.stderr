@@ -1,0 +1,1 @@
+noria: error: examples/invalid/test_calls_unrelated.noria:15:10: typecheck: test 'square' cannot call 'cube'; a test may call only its target and the functions its target calls
