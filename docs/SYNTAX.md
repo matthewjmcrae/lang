@@ -374,6 +374,58 @@ fn kind<T, I>(b: Box<T, I>) -> i32 impl list { return 2; }
 
 A tagged generic family must provide an implementation for every tag used at call sites. Mixing tagged and untagged bodies for the same name is rejected.
 
+## Tests
+
+A `test` declaration tests one function. The `@name` line before it names the function under
+test (the target), and the test must have the same name as its target. Inside the test, call the
+target as `@name(...)` and check results with `assert`:
+
+```noria
+fn increment(x: i32) -> i32 {
+  return x + 1;
+}
+
+fn add(a: i32, b: i32) -> i32 {
+  return increment(a) + b - 1;
+}
+
+@add
+test add() {
+  assert(@add(1, 1) == 2);
+  assert(increment(0) == 1);  // allowed: add calls increment
+}
+```
+
+Rules:
+
+- A test has no parameters, type parameters, or return type. A final `return;` is optional.
+- The target must be a function defined in, or imported into, the same file. It cannot be `main`, and
+  each target has at most one test.
+- A test may call only its target, the functions its target calls (directly or indirectly), and
+  the builtins. The target itself must be called with `@`; `@name(...)` is not allowed outside a
+  test, or with a name other than the test's target.
+- `assert(cond)` is only allowed inside a test.
+- A test is compiled as a function named `<target>_test`, so no other function may have that name.
+  Tests cannot be called by name.
+
+Tests are built only by `noria test`. Ordinary `noria` and `noria build` compiles type-check the
+tests and then leave them out, along with any generic specializations that only tests use.
+
+`noria test <file>` builds a runner in place of the program's `main` and runs it. The file does
+not need a `main`. The runner runs the tests in source order and prints one line per test, then
+a summary. A failed `assert` prints its line and column, and the test keeps running, so one run
+reports every failure:
+
+```text
+test add ... ok
+  assertion failed at 21:3
+test half ... FAILED
+1 passed; 1 failed
+```
+
+The runner exits with status 0 if every test passed and 1 otherwise. A runtime trap inside a test
+stops the run with the trap's exit status (70). Only tests in the file being compiled run; tests
+in imported standard-library modules are never included.
 
 ## Variables
 
@@ -855,6 +907,7 @@ Noria provides a small set of builtin functions:
 | `sqrt` | 1 | `f64` | `f64` |
 | `pow` | 2 | `f64`, `f64` | `f64` |
 | `len` | 1 | `str` or array | `i32` |
+| `assert` | 1 | `bool` | `void` (only inside a `test`; see [Tests](#tests)) |
 
 Builtin names are reserved. Declaring a user function whose name matches a builtin
 (`print`, `print_int`, `len`, and the rest of the table) is a type error at the
@@ -1040,6 +1093,12 @@ Build a native executable:
 ./build/noria build -O2 examples/basic/factorial.noria -o build/factorial
 ./build/factorial
 echo $?
+```
+
+Build and run a file's tests (see [Tests](#tests)); the exit status is 1 if any test failed:
+
+```bash
+./build/noria test examples/basic/unit_tests.noria
 ```
 
 Emit optimized LLVM IR:
