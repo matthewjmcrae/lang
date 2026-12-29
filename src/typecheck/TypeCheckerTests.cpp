@@ -1,0 +1,168 @@
+#include "TypeCheckerInternal.hpp"
+
+#include "noria/Builtins.hpp"
+#include "noria/Diagnostic.hpp"
+
+#include <algorithm>
+#include <memory>
+#include <stddef.h>
+#include <string>
+#include <vector>
+
+namespace noria::typecheck_detail {
+
+  namespace {
+
+    // Appends the callee of every call in the visited statements, in visit order.
+    class CalleeCollector final : public ast::AstVisitor {
+    public:
+      explicit CalleeCollector(std::vector<std::string>& callees) : callees_(callees) {}
+
+      void visitStatements(const std::vector<std::unique_ptr<ast::Statement>>& statements) {
+        for (const auto& statement : statements) {
+          statement->accept(*this);
+        }
+      }
+
+      void visit(const ast::IntegerLiteral&) override {}
+      void visit(const ast::FloatLiteral&) override {}
+      void visit(const ast::StringLiteral&) override {}
+      void visit(const ast::BoolLiteral&) override {}
+      void visit(const ast::IdentifierExpression&) override {}
+      void visit(const ast::UnaryExpression& node) override { node.operand->accept(*this); }
+      void visit(const ast::CastExpression& node) override { node.expression->accept(*this); }
+
+      void visit(const ast::BinaryExpression& node) override {
+        node.left->accept(*this);
+        node.right->accept(*this);
+      }
+
+      void visit(const ast::CallExpression& node) override {
+        callees_.push_back(node.callee);
+        visitExpressions(node.arguments);
+      }
+
+      void visit(const ast::ArrayLiteral& node) override { visitExpressions(node.elements); }
+
+      void visit(const ast::IndexExpression& node) override {
+        node.base->accept(*this);
+        node.index->accept(*this);
+      }
+
+      void visit(const ast::StructLiteral& node) override {
+        for (const auto& field : node.fields) {
+          field.value->accept(*this);
+        }
+      }
+
+      void visit(const ast::FieldAccessExpression& node) override { node.base->accept(*this); }
+
+      void visit(const ast::ReturnStatement& node) override { visitOptional(node.expression); }
+      void visit(const ast::LetStatement& node) override { visitOptional(node.initializer); }
+
+      void visit(const ast::IfStatement& node) override {
+        node.condition->accept(*this);
+        visitStatements(node.thenBranch);
+        visitStatements(node.elseBranch);
+      }
+
+      void visit(const ast::WhileStatement& node) override {
+        node.condition->accept(*this);
+        visitStatements(node.body);
+      }
+
+      void visit(const ast::AssignmentStatement& node) override {
+        node.lhs->accept(*this);
+        node.rhs->accept(*this);
+      }
+
+      void visit(const ast::ExpressionStatement& node) override { node.expression->accept(*this); }
+
+    private:
+      void visitExpressions(const std::vector<std::unique_ptr<ast::Expression>>& expressions) {
+        for (const auto& expression : expressions) {
+          expression->accept(*this);
+        }
+      }
+
+      void visitOptional(const std::unique_ptr<ast::Expression>& expression) {
+        if (expression) {
+          expression->accept(*this);
+        }
+      }
+
+      std::vector<std::string>& callees_;
+    };
+
+    [[noreturn]] void throwTestError(SourceLocation location, const std::string& message) {
+      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck, message));
+    }
+
+    bool definesFunction(const ast::Module& module, size_t firstTest, const std::string& name) {
+      const auto programEnd = module.functions.begin() + static_cast<std::ptrdiff_t>(firstTest);
+      return std::any_of(module.functions.begin(), programEnd,
+                         [&](const ast::Function& function) { return function.name == name; });
+    }
+
+  } // namespace
+
+  size_t moveTestsToEnd(ast::Module& module) {
+    // Tests go last so that dropping them later never shifts the index of another function.
+    const auto firstTest = std::stable_partition(
+        module.functions.begin(), module.functions.end(),
+        [](const ast::Function& function) { return !function.testTarget.has_value(); });
+    return static_cast<size_t>(firstTest - module.functions.begin());
+  }
+
+  void checkTestDeclarations(const ast::Module& module, size_t firstTest) {
+    for (size_t index = firstTest; index < module.functions.size(); ++index) {
+      const ast::Function& test = module.functions[index];
+      const ast::TestTarget& target = *test.testTarget;
+
+      if (!definesFunction(module, firstTest, target.name)) {
+        throwTestError(target.location, "unknown test target '" + target.name + "'");
+      }
+      if (target.name == "main") {
+        throwTestError(target.location, "cannot test entry point 'main'");
+      }
+      if (definesFunction(module, firstTest, test.name)) {
+        throwTestError(test.location, "test for '" + target.name + "' conflicts with function '" +
+                                          test.name + "'");
+      }
+      for (size_t earlier = firstTest; earlier < index; ++earlier) {
+        if (module.functions[earlier].testTarget->name == target.name) {
+          throwTestError(target.location, "duplicate test for '" + target.name + "'");
+        }
+      }
+    }
+  }
+
+  std::vector<std::string> collectTestCallees(const ast::Module& module, size_t firstTest,
+                                              const std::string& target) {
+    // `reached` doubles as the work list: every name before `next` has had its bodies walked.
+    std::vector<std::string> reached{target};
+    std::vector<std::string> callees;
+    for (size_t next = 0; next < reached.size(); ++next) {
+      const std::string name = reached[next];
+      callees.clear();
+      CalleeCollector collector(callees);
+      for (size_t index = 0; index < firstTest; ++index) {
+        // A generic family has one function per implementation tag; walk them all.
+        if (module.functions[index].name == name) {
+          collector.visitStatements(module.functions[index].body);
+        }
+      }
+
+      for (std::string& callee : callees) {
+        if (lookupBuiltin(callee) == nullptr &&
+            std::find(reached.begin(), reached.end(), callee) == reached.end()) {
+          reached.push_back(std::move(callee));
+        }
+      }
+    }
+
+    std::sort(reached.begin(), reached.end());
+    return reached;
+  }
+
+} // namespace noria::typecheck_detail

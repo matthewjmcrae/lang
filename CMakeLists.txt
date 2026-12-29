@@ -56,6 +56,7 @@ set(NORIA_CORE_SOURCES
   src/typecheck/TypeCheckerStatements.cpp
   src/typecheck/TypeCheckerStructs.cpp
   src/typecheck/TypeCheckerSupport.cpp
+  src/typecheck/TypeCheckerTests.cpp
   src/typecheck/TypeRelations.cpp
   src/Types.cpp
 )

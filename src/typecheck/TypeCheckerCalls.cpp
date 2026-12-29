@@ -19,6 +19,8 @@ namespace noria {
   using namespace typecheck_detail;
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CallExpression& call) {
+    state_.calls_.requireTestCallRules(call);
+
     if (const BuiltinSignature* descriptor = lookupBuiltin(call.callee)) {
       result_ = state_.calls_.checkBuiltinCall(state_, call, *descriptor);
       return;
@@ -50,6 +52,44 @@ namespace noria {
   CallChecker::CallChecker(TypeCheckContext& context, TypeRelations& relations,
                            DeclarationChecker& declarations)
       : TypeCheckComponent(context), relations_(relations), declarations_(declarations) {}
+
+  void CallChecker::requireTestCallRules(const ast::CallExpression& call) const {
+    const ast::TestTarget* target = session().currentTestTarget;
+    const auto fail = [&](const std::string& message) {
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, message));
+    };
+
+    if (call.callsTestTarget) {
+      if (target == nullptr) {
+        fail("'@" + call.callee + "(...)' is only allowed inside a test");
+      }
+      if (call.callee != target->name) {
+        fail("'@" + call.callee + "' is not the target of test '" + target->name + "'");
+      }
+      return;
+    }
+
+    const BuiltinSignature* builtin = lookupBuiltin(call.callee);
+    if (target == nullptr) {
+      if (builtin != nullptr && builtin->id == BuiltinId::Assert) {
+        fail("assert is only allowed inside a test");
+      }
+      return;
+    }
+
+    // Internal builtins are rejected for user code by the builtin check itself.
+    if (builtin != nullptr) {
+      return;
+    }
+    if (call.callee == target->name) {
+      fail("call the test target as '@" + target->name + "(...)'");
+    }
+    if (!std::binary_search(session().testCallees.begin(), session().testCallees.end(),
+                            call.callee)) {
+      fail("test '" + target->name + "' cannot call '" + call.callee +
+           "'; a test may call only its target and the functions its target calls");
+    }
+  }
 
   Type CallChecker::checkConcreteFunctionCall(ExpressionChecker& expressions,
                                               const ast::CallExpression& call,

@@ -12,6 +12,7 @@
 #include "../internal/AstVisitorAdapters.hpp"
 
 #include <cstddef>
+#include <stddef.h>
 #include <memory>
 #include <optional>
 #include <string>
@@ -84,6 +85,10 @@ namespace noria::typecheck_detail {
     std::vector<StructSpecializationRequest> takeStructRequests() const;
     void recordFunctionRequest(SpecializationRequest);
     void recordStructRequest(StructSpecializationRequest);
+    size_t functionRequestCount() const { return functionRequests_.size(); }
+    size_t structRequestCount() const { return structRequests_.size(); }
+    // Drops requests recorded after the given counts, such as those only a test made.
+    void truncateRequests(size_t functionCount, size_t structCount);
     const std::unordered_map<std::string, std::vector<Type>>& functionTypeArgs() const;
     const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs() const;
 
@@ -96,6 +101,10 @@ namespace noria::typecheck_detail {
 
   struct TypeCheckSession {
     std::string currentFunctionName;
+    // While a test body is checked: its target, and the sorted names of every function it
+    // may call (the target and everything the target calls, directly or not).
+    const ast::TestTarget* currentTestTarget = nullptr;
+    std::vector<std::string> testCallees;
   };
 
   struct TypeCheckContext {
@@ -185,6 +194,7 @@ namespace noria::typecheck_detail {
                                   const std::vector<std::size_t>&, const std::optional<Type>&);
     Type checkConcreteFunctionCall(ExpressionChecker&, const ast::CallExpression&,
                                    const FunctionSignature&);
+    void requireTestCallRules(const ast::CallExpression&) const;
 
   private:
     void requireBuiltinCallable(const ast::CallExpression&, const BuiltinSignature&) const;
@@ -471,11 +481,20 @@ namespace noria::typecheck_detail {
   };
   struct ReturnInferencePending {};
 
+  // Test declarations (TypeCheckerTests.cpp).
+  // Moves tests behind every other function, keeping source order; returns the first test's index.
+  size_t moveTestsToEnd(ast::Module&);
+  // Checks each test's target exists and is not `main`, and that names do not clash.
+  void checkTestDeclarations(const ast::Module&, size_t firstTest);
+  // The sorted names of the target and every function it calls, directly or not.
+  std::vector<std::string> collectTestCallees(const ast::Module&, size_t firstTest,
+                                              const std::string& target);
+
   class TypeCheckDriver final : private TypeCheckComponent {
   public:
     TypeCheckDriver(TypeCheckContext&, TypeRelations&, DeclarationChecker&, ExpressionChecker&,
                     StatementChecker&, StructChecker&);
-    void check(ast::Module&, const SymbolOrigins&);
+    void check(ast::Module&, const SymbolOrigins&, TestMode);
     void checkSpecializationFrontier(const ast::Module&, std::size_t, std::size_t,
                                      const SymbolOrigins&);
     void recheckSpecializedFunctions(const ast::Module&, std::size_t, std::size_t);
@@ -486,6 +505,7 @@ namespace noria::typecheck_detail {
 
   private:
     void checkFunction(const ast::Function&);
+    void checkTest(const ast::Module&, size_t firstTest, const ast::Function&);
     void inferFunctionReturnTypes(ast::Module&);
     std::optional<Type> inferFunctionReturnType(const ast::Function&);
     void inferReturnTypesInStatements(const std::vector<std::unique_ptr<ast::Statement>>&, ReturnInferenceResult&);
