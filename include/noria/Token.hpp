@@ -59,6 +59,8 @@ namespace noria {
     Impl,
     Private,
     Public,
+    Test,
+    At,
     Unknown,
   };
 

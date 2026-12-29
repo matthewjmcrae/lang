@@ -109,7 +109,7 @@ namespace noria {
         {'-', TokenKind::Minus},        {'*', TokenKind::Star},       {'/', TokenKind::Slash},
         {'<', TokenKind::Less},         {'>', TokenKind::Greater},    {'!', TokenKind::Bang},
         {'&', TokenKind::Amp},          {'|', TokenKind::Pipe},       {'^', TokenKind::Caret},
-        {'~', TokenKind::Tilde},        {'%', TokenKind::Percent},
+        {'~', TokenKind::Tilde},        {'%', TokenKind::Percent},    {'@', TokenKind::At},
     };
 
     const char current = peek();
@@ -136,6 +136,7 @@ namespace noria {
         {"as", TokenKind::As},           {"impl", TokenKind::Impl},
         {"private", TokenKind::Private}, {"public", TokenKind::Public},
         {"true", TokenKind::True},       {"false", TokenKind::False},
+        {"test", TokenKind::Test},
     };
 
     while (std::isalnum(static_cast<unsigned char>(peek())) || peek() == '_') {
@@ -265,7 +266,7 @@ namespace noria {
   }
 
   std::string_view tokenKindName(TokenKind kind) {
-    static constexpr std::array<std::pair<TokenKind, std::string_view>, 52> names{{
+    static constexpr std::array<std::pair<TokenKind, std::string_view>, 54> names{{
         {TokenKind::End, "end of file"}, {TokenKind::Identifier, "identifier"},
         {TokenKind::Integer, "integer"}, {TokenKind::Float, "float"},
         {TokenKind::String, "string"},   {TokenKind::Import, "import"},
@@ -292,6 +293,7 @@ namespace noria {
         {TokenKind::Shr, ">>"},          {TokenKind::Percent, "%"},
         {TokenKind::As, "as"},           {TokenKind::Impl, "impl"},
         {TokenKind::Private, "private"}, {TokenKind::Public, "public"},
+        {TokenKind::Test, "test"},       {TokenKind::At, "@"},
     }};
 
     for (const auto& [candidate, name] : names) {

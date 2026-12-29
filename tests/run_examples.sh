@@ -441,7 +441,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     unknown_character.noria)
       expect_compile_failure_contains "${source}" \
-        "2:12: lexer: unexpected character '@'"
+        "2:12: lexer: unexpected character '#'"
       ;;
     unclosed_index.noria)
       expect_compile_failure_contains "${source}" \

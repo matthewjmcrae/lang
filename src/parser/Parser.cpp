@@ -40,6 +40,17 @@ namespace noria {
         continue;
       }
 
+      if (peek().kind == TokenKind::At) {
+        seenNonImportDecl = true;
+        module.functions.push_back(parseTest());
+        continue;
+      }
+
+      if (peek().kind == TokenKind::Test) {
+        throw CompileError(formatDiagnostic(
+            peek().location, "expected '@<target>' line before test declaration"));
+      }
+
       if (peek().kind == TokenKind::Struct) {
         seenNonImportDecl = true;
         module.structs.push_back(parseStructDecl());

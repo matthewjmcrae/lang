@@ -154,7 +154,7 @@ namespace noria {
            peek().kind == TokenKind::Bang || peek().kind == TokenKind::Tilde ||
            peek().kind == TokenKind::True || peek().kind == TokenKind::False ||
            peek().kind == TokenKind::Integer || peek().kind == TokenKind::Float ||
-           peek().kind == TokenKind::String ||
+           peek().kind == TokenKind::String || peek().kind == TokenKind::At ||
            (peek().kind == TokenKind::Identifier && peek(1).kind == TokenKind::LeftParen);
   }
 

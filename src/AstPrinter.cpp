@@ -139,7 +139,7 @@ namespace noria {
 
       void visit(const ast::CallExpression& node) override {
         printIndent(out_, indent_);
-        out_ << "Call " << node.callee << "\n";
+        out_ << "Call " << (node.callsTestTarget ? "@" : "") << node.callee << "\n";
 
         AstPrintVisitor child(out_, indent_ + 1);
         for (const auto& argument : node.arguments) {
@@ -296,6 +296,9 @@ namespace noria {
       }
       if (function.implTag) {
         out << " impl " << implementationTagName(*function.implTag);
+      }
+      if (function.testTarget) {
+        out << " test @" << function.testTarget->name;
       }
       out << "\n";
       printBlock("Block", function.body, out, indent + 1);

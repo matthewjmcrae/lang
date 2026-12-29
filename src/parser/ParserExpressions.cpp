@@ -241,8 +241,9 @@ namespace noria {
 
   std::unique_ptr<ast::Expression> Parser::parsePostfix() {
     const bool bareCallee = peek().kind == TokenKind::Identifier;
-    auto expression = parsePrimary();
-    bool calledOnce = false;
+    const bool testTargetCall = peek().kind == TokenKind::At;
+    auto expression = testTargetCall ? parseTestTargetCall() : parsePrimary();
+    bool calledOnce = testTargetCall;
 
     // Extension point for [expr] / .ident suffixes
     while (true) {
@@ -326,6 +327,20 @@ namespace noria {
     }
 
     throw CompileError(formatDiagnostic(peek().location, "expected expression"));
+  }
+
+  // `@name(args)`: a call to the enclosing test's target.
+  std::unique_ptr<ast::Expression> Parser::parseTestTargetCall() {
+    expect(TokenKind::At, "expected '@'");
+    const Token& name = expect(TokenKind::Identifier, "expected test target name after '@'");
+    expect(TokenKind::LeftParen, "expected '(' after '@" + name.text + "'");
+    auto arguments = parseCallArguments();
+    expect(TokenKind::RightParen, "expected ')' after function call arguments");
+
+    auto call = std::make_unique<ast::CallExpression>(name.text, std::move(arguments),
+                                                      name.location);
+    call->callsTestTarget = true;
+    return call;
   }
 
   std::unique_ptr<ast::Expression> Parser::parseParenthesizedExpression() {
