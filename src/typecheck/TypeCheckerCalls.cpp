@@ -59,26 +59,27 @@ namespace noria {
       throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, message));
     };
 
-    if (call.callsTestTarget) {
-      if (target == nullptr) {
+    // Runs for every call, so outside a test only cheap checks are made.
+    if (target == nullptr) {
+      if (call.callsTestTarget) [[unlikely]] {
         fail("'@" + call.callee + "(...)' is only allowed inside a test");
       }
+      if (call.callee == builtinSignatures[static_cast<size_t>(BuiltinId::Assert)].name)
+          [[unlikely]] {
+        fail("assert is only allowed inside a test");
+      }
+      return;
+    }
+
+    if (call.callsTestTarget) {
       if (call.callee != target->name) {
         fail("'@" + call.callee + "' is not the target of test '" + target->name + "'");
       }
       return;
     }
 
-    const BuiltinSignature* builtin = lookupBuiltin(call.callee);
-    if (target == nullptr) {
-      if (builtin != nullptr && builtin->id == BuiltinId::Assert) {
-        fail("assert is only allowed inside a test");
-      }
-      return;
-    }
-
     // Internal builtins are rejected for user code by the builtin check itself.
-    if (builtin != nullptr) {
+    if (lookupBuiltin(call.callee) != nullptr) {
       return;
     }
     if (call.callee == target->name) {
