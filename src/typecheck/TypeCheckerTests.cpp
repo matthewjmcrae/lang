@@ -104,6 +104,36 @@ namespace noria::typecheck_detail {
                          [&](const ast::Function& function) { return function.name == name; });
     }
 
+    // Whether `from` calls `to`, directly or through other functions in the program. Only
+    // names are followed, so every implementation of a generic family counts.
+    bool callGraphReaches(const ast::Module& module, size_t firstTest, const std::string& from,
+                          const std::string& to) {
+      // `reached` doubles as the work list: every name before `next` has had its bodies walked.
+      std::vector<std::string> reached{from};
+      std::vector<std::string> callees;
+      for (size_t next = 0; next < reached.size(); ++next) {
+        const std::string name = reached[next];
+        callees.clear();
+        CalleeCollector collector(callees);
+        for (size_t index = 0; index < firstTest; ++index) {
+          if (module.functions[index].name == name) {
+            collector.visitStatements(module.functions[index].body);
+          }
+        }
+
+        for (std::string& callee : callees) {
+          if (callee == to) {
+            return true;
+          }
+          if (lookupBuiltin(callee) == nullptr &&
+              std::find(reached.begin(), reached.end(), callee) == reached.end()) {
+            reached.push_back(std::move(callee));
+          }
+        }
+      }
+      return false;
+    }
+
   } // namespace
 
   size_t moveTestsToEnd(ast::Module& module) {
@@ -125,6 +155,11 @@ namespace noria::typecheck_detail {
       if (target.name == "main") {
         throwTestError(target.location, "cannot test entry point 'main'");
       }
+      // `noria test` replaces `main` with the test runner, so a target must not call it.
+      if (callGraphReaches(module, firstTest, target.name, "main")) {
+        throwTestError(target.location, "test target '" + target.name +
+                                            "' calls entry point 'main', which a test cannot run");
+      }
       if (definesFunction(module, firstTest, test.name)) {
         throwTestError(test.location, "test for '" + target.name + "' conflicts with function '" +
                                           test.name + "'");
@@ -135,34 +170,6 @@ namespace noria::typecheck_detail {
         }
       }
     }
-  }
-
-  std::vector<std::string> collectTestCallees(const ast::Module& module, size_t firstTest,
-                                              const std::string& target) {
-    // `reached` doubles as the work list: every name before `next` has had its bodies walked.
-    std::vector<std::string> reached{target};
-    std::vector<std::string> callees;
-    for (size_t next = 0; next < reached.size(); ++next) {
-      const std::string name = reached[next];
-      callees.clear();
-      CalleeCollector collector(callees);
-      for (size_t index = 0; index < firstTest; ++index) {
-        // A generic family has one function per implementation tag; walk them all.
-        if (module.functions[index].name == name) {
-          collector.visitStatements(module.functions[index].body);
-        }
-      }
-
-      for (std::string& callee : callees) {
-        if (lookupBuiltin(callee) == nullptr &&
-            std::find(reached.begin(), reached.end(), callee) == reached.end()) {
-          reached.push_back(std::move(callee));
-        }
-      }
-    }
-
-    std::sort(reached.begin(), reached.end());
-    return reached;
   }
 
 } // namespace noria::typecheck_detail

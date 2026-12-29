@@ -1,0 +1,1 @@
+noria: error: examples/invalid/test_calls_other_function.noria:17:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target and builtins

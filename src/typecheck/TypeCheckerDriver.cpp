@@ -107,7 +107,6 @@ namespace noria {
     scopes().clear();
     session().currentFunctionName.clear();
     session().currentTestTarget = nullptr;
-    session().testCallees.clear();
     pendingReturnTypeFunctions_.clear();
     inferringReturnTypes_ = false;
     environment().symbolOrigins = symbolOrigins;
@@ -149,7 +148,7 @@ namespace noria {
     const size_t functionRequests = specializations().functionRequestCount();
     const size_t structRequests = specializations().structRequestCount();
     for (size_t index = firstTest; index < module.functions.size(); ++index) {
-      checkTest(module, firstTest, module.functions[index]);
+      checkTest(module.functions[index]);
     }
 
     if (testMode == TestMode::Strip) {
@@ -159,20 +158,10 @@ namespace noria {
     }
   }
 
-  void TypeCheckDriver::checkTest(const ast::Module& module, size_t firstTest,
-                                  const ast::Function& test) {
-    const ast::TestTarget& target = *test.testTarget;
-    session().testCallees = collectTestCallees(module, firstTest, target.name);
-    if (std::binary_search(session().testCallees.begin(), session().testCallees.end(), "main")) {
-      throw CompileError(formatDiagnostic(target.location, DiagnosticStage::TypeCheck,
-                                          "test target '" + target.name +
-                                              "' calls entry point 'main', which a test cannot run"));
-    }
-
-    session().currentTestTarget = &target;
+  void TypeCheckDriver::checkTest(const ast::Function& test) {
+    session().currentTestTarget = &*test.testTarget;
     checkFunction(test);
     session().currentTestTarget = nullptr;
-    session().testCallees.clear();
   }
 
   void TypeCheckDriver::mergeInferredReturnType(ReturnInferenceResult& result, Type type,

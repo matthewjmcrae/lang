@@ -101,10 +101,8 @@ namespace noria::typecheck_detail {
 
   struct TypeCheckSession {
     std::string currentFunctionName;
-    // While a test body is checked: its target, and the sorted names of every function it
-    // may call (the target and everything the target calls, directly or not).
+    // The target of the test whose body is being checked, if any.
     const ast::TestTarget* currentTestTarget = nullptr;
-    std::vector<std::string> testCallees;
   };
 
   struct TypeCheckContext {
@@ -484,11 +482,8 @@ namespace noria::typecheck_detail {
   // Test declarations (TypeCheckerTests.cpp).
   // Moves tests behind every other function, keeping source order; returns the first test's index.
   size_t moveTestsToEnd(ast::Module&);
-  // Checks each test's target exists and is not `main`, and that names do not clash.
+  // Checks each test's target exists and neither is nor calls `main`, and that names do not clash.
   void checkTestDeclarations(const ast::Module&, size_t firstTest);
-  // The sorted names of the target and every function it calls, directly or not.
-  std::vector<std::string> collectTestCallees(const ast::Module&, size_t firstTest,
-                                              const std::string& target);
 
   class TypeCheckDriver final : private TypeCheckComponent {
   public:
@@ -505,7 +500,7 @@ namespace noria::typecheck_detail {
 
   private:
     void checkFunction(const ast::Function&);
-    void checkTest(const ast::Module&, size_t firstTest, const ast::Function&);
+    void checkTest(const ast::Function&);
     void inferFunctionReturnTypes(ast::Module&);
     std::optional<Type> inferFunctionReturnType(const ast::Function&);
     void inferReturnTypesInStatements(const std::vector<std::unique_ptr<ast::Statement>>&, ReturnInferenceResult&);

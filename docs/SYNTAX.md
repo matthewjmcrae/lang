@@ -381,29 +381,25 @@ test (the target), and the test must have the same name as its target. Inside th
 target as `@name(...)` and check results with `assert`:
 
 ```noria
-fn increment(x: i32) -> i32 {
-  return x + 1;
-}
-
 fn add(a: i32, b: i32) -> i32 {
-  return increment(a) + b - 1;
+  return a + b;
 }
 
 @add
 test add() {
   assert(@add(1, 1) == 2);
-  assert(increment(0) == 1);  // allowed: add calls increment
+  assert(@add(-1, 1) == 0);
 }
 ```
 
 Rules:
 
 - A test has no parameters, type parameters, or return type. A final `return;` is optional.
-- The target must be a function defined in, or imported into, the same file. It cannot be `main`, and
-  each target has at most one test.
-- A test may call only its target, the functions its target calls (directly or indirectly), and
-  the builtins. The target itself must be called with `@`; `@name(...)` is not allowed outside a
-  test, or with a name other than the test's target.
+- The target must be a function defined in, or imported into, the same file. It cannot be `main`
+  or call `main` (directly or indirectly), and each target has at most one test.
+- A test may call only its target and the builtins, not other functions, even ones its target
+  calls. The target must be called with `@`; `@name(...)` is not allowed outside a test, or with a
+  name other than the test's target.
 - `assert(cond)` is only allowed inside a test.
 - A test is compiled as a function named `<target>_test`, so no other function may have that name.
   Tests cannot be called by name.
