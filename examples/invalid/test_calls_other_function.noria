@@ -1,0 +1,18 @@
+// A test may call only its target (as `@square(...)`) and builtins, even a function the
+// target itself calls.
+fn multiply(a: i32, b: i32) -> i32 {
+  return a * b;
+}
+
+fn square(x: i32) -> i32 {
+  return multiply(x, x);
+}
+
+fn main() -> i32 {
+  return square(2);
+}
+
+@square
+test square() {
+  assert(multiply(2, 2) == 4);
+}

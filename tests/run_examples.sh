@@ -226,8 +226,8 @@ done
 
 grep -q "2:10: typecheck: unknown local variable 'missing'" \
   "${TEST_OUT_DIR}/unknown_variable.stderr"
-grep -q "typecheck: test 'square' cannot call 'cube'" \
-  "${TEST_OUT_DIR}/test_calls_unrelated.stderr"
+grep -q "17:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target and builtins" \
+  "${TEST_OUT_DIR}/test_calls_other_function.stderr"
 grep -q "2:3: typecheck: assert is only allowed inside a test" \
   "${TEST_OUT_DIR}/assert_outside_test.stderr"
 grep -q "typecheck: unknown test target 'missing'" \

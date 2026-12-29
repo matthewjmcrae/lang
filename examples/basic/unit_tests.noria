@@ -20,8 +20,6 @@ fn main() -> i32 {
 test add() {
   assert(@add(1, 1) == 2);
   assert(@add(-1, 1) == 0);
-  // add calls increment, so the test may call it too.
-  assert(increment(0) == 1);
 }
 
 @identity
