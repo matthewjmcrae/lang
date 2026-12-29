@@ -82,8 +82,11 @@ namespace noria {
       }
 
       TypeChecker checker;
-      checker.check(output.module, symbolOrigins);
-      validateMainEntryPoint(output.module, output.tokens.back().location);
+      checker.check(output.module, symbolOrigins, options.testMode);
+      // The test runner replaces `main`, so a file run with `noria test` need not have one.
+      if (options.testMode == TestMode::Strip) {
+        validateMainEntryPoint(output.module, output.tokens.back().location);
+      }
       timer.lap("typecheck");
 
       const MonomorphizationResult monomorphization =
@@ -98,7 +101,7 @@ namespace noria {
       LLVMGenerator generator;
       generator.setFunctionSpecializationTypeArgs(monomorphization.functionSpecializationTypeArgs);
       generator.setStructSpecializationTypeArgs(monomorphization.structSpecializationTypeArgs);
-      output.LLVM = generator.generate(output.module);
+      output.LLVM = generator.generate(output.module, options.testMode);
       timer.lap("ir");
       return output;
     }

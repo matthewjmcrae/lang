@@ -29,7 +29,7 @@ namespace noria::codegen_detail {
   }
 
   std::optional<BuiltinEmitter::BuiltinFn> BuiltinEmitter::builtinEmitterFor(BuiltinId id) const {
-    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 24> emitters{{
+    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 25> emitters{{
         {BuiltinId::Println, &BuiltinEmitter::emitPrintlnBuiltin},
         {BuiltinId::Print, &BuiltinEmitter::emitPrintBuiltin},
         {BuiltinId::PrintInt, &BuiltinEmitter::emitPrintIntBuiltin},
@@ -38,6 +38,7 @@ namespace noria::codegen_detail {
         {BuiltinId::Sqrt, &BuiltinEmitter::emitSqrtBuiltin},
         {BuiltinId::Pow, &BuiltinEmitter::emitPowBuiltin},
         {BuiltinId::Len, &BuiltinEmitter::emitLenBuiltin},
+        {BuiltinId::Assert, &BuiltinEmitter::emitAssertBuiltin},
         {BuiltinId::RtAlloc, &BuiltinEmitter::emitRtAllocBuiltin},
         {BuiltinId::RtRealloc, &BuiltinEmitter::emitRtReallocBuiltin},
         {BuiltinId::RtRelease, &BuiltinEmitter::emitRtReleaseBuiltin},
@@ -294,6 +295,32 @@ namespace noria::codegen_detail {
     const std::string elementPointer =
         memory_.emitRawBufferElementPointer(pointer, index, Type::i32(), emitter);
     emitter.line("store i32 " + value.text + ", ptr " + elementPointer);
+    return Value{"", Type::voidType()};
+  }
+
+  // A failed assert prints its location, marks the running test failed and carries on, so one
+  // run reports every failed assert.
+  Value BuiltinEmitter::emitAssertBuiltin(const ast::CallExpression& call, IREmitter& emitter,
+                                          FunctionCodegenContext& context,
+                                          const ExpressionEmitter& expressions) const {
+    const Value condition = expressions.generateRvalue(*call.arguments[0], emitter, context);
+    const std::string labelId = std::to_string(emitter.freshLabelId());
+    const std::string failLabel = "assert.fail" + labelId;
+    const std::string okLabel = "assert.ok" + labelId;
+    emitter.emitCondBranch(condition.text, okLabel, failLabel);
+
+    emitter.emitLabel(failLabel);
+    const std::string message = "  assertion failed at " + std::to_string(call.location.line) +
+                                ":" + std::to_string(call.location.column) + "\n";
+    const std::string messagePointer = memory_.emitCStringPointer(message, emitter, context);
+    const std::string formatPointer = emitter.freshTemp();
+    emitter.line(formatPointer + " = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0");
+    emitter.line("call i32 (ptr, ...) @printf(ptr " + formatPointer + ", ptr " + messagePointer +
+                 ")");
+    emitter.line("store i1 true, ptr " + std::string(testFailedFlag));
+    emitter.emitBranch(okLabel);
+
+    emitter.emitLabel(okLabel);
     return Value{"", Type::voidType()};
   }
 

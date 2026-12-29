@@ -51,6 +51,10 @@ namespace noria::codegen_detail {
     HashTable<std::string, std::size_t> fieldIndex;
   };
 
+  // Set by a failed `assert`; the test runner clears it before each test. Defined only when
+  // compiling with TestMode::Run, the only mode in which `assert` reaches codegen.
+  inline constexpr std::string_view testFailedFlag = "@__noria.test.failed";
+
   struct ModuleCodegenContext {
     ModuleCodegenContext(const std::unordered_map<std::string, std::vector<Type>>& functionTypeArgs,
                          const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs)
@@ -200,6 +204,8 @@ namespace noria::codegen_detail {
                          const ExpressionEmitter&) const;
     Value emitLenBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                          const ExpressionEmitter&) const;
+    Value emitAssertBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
+                            const ExpressionEmitter&) const;
     Value emitRtAllocBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                              const ExpressionEmitter&) const;
     Value emitRtReallocBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
@@ -416,7 +422,8 @@ namespace noria::codegen_detail {
 
     std::string generateModule(const ast::Module&,
                                const std::unordered_map<std::string, std::vector<Type>>&,
-                               const std::unordered_map<std::string, std::vector<Type>>&) const;
+                               const std::unordered_map<std::string, std::vector<Type>>&,
+                               TestMode) const;
     Value emitDefaultValue(const Type&, IREmitter&, FunctionCodegenContext&) const;
     void emitDefaultStore(const Type&, const std::string&, IREmitter&,
                           FunctionCodegenContext&) const;
@@ -425,6 +432,7 @@ namespace noria::codegen_detail {
 
   private:
     std::string generateFunction(const ast::Function&, ModuleCodegenContext&) const;
+    std::string generateTestRunner(const ast::Module&, ModuleCodegenContext&) const;
     std::string modulePreamble() const;
     std::string defaultIRValue(const Type&) const;
 

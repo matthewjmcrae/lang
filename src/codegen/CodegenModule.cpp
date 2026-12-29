@@ -15,21 +15,93 @@ namespace noria::codegen_detail {
   std::string ModuleEmitter::generateModule(
       const ast::Module& module,
       const std::unordered_map<std::string, std::vector<Type>>& functionTypeArgs,
-      const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs) const {
+      const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs,
+      TestMode testMode) const {
     ModuleCodegenContext context(functionTypeArgs, structTypeArgs);
     context.functions = collectFunctionBindings(module);
     context.structs = structs_.collectStructLayouts(module);
+
+    const bool runTests = testMode == TestMode::Run;
+    if (runTests) {
+      context.globals << testFailedFlag << " = internal global i1 false\n";
+    }
 
     std::ostringstream functions;
     for (const auto& function : module.functions) {
       if (!function.typeParams.empty()) {
         continue;
       }
+      // The test runner is the entry point; the type checker guarantees no test reaches `main`.
+      if (runTests && function.name == "main" && !function.testTarget) {
+        continue;
+      }
       functions << generateFunction(function, context) << "\n";
+    }
+    if (runTests) {
+      functions << generateTestRunner(module, context) << "\n";
     }
 
     return modulePreamble() + structs_.emitStructTypeDefinitions(module) + context.globals.str() +
            functions.str();
+  }
+
+  // `main` for `noria test`: runs every test in source order, prints one line per test and a
+  // summary, and returns 1 if any test failed.
+  std::string ModuleEmitter::generateTestRunner(const ast::Module& module,
+                                                ModuleCodegenContext& moduleContext) const {
+    FunctionCodegenContext context(moduleContext, "main");
+    std::ostringstream out;
+    IREmitter emitter(out);
+    out << "define i32 @main() {\n";
+    out << "entry:\n";
+
+    const std::string flag(testFailedFlag);
+    std::string failedCount = "0";
+    uint32_t testCount = 0;
+    for (const auto& function : module.functions) {
+      if (!function.testTarget) {
+        continue;
+      }
+      ++testCount;
+      const std::string& name = function.testTarget->name;
+
+      emitter.line("store i1 false, ptr " + flag);
+      emitter.line("call void @" + function.name + "()");
+      const std::string failed = emitter.freshTemp();
+      emitter.line(failed + " = load i1, ptr " + flag);
+
+      const std::string okLine = memory_.emitCStringPointer("test " + name + " ... ok\n", emitter,
+                                                            context);
+      const std::string failedLine = memory_.emitCStringPointer(
+          "test " + name + " ... FAILED\n", emitter, context);
+      const std::string line = emitter.freshTemp();
+      emitter.line(line + " = select i1 " + failed + ", ptr " + failedLine + ", ptr " + okLine);
+      const std::string formatPointer = emitter.freshTemp();
+      emitter.line(formatPointer +
+                   " = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0");
+      emitter.line("call i32 (ptr, ...) @printf(ptr " + formatPointer + ", ptr " + line + ")");
+
+      const std::string failedAsInt = emitter.freshTemp();
+      emitter.line(failedAsInt + " = zext i1 " + failed + " to i32");
+      const std::string nextFailedCount = emitter.freshTemp();
+      emitter.line(nextFailedCount + " = add i32 " + failedCount + ", " + failedAsInt);
+      failedCount = nextFailedCount;
+    }
+
+    const std::string passedCount = emitter.freshTemp();
+    emitter.line(passedCount + " = sub i32 " + std::to_string(testCount) + ", " + failedCount);
+    const std::string summaryFormat =
+        memory_.emitCStringPointer("%d passed; %d failed\n", emitter, context);
+    emitter.line("call i32 (ptr, ...) @printf(ptr " + summaryFormat + ", i32 " + passedCount +
+                 ", i32 " + failedCount + ")");
+    const std::string anyFailed = emitter.freshTemp();
+    emitter.line(anyFailed + " = icmp ne i32 " + failedCount + ", 0");
+    const std::string exitCode = emitter.freshTemp();
+    emitter.line(exitCode + " = zext i1 " + anyFailed + " to i32");
+    emitter.line("ret i32 " + exitCode);
+
+    out << "}\n";
+    return out.str();
   }
 
   std::string ModuleEmitter::modulePreamble() const {
