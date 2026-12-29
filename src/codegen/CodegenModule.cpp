@@ -24,6 +24,8 @@ namespace noria::codegen_detail {
     const bool runTests = testMode == TestMode::Run;
     if (runTests) {
       context.globals << testFailedFlag << " = internal global i1 false\n";
+      // The runner flushes stdout after each line so a trap in a later test cannot lose it.
+      context.globals << "declare i32 @fflush(ptr)\n";
     }
 
     std::ostringstream functions;
@@ -80,6 +82,7 @@ namespace noria::codegen_detail {
       emitter.line(formatPointer +
                    " = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0");
       emitter.line("call i32 (ptr, ...) @printf(ptr " + formatPointer + ", ptr " + line + ")");
+      emitter.line("call i32 @fflush(ptr null)");
 
       const std::string failedAsInt = emitter.freshTemp();
       emitter.line(failedAsInt + " = zext i1 " + failed + " to i32");

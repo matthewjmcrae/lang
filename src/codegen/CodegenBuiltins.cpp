@@ -317,6 +317,7 @@ namespace noria::codegen_detail {
     emitter.line(formatPointer + " = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0");
     emitter.line("call i32 (ptr, ...) @printf(ptr " + formatPointer + ", ptr " + messagePointer +
                  ")");
+    emitter.line("call i32 @fflush(ptr null)");
     emitter.line("store i1 true, ptr " + std::string(testFailedFlag));
     emitter.emitBranch(okLabel);
 

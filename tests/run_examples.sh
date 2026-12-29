@@ -589,6 +589,8 @@ run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests.noria" \
   "${ROOT_DIR}/examples/basic/unit_tests.test.expected" 0
 run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests_failing.noria" \
   "${ROOT_DIR}/examples/basic/unit_tests_failing.test.expected" 1
+run_noria_test_stdout "${ROOT_DIR}/tests/fixtures/test_declarations/trap_after_pass.noria" \
+  "${ROOT_DIR}/tests/fixtures/test_declarations/trap_after_pass.expected" 70
 if [[ -n "${CLANG}" ]]; then
   # A bare `-o name` keeps the runner in the working directory; it must not be looked up on PATH.
   set_case "noria test -o with a relative path"

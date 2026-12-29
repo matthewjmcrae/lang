@@ -216,7 +216,7 @@ run_noria_test_stdout() {
 
   echo "[noria-tests] noria test ${source#${ROOT_DIR}/} -> exit ${expected_exit}"
   local actual_exit
-  if run_noria test "${source}" >"${actual_file}"; then
+  if run_noria test "${source}" >"${actual_file}" 2>"${TEST_OUT_DIR}/${name}.test.stderr"; then
     actual_exit=0
   else
     actual_exit="$?"

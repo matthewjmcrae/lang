@@ -1,0 +1,18 @@
+// A runtime trap in a later test must not lose the lines already printed for earlier tests.
+fn ratio(a: i32, b: i32) -> i32 {
+  return a / b;
+}
+
+fn first() -> i32 {
+  return 1;
+}
+
+@first
+test first() {
+  assert(@first() == 1);
+}
+
+@ratio
+test ratio() {
+  assert(@ratio(4, 0) == 0);
+}
