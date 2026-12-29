@@ -1,0 +1,24 @@
+// A failed assert reports its location and the test keeps running; the runner exits 1.
+fn double(x: i32) -> i32 {
+  return x + x;
+}
+
+fn half(x: i32) -> i32 {
+  return x / 2;
+}
+
+fn main() -> i32 {
+  return double(half(4));
+}
+
+@double
+test double() {
+  assert(@double(2) == 4);
+}
+
+@half
+test half() {
+  assert(@half(4) == 3);
+  assert(@half(5) == 3);
+  assert(@half(6) == 3);
+}

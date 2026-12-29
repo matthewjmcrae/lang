@@ -226,6 +226,14 @@ done
 
 grep -q "2:10: typecheck: unknown local variable 'missing'" \
   "${TEST_OUT_DIR}/unknown_variable.stderr"
+grep -q "typecheck: test 'square' cannot call 'cube'" \
+  "${TEST_OUT_DIR}/test_calls_unrelated.stderr"
+grep -q "2:3: typecheck: assert is only allowed inside a test" \
+  "${TEST_OUT_DIR}/assert_outside_test.stderr"
+grep -q "typecheck: unknown test target 'missing'" \
+  "${TEST_OUT_DIR}/test_unknown_target.stderr"
+grep -q "typecheck: call the test target as '@square(...)'" \
+  "${TEST_OUT_DIR}/test_target_without_at.stderr"
 grep -q "typecheck: integer literal out of i32 range" \
   "${TEST_OUT_DIR}/integer_literal_overflow.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got bool and bool" \
@@ -447,6 +455,14 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "generic declaration requires at least one type parameter"
       ;;
+    test_name_mismatch.noria)
+      expect_compile_failure_contains "${source}" \
+        "10:6: test name 'sub' must match its target '@add'"
+      ;;
+    test_with_parameters.noria)
+      expect_compile_failure_contains "${source}" \
+        "10:9: test 'add' cannot declare parameters"
+      ;;
     generic_duplicate_type_param.noria)
       expect_compile_failure_contains "${source}" \
         "duplicate type parameter 't'"
@@ -561,6 +577,19 @@ grep -q "define void @announce" "${TEST_OUT_DIR}/void_procedure.ll"
 grep -q "call void @announce" "${TEST_OUT_DIR}/void_procedure.ll"
 grep -q "ret void" "${TEST_OUT_DIR}/void_procedure.ll"
 grep -Fq 'define void @consume$s.i32' "${TEST_OUT_DIR}/generic_void_procedure.ll"
+phase "test declarations"
+set_case "examples/basic/unit_tests.noria"
+# A normal build type-checks tests but emits nothing for them, not even generic
+# specializations that only a test requests.
+if grep -q "_test\|@identity" "${TEST_OUT_DIR}/unit_tests.ll"; then
+  fail "normal build of unit_tests.noria emitted test code"
+fi
+run_native_exit_test "${ROOT_DIR}/examples/basic/unit_tests.noria" 5
+run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests.noria" \
+  "${ROOT_DIR}/examples/basic/unit_tests.test.expected" 0
+run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests_failing.noria" \
+  "${ROOT_DIR}/examples/basic/unit_tests_failing.test.expected" 1
+
 phase "integer safety acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \
   "${ROOT_DIR}/examples/basic/integer_checked_boundaries.expected"

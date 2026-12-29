@@ -1,0 +1,32 @@
+// `test` declarations run only under `noria test`. A normal build type-checks them and
+// emits no code for them, including generic specializations only the tests request.
+fn increment(x: i32) -> i32 {
+  return x + 1;
+}
+
+fn add(a: i32, b: i32) -> i32 {
+  return increment(a) + b - 1;
+}
+
+fn identity<T>(value: T) -> T {
+  return value;
+}
+
+fn main() -> i32 {
+  return add(2, 3);
+}
+
+@add
+test add() {
+  assert(@add(1, 1) == 2);
+  assert(@add(-1, 1) == 0);
+  // add calls increment, so the test may call it too.
+  assert(increment(0) == 1);
+}
+
+@identity
+test identity() {
+  assert(@identity(7) == 7);
+  assert(@identity(true));
+  return;
+}
