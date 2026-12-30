@@ -1,0 +1,15 @@
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+// A call that can return INVALID_INPUT cannot be used as an ordinary value.
+[allvalid] fn half_plus_one(n: i32) -> i32 {
+  return half(n) + 1;
+}
+
+fn main() -> i32 {
+  return 0;
+}

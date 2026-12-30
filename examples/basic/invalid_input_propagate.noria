@@ -1,0 +1,57 @@
+// `call(...)?` returns INVALID_INPUT from the current function when the call does.
+recfn factorial(n: i32) -> i32 {
+  if n < 0 {
+    return INVALID_INPUT;
+  }
+  if n <= 1 {
+    return 1;
+  }
+  // Inside a larger expression `?` is allowed because every value here is an i32.
+  return n * factorial(n - 1)?;
+}
+
+fn require_small(n: i32) -> void {
+  if n > 10 {
+    return INVALID_INPUT;
+  }
+  return;
+}
+
+// `?` as the whole value of a let, an assignment, a call statement and a return. The owned
+// `label` must be dropped on every early return.
+fn sum_of_factorials(a: i32, b: i32) -> i32 {
+  let label: str = "sum of " + "factorials";
+  require_small(a)?;
+  let first = factorial(a)?;
+  let second: i32 = 0;
+  second = factorial(b)?;
+  if len(label) == 0 {
+    return 0;
+  }
+  return first + second;
+}
+
+fn checked_sum(a: i32, b: i32) -> i32 {
+  return sum_of_factorials(a, b)?;
+}
+
+[allvalid] fn show(a: i32, b: i32) -> void {
+  let total = checked_sum(a, b);
+  if INVALID(total) {
+    print("invalid");
+    println();
+    return;
+  }
+  print_int(total);
+  println();
+  return;
+}
+
+fn main() -> i32 {
+  show(3, 4);
+  show(-1, 4);
+  show(3, -1);
+  show(11, 4);
+  show(0, 5);
+  return 0;
+}

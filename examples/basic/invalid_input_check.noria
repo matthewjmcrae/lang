@@ -1,0 +1,85 @@
+// A function with no `[allvalid]` marker can return INVALID_INPUT. Its caller must store the
+// result and check it with `if INVALID(...)` in the next statement.
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+fn require_positive(n: i32) -> void {
+  if n <= 0 {
+    return INVALID_INPUT;
+  }
+  return;
+}
+
+// The INVALID block may repair the local by assigning it.
+[allvalid] fn half_or_zero(n: i32) -> i32 {
+  let result = half(n);
+  if INVALID(result) {
+    result = 0;
+  }
+  return result;
+}
+
+// Or it may leave the function. The check also follows a plain assignment.
+[allvalid] fn half_or_minus_one(n: i32) -> i32 {
+  let result: i32 = 0;
+  result = half(n);
+  if INVALID(result) {
+    return -1;
+  }
+  return result;
+}
+
+// Every path through the block must assign or return.
+[allvalid] fn half_or_sign(n: i32) -> i32 {
+  let result = half(n);
+  if INVALID(result) {
+    if n < 0 {
+      result = -1;
+    } else {
+      result = 1;
+    }
+  } else {
+    result = result * 100;
+  }
+  return result;
+}
+
+// `INVALID(call)` checks a call directly and discards its value, which is how a void
+// function's result is checked.
+[allvalid] fn describe(n: i32) -> void {
+  if INVALID(require_positive(n)) {
+    print("not positive");
+  } else {
+    print("positive");
+  }
+  println();
+  return;
+}
+
+[allvalid] fn show(value: i32) -> void {
+  print_int(value);
+  println();
+  return;
+}
+
+fn main() -> i32 {
+  show(half_or_zero(8));
+  show(half_or_zero(7));
+  show(half_or_minus_one(10));
+  show(half_or_minus_one(3));
+  show(half_or_sign(6));
+  show(half_or_sign(5));
+  show(half_or_sign(-5));
+  describe(2);
+  describe(-2);
+  let odd: bool = INVALID(half(3));
+  if odd {
+    print("three is odd");
+    println();
+  }
+  return 0;
+}

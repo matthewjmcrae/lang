@@ -1,0 +1,9 @@
+// `INVALID(local)` is only the condition of the `if` that follows a checked call.
+[allvalid] fn is_negative(n: i32) -> bool {
+  let flagged: bool = INVALID(n);
+  return flagged;
+}
+
+fn main() -> i32 {
+  return 0;
+}

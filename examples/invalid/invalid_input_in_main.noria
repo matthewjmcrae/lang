@@ -1,0 +1,4 @@
+// Nothing can check the result of `main`, so it cannot return INVALID_INPUT.
+fn main() -> i32 {
+  return INVALID_INPUT;
+}

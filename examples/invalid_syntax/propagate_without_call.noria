@@ -1,0 +1,11 @@
+// `?` propagates INVALID_INPUT from a call; it cannot follow any other expression.
+fn twice(n: i32) -> i32 {
+  if n < 0 {
+    return INVALID_INPUT;
+  }
+  return n? * 2;
+}
+
+fn main() -> i32 {
+  return 0;
+}

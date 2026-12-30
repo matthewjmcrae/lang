@@ -1,0 +1,20 @@
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+// `result` cannot be read inside the INVALID block before it is assigned.
+[allvalid] fn half_or_zero(n: i32) -> i32 {
+  let result = half(n);
+  if INVALID(result) {
+    print_int(result);
+    result = 0;
+  }
+  return result;
+}
+
+fn main() -> i32 {
+  return 0;
+}

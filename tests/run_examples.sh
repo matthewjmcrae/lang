@@ -238,6 +238,28 @@ grep -q "typecheck: unknown test target 'missing'" \
   "${TEST_OUT_DIR}/test_unknown_target.stderr"
 grep -q "typecheck: call the test target as '@square(...)'" \
   "${TEST_OUT_DIR}/test_target_without_at.stderr"
+grep -q "10:10: typecheck: result of 'half' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)', or propagate it with '?'" \
+  "${TEST_OUT_DIR}/invalid_input_unchecked_call.stderr"
+grep -q "10:3: typecheck: 'result' may be INVALID_INPUT; the next statement must be 'if INVALID(result)'" \
+  "${TEST_OUT_DIR}/invalid_input_missing_check.stderr"
+grep -q "11:3: typecheck: 'result' is still INVALID_INPUT at the end of this block; assign it or return" \
+  "${TEST_OUT_DIR}/invalid_input_block_not_fixed.stderr"
+grep -q "12:15: typecheck: 'result' is INVALID_INPUT here; assign it before reading it" \
+  "${TEST_OUT_DIR}/invalid_input_read_in_block.stderr"
+grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[allvalid\]'" \
+  "${TEST_OUT_DIR}/invalid_input_missing_marker.stderr"
+grep -q "4:5: typecheck: '\[allvalid\]' function 'half' cannot return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_allvalid_returns.stderr"
+grep -q "3:3: typecheck: entry point 'main' cannot return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_in_main.stderr"
+grep -q "10:14: typecheck: '\[allvalid\]' function 'quarter' cannot propagate INVALID_INPUT with '?'" \
+  "${TEST_OUT_DIR}/invalid_input_propagate_in_allvalid.stderr"
+grep -q "10:10: typecheck: '?' used on 'add', which cannot return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_propagate_allvalid_callee.stderr"
+grep -q "typecheck: '?' inside a larger expression needs every value in it to be i32, f64 or bool; store the call in a local with 'let' first" \
+  "${TEST_OUT_DIR}/invalid_input_propagate_owned_operand.stderr"
+grep -q "3:23: typecheck: 'INVALID(n)' is only allowed as the condition of the 'if' directly after 'n' is assigned from a call that can return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_check_outside_if.stderr"
 grep -q "typecheck: integer literal out of i32 range" \
   "${TEST_OUT_DIR}/integer_literal_overflow.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got bool and bool" \
@@ -471,6 +493,14 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "11:9: test 'add' cannot declare parameters"
       ;;
+    function_marker_unknown.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:2: unknown function marker 'pure'; expected '\[allvalid\]'"
+      ;;
+    propagate_without_call.noria)
+      expect_compile_failure_contains "${source}" \
+        "6:11: '?' must follow a function call"
+      ;;
     generic_duplicate_type_param.noria)
       expect_compile_failure_contains "${source}" \
         "duplicate type parameter 't'"
@@ -606,6 +636,23 @@ if [[ -n "${CLANG}" ]]; then
     run_noria test "${ROOT_DIR}/examples/basic/unit_tests.noria" -o unit_tests_runner >/dev/null)
   test -x "${TEST_OUT_DIR}/unit_tests_runner"
 fi
+
+phase "INVALID_INPUT acceptance programs"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_check.noria" \
+  "${ROOT_DIR}/examples/basic/invalid_input_check.expected"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria" \
+  "${ROOT_DIR}/examples/basic/invalid_input_propagate.expected"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_owned.noria" \
+  "${ROOT_DIR}/examples/basic/invalid_input_owned.expected"
+# Only a function that can return INVALID_INPUT pays for the flag: it returns { i1, T }
+# (i1 alone for void), and an [allvalid] function keeps its plain signature.
+grep -Fq 'define { i1, i32 } @half(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
+grep -Fq 'define i1 @require_positive(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
+grep -Fq 'define i32 @half_or_zero(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
+run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_owned.noria"
+run_noria_test_stdout "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.noria" \
+  "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.expected" 1
 
 phase "integer safety acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \
