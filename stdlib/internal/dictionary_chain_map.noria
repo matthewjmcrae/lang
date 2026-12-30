@@ -1,0 +1,287 @@
+import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_witness, field_alignment, hash_of,
+                           load_at, load_i32_at, load_ptr_at, null_ptr, ptr_eq, release_bytes,
+                           store_at, store_i32_at, store_ptr_at};
+
+// Separate chaining. The 32-byte header matches flat_map's: len (i32 0), key size (i32 1),
+// value size (i32 2), bucket count (i32 3) and the bucket array (ptr 2). Each bucket holds the
+// head of a singly linked list of nodes laid out as { next: ptr, hash: i32, key: K, value: V }.
+//
+// A node never moves once allocated, and it caches its key's hash, so growing relinks nodes
+// without reading keys. That keeps the rehash and the bucket helpers non-generic: every
+// program has a fixed budget of generic specializations (see Monomorphize.cpp), and each
+// generic helper here costs one per key or key/value type in the program.
+//
+// Loops over the whole table only assign to variables declared before the loop, and per-node
+// work that loads a K or V lives in a helper: a `let` inside a loop body costs stack on every
+// iteration (see #62). The lookup loops do declare a key per node, but they stop at the end
+// of one chain, which stays short because the load factor is at most 1.
+
+fn chain_initial_buckets() -> i32 {
+  return 8;
+}
+
+fn chain_node_key_offset() -> i32 {
+  return 16;
+}
+
+fn chain_node_value_offset(key_size: i32, val_size: i32) -> i32 {
+  return align_up(chain_node_key_offset() + key_size, field_alignment(val_size));
+}
+
+fn chain_node_bytes(key_size: i32, val_size: i32) -> i32 {
+  return align_up(chain_node_value_offset(key_size, val_size) + val_size, 8);
+}
+
+fn chain_node_next(node: __rt_ptr) -> __rt_ptr {
+  return load_ptr_at(node, 0);
+}
+
+fn chain_node_hash(node: __rt_ptr) -> i32 {
+  return load_i32_at(node, 2);
+}
+
+fn chain_bucket_head(header: __rt_ptr, hash: i32) -> __rt_ptr {
+  return load_ptr_at(load_ptr_at(header, 2), hash % load_i32_at(header, 3));
+}
+
+fn chain_set_bucket_head(header: __rt_ptr, hash: i32, node: __rt_ptr) -> i32 {
+  return store_ptr_at(load_ptr_at(header, 2), hash % load_i32_at(header, 3), node);
+}
+
+fn chain_hash<K>(key: K) -> i32 {
+  let h: i32 = hash_of(key);
+  if h < 0 {
+    h = 0 - h;
+  }
+  return h;
+}
+
+fn chain_alloc_buckets(bucket_count: i32) -> __rt_ptr {
+  let buckets: __rt_ptr = alloc_bytes(bucket_count * 8);
+  let bucket: i32 = 0;
+  let ignored: i32 = 0;
+  while bucket < bucket_count {
+    ignored = store_ptr_at(buckets, bucket, null_ptr());
+    bucket = bucket + 1;
+  }
+  return buckets;
+}
+
+fn chain_new_header(key_size: i32, val_size: i32) -> __rt_ptr {
+  let header: __rt_ptr = alloc_bytes(32);
+  let init_len: i32 = store_i32_at(header, 0, 0);
+  let init_key_size: i32 = store_i32_at(header, 1, key_size);
+  let init_val_size: i32 = store_i32_at(header, 2, val_size);
+  let init_count: i32 = store_i32_at(header, 3, chain_initial_buckets());
+  let init_buckets: i32 = store_ptr_at(header, 2, chain_alloc_buckets(chain_initial_buckets()));
+  return header;
+}
+
+// Moves every node into a new array of new_count buckets. Keys and values stay put.
+fn chain_rehash(header: __rt_ptr, new_count: i32) -> i32 {
+  let old_count: i32 = load_i32_at(header, 3);
+  let old_buckets: __rt_ptr = load_ptr_at(header, 2);
+  let new_buckets: __rt_ptr = chain_alloc_buckets(new_count);
+  let bucket: i32 = 0;
+  let target: i32 = 0;
+  let node: __rt_ptr = null_ptr();
+  let next: __rt_ptr = null_ptr();
+  let ignored: i32 = 0;
+  while bucket < old_count {
+    node = load_ptr_at(old_buckets, bucket);
+    while !ptr_eq(node, null_ptr()) {
+      next = chain_node_next(node);
+      target = chain_node_hash(node) % new_count;
+      ignored = store_ptr_at(node, 0, load_ptr_at(new_buckets, target));
+      ignored = store_ptr_at(new_buckets, target, node);
+      node = next;
+    }
+    bucket = bucket + 1;
+  }
+  ignored = release_bytes(old_buckets);
+  ignored = store_ptr_at(header, 2, new_buckets);
+  return store_i32_at(header, 3, new_count);
+}
+
+// Returns the node holding key, or null. hash must be chain_hash(key).
+fn chain_find_node<K>(header: __rt_ptr, key: K, hash: i32) -> __rt_ptr {
+  let node: __rt_ptr = chain_bucket_head(header, hash);
+  while !ptr_eq(node, null_ptr()) {
+    if chain_node_hash(node) == hash {
+      let node_key: K = load_at(byte_offset(node, chain_node_key_offset()), 0);
+      if node_key == key {
+        return node;
+      }
+    }
+    node = chain_node_next(node);
+  }
+  return null_ptr();
+}
+
+// Inserts key, or replaces its value if present, and keeps len in the header up to date.
+fn chain_insert<K, V>(header: __rt_ptr, key: K, value: V) -> i32 {
+  let key_size: i32 = load_i32_at(header, 1);
+  let val_size: i32 = load_i32_at(header, 2);
+  let hash: i32 = chain_hash(key);
+  let existing: __rt_ptr = chain_find_node(header, key, hash);
+  if !ptr_eq(existing, null_ptr()) {
+    let value_ptr: __rt_ptr = byte_offset(existing, chain_node_value_offset(key_size, val_size));
+    let old_value: V = load_at(value_ptr, 0);
+    let drop_old: i32 = drop_witness(value_ptr, 0, old_value);
+    return store_at(value_ptr, 0, value);
+  }
+  // Grow before linking so the load factor stays at most 1.
+  let len: i32 = load_i32_at(header, 0);
+  if len >= load_i32_at(header, 3) {
+    let grow: i32 = chain_rehash(header, load_i32_at(header, 3) * 2);
+  }
+  let node: __rt_ptr = alloc_bytes(chain_node_bytes(key_size, val_size));
+  let link: i32 = store_ptr_at(node, 0, chain_bucket_head(header, hash));
+  let store_hash: i32 = store_i32_at(node, 2, hash);
+  let store_key: i32 = store_at(byte_offset(node, chain_node_key_offset()), 0, key);
+  let store_value: i32 =
+      store_at(byte_offset(node, chain_node_value_offset(key_size, val_size)), 0, value);
+  let publish: i32 = chain_set_bucket_head(header, hash, node);
+  return store_i32_at(header, 0, len + 1);
+}
+
+// Drops the node's key and value, then frees the node. The caller unlinks it first.
+fn chain_drop_entry<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
+  let key_ptr: __rt_ptr = byte_offset(node, chain_node_key_offset());
+  let key: K = load_at(key_ptr, 0);
+  let drop_key: i32 = drop_witness(key_ptr, 0, key);
+  let value_ptr: __rt_ptr = byte_offset(node, chain_node_value_offset(key_size, val_size));
+  let value: V = load_at(value_ptr, 0);
+  let drop_value: i32 = drop_witness(value_ptr, 0, value);
+  return release_bytes(node);
+}
+
+// Unlinks and frees the node for key, returning its value. Traps when key is absent.
+fn chain_remove<K, V>(header: __rt_ptr, key: K) -> V {
+  let key_size: i32 = load_i32_at(header, 1);
+  let val_size: i32 = load_i32_at(header, 2);
+  let hash: i32 = chain_hash(key);
+  let previous: __rt_ptr = null_ptr();
+  let node: __rt_ptr = chain_bucket_head(header, hash);
+  let found: bool = false;
+  while !found && !ptr_eq(node, null_ptr()) {
+    if chain_node_hash(node) == hash {
+      let node_key: K = load_at(byte_offset(node, chain_node_key_offset()), 0);
+      found = node_key == key;
+    }
+    if !found {
+      previous = node;
+      node = chain_node_next(node);
+    }
+  }
+  if !found {
+    __rt_trap("dictionary_remove: key not found\n");
+  }
+  if ptr_eq(previous, null_ptr()) {
+    let unlink_head: i32 = chain_set_bucket_head(header, hash, chain_node_next(node));
+  } else {
+    let unlink: i32 = store_ptr_at(previous, 0, chain_node_next(node));
+  }
+  let value: V = load_at(byte_offset(node, chain_node_value_offset(key_size, val_size)), 0);
+  let free_node: i32 = chain_drop_entry(node, key_size, val_size);
+  let dec: i32 = store_i32_at(header, 0, load_i32_at(header, 0) - 1);
+  return value;
+}
+
+// Frees every node, key and value, then the bucket array. The caller frees the header.
+fn chain_drop_entries<K, V>(header: __rt_ptr) -> i32 {
+  let key_size: i32 = load_i32_at(header, 1);
+  let val_size: i32 = load_i32_at(header, 2);
+  let bucket_count: i32 = load_i32_at(header, 3);
+  let buckets: __rt_ptr = load_ptr_at(header, 2);
+  let bucket: i32 = 0;
+  let node: __rt_ptr = null_ptr();
+  let next: __rt_ptr = null_ptr();
+  let ignored: i32 = 0;
+  while bucket < bucket_count {
+    node = load_ptr_at(buckets, bucket);
+    while !ptr_eq(node, null_ptr()) {
+      next = chain_node_next(node);
+      ignored = chain_drop_entry(node, key_size, val_size);
+      node = next;
+    }
+    bucket = bucket + 1;
+  }
+  return release_bytes(buckets);
+}
+
+fn chain_copy_entry<K, V>(node: __rt_ptr, dest: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
+  let key: K = load_at(byte_offset(node, chain_node_key_offset()), 0);
+  let value: V = load_at(byte_offset(node, chain_node_value_offset(key_size, val_size)), 0);
+  return chain_insert(dest, key, value);
+}
+
+// Inserts a copy of every entry of source into dest, an empty header from chain_new_header.
+fn chain_copy_entries<K, V>(source: __rt_ptr, dest: __rt_ptr) -> i32 {
+  let key_size: i32 = load_i32_at(source, 1);
+  let val_size: i32 = load_i32_at(source, 2);
+  let bucket_count: i32 = load_i32_at(source, 3);
+  let buckets: __rt_ptr = load_ptr_at(source, 2);
+  let bucket: i32 = 0;
+  let node: __rt_ptr = null_ptr();
+  let ignored: i32 = 0;
+  while bucket < bucket_count {
+    node = load_ptr_at(buckets, bucket);
+    while !ptr_eq(node, null_ptr()) {
+      ignored = chain_copy_entry(node, dest, key_size, val_size);
+      node = chain_node_next(node);
+    }
+    bucket = bucket + 1;
+  }
+  return 0;
+}
+
+// Set's versions of the two loops above. A Set's value is a dummy i32 that needs no drop, and
+// set_drop and set_clone have no V for the compiler to infer chain_drop_entries' V from.
+fn chain_drop_key_node<K>(node: __rt_ptr) -> i32 {
+  let key_ptr: __rt_ptr = byte_offset(node, chain_node_key_offset());
+  let key: K = load_at(key_ptr, 0);
+  let drop_key: i32 = drop_witness(key_ptr, 0, key);
+  return release_bytes(node);
+}
+
+fn chain_drop_keys<K>(header: __rt_ptr) -> i32 {
+  let bucket_count: i32 = load_i32_at(header, 3);
+  let buckets: __rt_ptr = load_ptr_at(header, 2);
+  let bucket: i32 = 0;
+  let node: __rt_ptr = null_ptr();
+  let next: __rt_ptr = null_ptr();
+  let ignored: i32 = 0;
+  while bucket < bucket_count {
+    node = load_ptr_at(buckets, bucket);
+    while !ptr_eq(node, null_ptr()) {
+      next = chain_node_next(node);
+      ignored = chain_drop_key_node(node);
+      node = next;
+    }
+    bucket = bucket + 1;
+  }
+  return release_bytes(buckets);
+}
+
+fn chain_copy_key<K>(node: __rt_ptr, dest: __rt_ptr) -> i32 {
+  let key: K = load_at(byte_offset(node, chain_node_key_offset()), 0);
+  return chain_insert(dest, key, 0);
+}
+
+fn chain_copy_keys<K>(source: __rt_ptr, dest: __rt_ptr) -> i32 {
+  let bucket_count: i32 = load_i32_at(source, 3);
+  let buckets: __rt_ptr = load_ptr_at(source, 2);
+  let bucket: i32 = 0;
+  let node: __rt_ptr = null_ptr();
+  let ignored: i32 = 0;
+  while bucket < bucket_count {
+    node = load_ptr_at(buckets, bucket);
+    while !ptr_eq(node, null_ptr()) {
+      ignored = chain_copy_key(node, dest);
+      node = chain_node_next(node);
+    }
+    bucket = bucket + 1;
+  }
+  return 0;
+}

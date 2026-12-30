@@ -20,7 +20,7 @@ namespace noria {
     constexpr std::size_t NUM_BINARY_OPS = 18;
     constexpr std::size_t NUM_UNARY_OPS = 3;
     constexpr std::size_t NUM_TYPE_KINDS = 10;
-    constexpr std::size_t NUM_IMPLEMENTATION_TAGS = 4;
+    constexpr std::size_t NUM_IMPLEMENTATION_TAGS = 5;
     constexpr std::size_t NUM_REQUIRED_OPERATIONS = 3;
   } // namespace
 
@@ -336,6 +336,7 @@ namespace noria {
         {"list", {}},
         {"bst", {RequiredOperation::LessThan, RequiredOperation::Equality}},
         {"flat_map", {RequiredOperation::Equality, RequiredOperation::Hash}},
+        {"chain_map", {RequiredOperation::Equality, RequiredOperation::Hash}},
     }};
     return table;
   }
@@ -352,7 +353,9 @@ namespace noria {
         {"list", ImplementationTag::List},
         {"bst", ImplementationTag::Bst},
         {"flat_map", ImplementationTag::FlatMap},
-        {"flat_set", ImplementationTag::FlatMap}
+        {"flat_set", ImplementationTag::FlatMap},
+        {"chain_map", ImplementationTag::ChainMap},
+        {"chain_set", ImplementationTag::ChainMap}
     };
     return table;
   }

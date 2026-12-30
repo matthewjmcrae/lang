@@ -3,6 +3,15 @@ import std::internal::dictionary_bst::{bst_clone_node, bst_contains_node, bst_dr
                                          bst_load_value, bst_min_node, bst_new_node,
                                          bst_remove_node, bst_store_key, bst_store_value,
                                          key_offset, node_bytes, type_size, value_offset};
+import std::internal::dictionary_chain_map::{chain_alloc_buckets, chain_bucket_head,
+                                             chain_copy_entries, chain_copy_entry, chain_copy_key,
+                                             chain_copy_keys, chain_drop_entries, chain_drop_entry,
+                                             chain_drop_key_node, chain_drop_keys, chain_find_node,
+                                             chain_hash, chain_initial_buckets, chain_insert,
+                                             chain_new_header, chain_node_bytes, chain_node_hash,
+                                             chain_node_key_offset, chain_node_next,
+                                             chain_node_value_offset, chain_rehash, chain_remove,
+                                             chain_set_bucket_head};
 import std::internal::dictionary_flat_map::{flat_map_contains, flat_map_drop_table,
                                             flat_map_find_insert_slot, flat_map_find_slot,
                                             flat_map_get_slot, flat_map_get_value,
@@ -220,4 +229,56 @@ fn dictionary_clone<K, V, I>(d: Dictionary<K, V, I>) -> Dictionary<K, V, I> impl
     i = i + 1;
   }
   return result;
+}
+
+fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I> impl chain_map {
+  let header: __rt_ptr = chain_new_header(type_size(kSample), type_size(vSample));
+  return Dictionary<K, V, I> { handle: header };
+}
+
+fn dictionary_len<K, V, I>(d: Dictionary<K, V, I>) -> i32 impl chain_map {
+  return load_i32_at(d.handle, 0);
+}
+
+fn dictionary_insert<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl chain_map {
+  let inserted: i32 = chain_insert(d.handle, key, value);
+  return;
+}
+
+fn dictionary_contains<K, V, I>(d: Dictionary<K, V, I>, key: K) -> bool impl chain_map {
+  return !ptr_eq(chain_find_node(d.handle, key, chain_hash(key)), null_ptr());
+}
+
+fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl chain_map {
+  let node: __rt_ptr = chain_find_node(d.handle, key, chain_hash(key));
+  if ptr_eq(node, null_ptr()) {
+    __rt_trap("dictionary_get: key not found\n");
+  }
+  let offset: i32 = chain_node_value_offset(load_i32_at(d.handle, 1), load_i32_at(d.handle, 2));
+  return load_at(byte_offset(node, offset), 0);
+}
+
+fn dictionary_get_or<K, V, I>(d: Dictionary<K, V, I>, key: K, default: V) -> V impl chain_map {
+  let node: __rt_ptr = chain_find_node(d.handle, key, chain_hash(key));
+  if ptr_eq(node, null_ptr()) {
+    return default;
+  }
+  let offset: i32 = chain_node_value_offset(load_i32_at(d.handle, 1), load_i32_at(d.handle, 2));
+  return load_at(byte_offset(node, offset), 0);
+}
+
+fn dictionary_remove<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl chain_map {
+  return chain_remove(d.handle, key);
+}
+
+fn dictionary_drop<K, V, I>(d: Dictionary<K, V, I>) -> void impl chain_map {
+  let drop_entries: i32 = chain_drop_entries(d.handle);
+  let free_header: i32 = release_bytes(d.handle);
+  return;
+}
+
+fn dictionary_clone<K, V, I>(d: Dictionary<K, V, I>) -> Dictionary<K, V, I> impl chain_map {
+  let header: __rt_ptr = chain_new_header(load_i32_at(d.handle, 1), load_i32_at(d.handle, 2));
+  let copy: i32 = chain_copy_entries(d.handle, header);
+  return Dictionary<K, V, I> { handle: header };
 }
