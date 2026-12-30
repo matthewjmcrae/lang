@@ -1,12 +1,12 @@
-util increment(value: i32) -> i32 {
+[allvalid] util increment(value: i32) -> i32 {
   return value + 1;
 }
 
-helper double_value(value: i32) -> i32 {
+[allvalid] helper double_value(value: i32) -> i32 {
   return value + value;
 }
 
-recfn factorial(n: i32) -> i32 {
+[allvalid] recfn factorial(n: i32) -> i32 {
   if n <= 1 {
     return 1;
   }

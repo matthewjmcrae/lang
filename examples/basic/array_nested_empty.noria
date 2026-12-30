@@ -2,11 +2,11 @@ struct Holder {
   nested: [[i32]];
 }
 
-fn empty_grid() -> [[i32]] {
+[allvalid] fn empty_grid() -> [[i32]] {
   return [[]];
 }
 
-fn row_count(grid: [[i32]]) -> i32 {
+[allvalid] fn row_count(grid: [[i32]]) -> i32 {
   return len(grid);
 }
 

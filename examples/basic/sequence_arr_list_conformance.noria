@@ -1,7 +1,7 @@
 import std::sequence::{Sequence, sequence_get, sequence_insert, sequence_len, sequence_new,
                        sequence_pop, sequence_push, sequence_remove, sequence_set};
 
-fn run_arr() -> i32 {
+[allvalid] fn run_arr() -> i32 {
   let s: Sequence<i32, arr> = sequence_new(0);
   if sequence_len(s) != 0 {
     return 1;
@@ -43,7 +43,7 @@ fn run_arr() -> i32 {
   return 0;
 }
 
-fn run_list() -> i32 {
+[allvalid] fn run_list() -> i32 {
   let s: Sequence<i32, list> = sequence_new(0);
   if sequence_len(s) != 0 {
     return 1;

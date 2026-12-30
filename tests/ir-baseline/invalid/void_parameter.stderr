@@ -1,1 +1,1 @@
-noria: error: examples/invalid/void_parameter.noria:1:12: typecheck: void is only valid as a function return type
+noria: error: examples/invalid/void_parameter.noria:1:23: typecheck: void is only valid as a function return type

@@ -3,11 +3,11 @@
 import std::dictionary::{Dictionary, dictionary_contains, dictionary_get_or, dictionary_insert,
                          dictionary_len, dictionary_new, dictionary_remove};
 
-util lcg_next(state: i32) -> i32 {
+[allvalid] util lcg_next(state: i32) -> i32 {
   return state * 1103515245 + 12345;
 }
 
-util lcg_bits(state: i32) -> i32 {
+[allvalid] util lcg_bits(state: i32) -> i32 {
   return (state >> 16) & 32767;
 }
 

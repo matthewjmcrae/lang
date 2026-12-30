@@ -2,23 +2,23 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
                            load_ptr_at, null_ptr, ptr_eq, release_bytes, size_of, store_at,
                            store_ptr_at};
 
-fn type_size<T>(sample: T) -> i32 {
+[allvalid] fn type_size<T>(sample: T) -> i32 {
   return size_of();
 }
 
-fn key_offset() -> i32 {
+[allvalid] fn key_offset() -> i32 {
   return 16;
 }
 
-fn value_offset(key_size: i32, val_size: i32) -> i32 {
+[allvalid] fn value_offset(key_size: i32, val_size: i32) -> i32 {
   return align_up(key_offset() + key_size, field_alignment(val_size));
 }
 
-fn node_bytes(key_size: i32, val_size: i32) -> i32 {
+[allvalid] fn node_bytes(key_size: i32, val_size: i32) -> i32 {
   return align_up(value_offset(key_size, val_size) + val_size, 8);
 }
 
-fn bst_new_node<K, V>(key: K, value: V, key_size: i32, val_size: i32) -> __rt_ptr {
+[allvalid] fn bst_new_node<K, V>(key: K, value: V, key_size: i32, val_size: i32) -> __rt_ptr {
   let node: __rt_ptr = alloc_bytes(node_bytes(key_size, val_size));
   let left0: i32 = store_ptr_at(node, 0, null_ptr());
   let right0: i32 = store_ptr_at(node, 1, null_ptr());
@@ -27,23 +27,23 @@ fn bst_new_node<K, V>(key: K, value: V, key_size: i32, val_size: i32) -> __rt_pt
   return node;
 }
 
-fn bst_load_key<K>(node: __rt_ptr) -> K {
+[allvalid] fn bst_load_key<K>(node: __rt_ptr) -> K {
   return load_at(byte_offset(node, key_offset()), 0);
 }
 
-fn bst_store_key<K>(node: __rt_ptr, key: K) -> i32 {
+[allvalid] fn bst_store_key<K>(node: __rt_ptr, key: K) -> i32 {
   return store_at(byte_offset(node, key_offset()), 0, key);
 }
 
-fn bst_load_value<V>(node: __rt_ptr, key_size: i32, val_size: i32) -> V {
+[allvalid] fn bst_load_value<V>(node: __rt_ptr, key_size: i32, val_size: i32) -> V {
   return load_at(byte_offset(node, value_offset(key_size, val_size)), 0);
 }
 
-fn bst_store_value<V>(node: __rt_ptr, key_size: i32, val_size: i32, value: V) -> i32 {
+[allvalid] fn bst_store_value<V>(node: __rt_ptr, key_size: i32, val_size: i32, value: V) -> i32 {
   return store_at(byte_offset(node, value_offset(key_size, val_size)), 0, value);
 }
 
-fn bst_contains_node<K, V>(node: __rt_ptr, key: K, key_size: i32) -> bool {
+[allvalid] fn bst_contains_node<K, V>(node: __rt_ptr, key: K, key_size: i32) -> bool {
   if ptr_eq(node, null_ptr()) {
     return false;
   }
@@ -59,7 +59,7 @@ fn bst_contains_node<K, V>(node: __rt_ptr, key: K, key_size: i32) -> bool {
   return bst_contains_node(right, key, key_size);
 }
 
-fn bst_find_node<K, V>(node: __rt_ptr, key: K, key_size: i32) -> __rt_ptr {
+[allvalid] fn bst_find_node<K, V>(node: __rt_ptr, key: K, key_size: i32) -> __rt_ptr {
   if ptr_eq(node, null_ptr()) {
     return null_ptr();
   }
@@ -75,7 +75,7 @@ fn bst_find_node<K, V>(node: __rt_ptr, key: K, key_size: i32) -> __rt_ptr {
   return bst_find_node(right, key, key_size);
 }
 
-fn bst_insert_node<K, V>(node: __rt_ptr, key: K, value: V, key_size: i32, val_size: i32) -> __rt_ptr {
+[allvalid] fn bst_insert_node<K, V>(node: __rt_ptr, key: K, value: V, key_size: i32, val_size: i32) -> __rt_ptr {
   if ptr_eq(node, null_ptr()) {
     return bst_new_node(key, value, key_size, val_size);
   }
@@ -99,7 +99,7 @@ fn bst_insert_node<K, V>(node: __rt_ptr, key: K, value: V, key_size: i32, val_si
   return node;
 }
 
-fn bst_min_node(node: __rt_ptr) -> __rt_ptr {
+[allvalid] fn bst_min_node(node: __rt_ptr) -> __rt_ptr {
   let left: __rt_ptr = load_ptr_at(node, 0);
   if ptr_eq(left, null_ptr()) {
     return node;
@@ -107,7 +107,7 @@ fn bst_min_node(node: __rt_ptr) -> __rt_ptr {
   return bst_min_node(left);
 }
 
-fn bst_remove_node<K, V>(node: __rt_ptr, key: K, key_size: i32, val_size: i32) -> __rt_ptr {
+[allvalid] fn bst_remove_node<K, V>(node: __rt_ptr, key: K, key_size: i32, val_size: i32) -> __rt_ptr {
   if ptr_eq(node, null_ptr()) {
     return null_ptr();
   }
@@ -159,7 +159,7 @@ fn bst_remove_node<K, V>(node: __rt_ptr, key: K, key_size: i32, val_size: i32) -
   return node;
 }
 
-fn bst_drop_node<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
+[allvalid] fn bst_drop_node<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
   if ptr_eq(node, null_ptr()) {
     return 0;
   }
@@ -177,7 +177,7 @@ fn bst_drop_node<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
   return 0;
 }
 
-fn bst_clone_node<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> __rt_ptr {
+[allvalid] fn bst_clone_node<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> __rt_ptr {
   if ptr_eq(node, null_ptr()) {
     return null_ptr();
   }
@@ -193,7 +193,7 @@ fn bst_clone_node<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> __rt_pt
   return new_node;
 }
 
-fn bst_drop_keys<K>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
+[allvalid] fn bst_drop_keys<K>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
   if ptr_eq(node, null_ptr()) {
     return 0;
   }
@@ -208,7 +208,7 @@ fn bst_drop_keys<K>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
   return 0;
 }
 
-fn bst_clone_keys<K>(node: __rt_ptr, key_size: i32, val_size: i32) -> __rt_ptr {
+[allvalid] fn bst_clone_keys<K>(node: __rt_ptr, key_size: i32, val_size: i32) -> __rt_ptr {
   if ptr_eq(node, null_ptr()) {
     return null_ptr();
   }

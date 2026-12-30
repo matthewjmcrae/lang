@@ -3,7 +3,7 @@ struct Point {
   y: i32;
 }
 
-fn abs(value: i32) -> i32 {
+[allvalid] fn abs(value: i32) -> i32 {
   if value < 0 {
     return -value;
   } else {
@@ -11,7 +11,7 @@ fn abs(value: i32) -> i32 {
   }
 }
 
-fn manhattan(point: Point) -> i32 {
+[allvalid] fn manhattan(point: Point) -> i32 {
   return abs(point.x) + abs(point.y);
 }
 

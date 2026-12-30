@@ -1,4 +1,4 @@
-fn classify(value: i32) -> i32 {
+[allvalid] fn classify(value: i32) -> i32 {
   if value < 0 {
     return 1;
   } else if value == 0 {

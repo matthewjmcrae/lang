@@ -1,7 +1,7 @@
 import std::sequence::{Sequence, sequence_get, sequence_len, sequence_new, sequence_push};
 import std::set::{Set, set_contains, set_insert, set_new};
 
-fn has_pair(nums: Sequence<i32, arr>, target: i32) -> bool {
+[allvalid] fn has_pair(nums: Sequence<i32, arr>, target: i32) -> bool {
   let seen: Set<i32, hashmap> = set_new(0);
   let i: i32 = 0;
   while i < sequence_len(nums) {

@@ -22,7 +22,7 @@ struct Set<T, I> {
   handle: __rt_ptr;
 }
 
-fn set_new<T, I>(sample: T) -> Set<T, I> impl bst {
+[allvalid] fn set_new<T, I>(sample: T) -> Set<T, I> impl bst {
   let header: __rt_ptr = alloc_bytes(32);
   let init_len: i32 = store_i32_at(header, 0, 0);
   let k_size: i32 = type_size(sample);
@@ -33,11 +33,11 @@ fn set_new<T, I>(sample: T) -> Set<T, I> impl bst {
   return Set<T, I> { handle: header };
 }
 
-fn set_len<T, I>(s: Set<T, I>) -> i32 impl bst {
+[allvalid] fn set_len<T, I>(s: Set<T, I>) -> i32 impl bst {
   return load_i32_at(s.handle, 0);
 }
 
-fn set_insert<T, I>(s: Set<T, I>, elem: T) -> void impl bst {
+[allvalid] fn set_insert<T, I>(s: Set<T, I>, elem: T) -> void impl bst {
   let key_size: i32 = load_i32_at(s.handle, 1);
   let val_size: i32 = load_i32_at(s.handle, 2);
   let root: __rt_ptr = load_ptr_at(s.handle, 2);
@@ -51,13 +51,13 @@ fn set_insert<T, I>(s: Set<T, I>, elem: T) -> void impl bst {
   return;
 }
 
-fn set_contains<T, I>(s: Set<T, I>, elem: T) -> bool impl bst {
+[allvalid] fn set_contains<T, I>(s: Set<T, I>, elem: T) -> bool impl bst {
   let key_size: i32 = load_i32_at(s.handle, 1);
   let root: __rt_ptr = load_ptr_at(s.handle, 2);
   return bst_contains_node(root, elem, key_size);
 }
 
-fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl bst {
+[allvalid] fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl bst {
   let key_size: i32 = load_i32_at(s.handle, 1);
   let val_size: i32 = load_i32_at(s.handle, 2);
   let root: __rt_ptr = load_ptr_at(s.handle, 2);
@@ -72,7 +72,7 @@ fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl bst {
   return;
 }
 
-fn set_new<T, I>(sample: T) -> Set<T, I> impl hashmap {
+[allvalid] fn set_new<T, I>(sample: T) -> Set<T, I> impl hashmap {
   let header: __rt_ptr = alloc_bytes(32);
   let k_size: i32 = type_size(sample);
   let v_size: i32 = type_size(0);
@@ -89,11 +89,11 @@ fn set_new<T, I>(sample: T) -> Set<T, I> impl hashmap {
   return Set<T, I> { handle: header };
 }
 
-fn set_len<T, I>(s: Set<T, I>) -> i32 impl hashmap {
+[allvalid] fn set_len<T, I>(s: Set<T, I>) -> i32 impl hashmap {
   return load_i32_at(s.handle, 0);
 }
 
-fn set_insert<T, I>(s: Set<T, I>, elem: T) -> void impl hashmap {
+[allvalid] fn set_insert<T, I>(s: Set<T, I>, elem: T) -> void impl hashmap {
   let had_key: bool = hashmap_insert_slot(s.handle, elem, 0);
   if !had_key {
     let len: i32 = load_i32_at(s.handle, 0);
@@ -102,11 +102,11 @@ fn set_insert<T, I>(s: Set<T, I>, elem: T) -> void impl hashmap {
   return;
 }
 
-fn set_contains<T, I>(s: Set<T, I>, elem: T) -> bool impl hashmap {
+[allvalid] fn set_contains<T, I>(s: Set<T, I>, elem: T) -> bool impl hashmap {
   return hashmap_contains(s.handle, elem);
 }
 
-fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl hashmap {
+[allvalid] fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl hashmap {
   if !hashmap_contains(s.handle, elem) {
     __rt_trap("set_remove: key not found\n");
   }
@@ -114,7 +114,7 @@ fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl hashmap {
   return;
 }
 
-fn set_drop<T, I>(s: Set<T, I>) -> void impl bst {
+[allvalid] fn set_drop<T, I>(s: Set<T, I>) -> void impl bst {
   let key_size: i32 = load_i32_at(s.handle, 1);
   let val_size: i32 = load_i32_at(s.handle, 2);
   let root: __rt_ptr = load_ptr_at(s.handle, 2);
@@ -123,7 +123,7 @@ fn set_drop<T, I>(s: Set<T, I>) -> void impl bst {
   return;
 }
 
-fn set_drop<T, I>(s: Set<T, I>) -> void impl hashmap {
+[allvalid] fn set_drop<T, I>(s: Set<T, I>) -> void impl hashmap {
   let key_size: i32 = load_i32_at(s.handle, 1);
   let val_size: i32 = load_i32_at(s.handle, 2);
   let cap: i32 = load_i32_at(s.handle, 3);
@@ -134,7 +134,7 @@ fn set_drop<T, I>(s: Set<T, I>) -> void impl hashmap {
   return;
 }
 
-fn set_clone<T, I>(s: Set<T, I>) -> Set<T, I> impl bst {
+[allvalid] fn set_clone<T, I>(s: Set<T, I>) -> Set<T, I> impl bst {
   let len: i32 = load_i32_at(s.handle, 0);
   let key_size: i32 = load_i32_at(s.handle, 1);
   let val_size: i32 = load_i32_at(s.handle, 2);
@@ -150,7 +150,7 @@ fn set_clone<T, I>(s: Set<T, I>) -> Set<T, I> impl bst {
   return Set<T, I> { handle: header };
 }
 
-fn set_clone<T, I>(s: Set<T, I>) -> Set<T, I> impl hashmap {
+[allvalid] fn set_clone<T, I>(s: Set<T, I>) -> Set<T, I> impl hashmap {
   let key_size: i32 = load_i32_at(s.handle, 1);
   let val_size: i32 = load_i32_at(s.handle, 2);
   let cap: i32 = load_i32_at(s.handle, 3);

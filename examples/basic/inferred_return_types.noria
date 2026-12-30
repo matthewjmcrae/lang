@@ -2,41 +2,41 @@ struct Point {
   value: i32;
 }
 
-fn forward(value: i32) {
+[allvalid] fn forward(value: i32) {
   return increment(value);
 }
 
-fn increment(value: i32) {
+[allvalid] fn increment(value: i32) {
   return value + 1;
 }
 
-fn identity<T>(value: T) {
+[allvalid] fn identity<T>(value: T) {
   return value;
 }
 
-fn even(value: i32) {
+[allvalid] fn even(value: i32) {
   if value == 0 {
     return true;
   }
   return odd(value - 1);
 }
 
-fn odd(value: i32) {
+[allvalid] fn odd(value: i32) {
   if value == 0 {
     return false;
   }
   return even(value - 1);
 }
 
-fn point(value: i32) {
+[allvalid] fn point(value: i32) {
   return Point { value: value };
 }
 
-fn values() {
+[allvalid] fn values() {
   return [1, 2, 3];
 }
 
-fn announce() {
+[allvalid] fn announce() {
   println();
   return;
 }

@@ -7,7 +7,7 @@ struct Other {
   z: i32;
 }
 
-fn m(p: Point) -> i32 {
+[allvalid] fn m(p: Point) -> i32 {
   return p.x;
 }
 

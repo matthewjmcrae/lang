@@ -1,6 +1,6 @@
 // Future example: if expressions are not part of the current MVP.
 
-fn choose(condition: bool) -> i32 {
+[allvalid] fn choose(condition: bool) -> i32 {
   return if condition {
     1
   } else {

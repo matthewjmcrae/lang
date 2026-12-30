@@ -1,4 +1,4 @@
-fn max_subarray(nums: [i32]) -> i32 {
+[allvalid] fn max_subarray(nums: [i32]) -> i32 {
   let best: i32 = nums[0];
   let current: i32 = nums[0];
   let i: i32 = 1;

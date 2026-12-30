@@ -1,4 +1,4 @@
-fn even(n: i32) -> i32 {
+[allvalid] fn even(n: i32) -> i32 {
   if n == 0 {
     return 1;
   } else {
@@ -6,7 +6,7 @@ fn even(n: i32) -> i32 {
   }
 }
 
-fn odd(n: i32) -> i32 {
+[allvalid] fn odd(n: i32) -> i32 {
   if n == 0 {
     return 0;
   } else {

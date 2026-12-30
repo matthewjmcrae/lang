@@ -142,15 +142,15 @@ fn main() -> i32 {
 )";
 
   constexpr std::string_view functionKeywordSource = R"(
-UTIL Increment(VALUE: I32) -> I32 {
+[ALLVALID] UTIL Increment(VALUE: I32) -> I32 {
   RETURN VALUE + 1;
 }
 
-HELPER Double(VALUE: I32) -> I32 {
+[ALLVALID] HELPER Double(VALUE: I32) -> I32 {
   RETURN VALUE + VALUE;
 }
 
-RECFN Sum_To(VALUE: I32) -> I32 {
+[ALLVALID] RECFN Sum_To(VALUE: I32) -> I32 {
   IF VALUE == 0 {
     RETURN 0;
   }
@@ -169,7 +169,7 @@ FN MAIN() -> STR {
 )";
 
   constexpr std::string_view voidProcedureSource = R"(
-fn announce() -> void {
+[allvalid] fn announce() -> void {
   return;
 }
 
@@ -180,7 +180,7 @@ fn main() -> i32 {
 )";
 
   constexpr std::string_view missingReturnSource = R"(
-fn status(enabled: bool) -> i32 {
+[allvalid] fn status(enabled: bool) -> i32 {
   if enabled {
     return 7;
   }
@@ -204,7 +204,8 @@ fn main() -> i32 {
 }
 )";
 
-  constexpr std::string_view missingMainSource = "helper missing_entry() -> i32 { return 0; }\n";
+  constexpr std::string_view missingMainSource =
+      "[allvalid] helper missing_entry() -> i32 { return 0; }\n";
   constexpr std::string_view genericMainSource = "fn main<T>() -> i32 { return 0; }\n";
   constexpr std::string_view parameterizedMainSource =
       "fn main(argc: i32) -> i32 { return argc; }\n";
@@ -217,7 +218,7 @@ fn main() -> i32 {
   constexpr std::string_view duplicateMainSource = R"(fn main() -> i32 { return 0; }
 fn main() -> i32 { return 0; }
 )";
-  constexpr std::string_view userPrintSource = R"(fn print(msg: str) -> void {
+  constexpr std::string_view userPrintSource = R"([allvalid] fn print(msg: str) -> void {
   return;
 }
 
@@ -226,7 +227,7 @@ fn main() -> i32 {
   return 0;
 }
 )";
-  constexpr std::string_view unusedPrintlnSource = R"(fn println() -> void {
+  constexpr std::string_view unusedPrintlnSource = R"([allvalid] fn println() -> void {
   return;
 }
 
@@ -234,7 +235,7 @@ fn main() -> i32 {
   return 0;
 }
 )";
-  constexpr std::string_view userGenericLenSource = R"(fn len<T>(value: T) -> i32 {
+  constexpr std::string_view userGenericLenSource = R"([allvalid] fn len<T>(value: T) -> i32 {
   return 0;
 }
 
@@ -540,7 +541,7 @@ fn main() -> i32 {
          "sibling managed struct locals emit two uniquified %h.ownedN flags");
 
   constexpr std::string_view siblingManagedGenericSource = R"(
-fn id<T>(value: T) -> T {
+[allvalid] fn id<T>(value: T) -> T {
   return value;
 }
 
@@ -591,7 +592,7 @@ fn main() -> i32 {
          "sequential managed siblings emit three uniquified %s.ownedN flags");
 
   constexpr std::string_view shadowManagedParamSource = R"(
-fn length(s: str) -> i32 {
+[allvalid] fn length(s: str) -> i32 {
   if true {
     let s: str = "a" + "b";
     return len(s);

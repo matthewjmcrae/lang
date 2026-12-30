@@ -2,7 +2,7 @@ struct Box<T> {
   value: T;
 }
 
-fn consume(box: Box<void>) -> i32 {
+[allvalid] fn consume(box: Box<void>) -> i32 {
   return 0;
 }
 

@@ -94,7 +94,7 @@ int main() {
          "substitute nested array type parameter");
 
   constexpr std::string_view reuseSource = R"(
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
@@ -109,7 +109,7 @@ fn main() -> i32 {
          "same concrete call twice yields one define");
 
   constexpr std::string_view twoTypesSource = R"(
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
@@ -138,7 +138,7 @@ fn main() -> i32 {
   constexpr std::string_view collisionSource = R"(
 struct i32 { x: i32; }
 
-fn tag<T>(x: T) -> i32 {
+[allvalid] fn tag<T>(x: T) -> i32 {
   return 0;
 }
 
@@ -159,7 +159,7 @@ fn main() -> i32 {
          "struct tag specialization is emitted");
 
   constexpr std::string_view unusedTemplateSource = R"(
-fn unused<T>(x: T) -> T {
+[allvalid] fn unused<T>(x: T) -> T {
   return x;
 }
 
@@ -252,11 +252,11 @@ struct Box<T, I> {
   value: T;
 }
 
-fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
+[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
   return 1;
 }
 
-fn kind<T, I>(b: Box<T, I>) -> i32 impl list {
+[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl list {
   return 2;
 }
 
@@ -279,11 +279,11 @@ struct Box<T, I> {
   value: T;
 }
 
-fn box_new<T, I>(sample: T) -> Box<T, I> impl arr {
+[allvalid] fn box_new<T, I>(sample: T) -> Box<T, I> impl arr {
   return Box<T, I> { value: sample };
 }
 
-fn box_new<T, I>(sample: T) -> Box<T, I> impl list {
+[allvalid] fn box_new<T, I>(sample: T) -> Box<T, I> impl list {
   return Box<T, I> { value: sample };
 }
 
@@ -305,7 +305,7 @@ struct Box<T, I> {
   value: T;
 }
 
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
@@ -327,11 +327,11 @@ struct Box<T, I> {
   value: T;
 }
 
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
-fn make<T, I>(sample: T) -> Box<T, I> impl list {
+[allvalid] fn make<T, I>(sample: T) -> Box<T, I> impl list {
   return Box<T, I> { value: sample };
 }
 
@@ -351,7 +351,7 @@ fn main() -> i32 {
          "nested id is not specialized to let-declared outer type");
 
   constexpr std::string_view letHintCastSource = R"(
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
@@ -373,7 +373,7 @@ struct Box<T> {
   value: T;
 }
 
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
@@ -391,7 +391,7 @@ fn main() -> i32 {
          "generic call in struct field is not specialized to let-declared Box");
 
   constexpr std::string_view letHintArrayElemSource = R"(
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
@@ -432,16 +432,16 @@ fn main() -> i32 {
   expect(linkCycleDetected, "dependency link detects ancestor cycle");
 
   constexpr std::string_view acyclicChainSource = R"(
-fn f0<T>(x: T) -> i32 { return f1(x); }
-fn f1<T>(x: T) -> i32 { return f2(x); }
-fn f2<T>(x: T) -> i32 { return f3(x); }
-fn f3<T>(x: T) -> i32 { return f4(x); }
-fn f4<T>(x: T) -> i32 { return f5(x); }
-fn f5<T>(x: T) -> i32 { return f6(x); }
-fn f6<T>(x: T) -> i32 { return f7(x); }
-fn f7<T>(x: T) -> i32 { return f8(x); }
-fn f8<T>(x: T) -> i32 { return f9(x); }
-fn f9<T>(x: T) -> i32 { return 0; }
+[allvalid] fn f0<T>(x: T) -> i32 { return f1(x); }
+[allvalid] fn f1<T>(x: T) -> i32 { return f2(x); }
+[allvalid] fn f2<T>(x: T) -> i32 { return f3(x); }
+[allvalid] fn f3<T>(x: T) -> i32 { return f4(x); }
+[allvalid] fn f4<T>(x: T) -> i32 { return f5(x); }
+[allvalid] fn f5<T>(x: T) -> i32 { return f6(x); }
+[allvalid] fn f6<T>(x: T) -> i32 { return f7(x); }
+[allvalid] fn f7<T>(x: T) -> i32 { return f8(x); }
+[allvalid] fn f8<T>(x: T) -> i32 { return f9(x); }
+[allvalid] fn f9<T>(x: T) -> i32 { return 0; }
 fn main() -> i32 { return f0(1); }
 )";
 
@@ -455,8 +455,8 @@ fn main() -> i32 { return f0(1); }
   expect(acyclicChainCompiles, "acyclic specialization chain compiles");
 
   constexpr std::string_view growingTypeSource = R"(
-fn grow<T>(x: T) -> i32 { return shrink(x); }
-fn shrink<T>(x: T) -> i32 { return grow([x]); }
+[allvalid] fn grow<T>(x: T) -> i32 { return shrink(x); }
+[allvalid] fn shrink<T>(x: T) -> i32 { return grow([x]); }
 fn main() -> i32 { return grow(1); }
 )";
 
@@ -498,11 +498,11 @@ fn main() -> i32 {
          "private generic struct field survives specialization");
 
   constexpr std::string_view sameLocationNestedCallsSource = R"(
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
-fn wrap<T>(x: T) -> T {
+[allvalid] fn wrap<T>(x: T) -> T {
   return id(x);
 }
 
@@ -532,11 +532,11 @@ struct Box<T, I> {
   value: T;
 }
 
-fn id<T, I>(b: Box<T, I>) -> Box<T, I> impl arr {
+[allvalid] fn id<T, I>(b: Box<T, I>) -> Box<T, I> impl arr {
   return b;
 }
 
-fn wrap<T, I>(b: Box<T, I>) -> Box<T, I> impl arr {
+[allvalid] fn wrap<T, I>(b: Box<T, I>) -> Box<T, I> impl arr {
   b = id(b);
   return b;
 }
@@ -563,7 +563,7 @@ struct Box<T> {
   value: T;
 }
 
-fn make<T>(x: T) -> Box<T> {
+[allvalid] fn make<T>(x: T) -> Box<T> {
   return Box { value: x };
 }
 
@@ -591,7 +591,7 @@ struct Holder<T> {
   pair: Pair<T>;
 }
 
-fn makeHolder<T>(x: T) -> Holder<T> {
+[allvalid] fn makeHolder<T>(x: T) -> Holder<T> {
   return Holder<T> { pair: Pair<T> { left: x, right: x } };
 }
 
@@ -620,11 +620,11 @@ fn main() -> i32 {
     }
     hashTableStressSource << "}\n\n";
   }
-  hashTableStressSource << "fn id<T>(x: T) -> T {\n"
+  hashTableStressSource << "[allvalid] fn id<T>(x: T) -> T {\n"
                         << "  return x;\n"
                         << "}\n\n";
   for (std::size_t index = 0; index < 16; ++index) {
-    hashTableStressSource << "fn use" << index << "() -> i32 {\n"
+    hashTableStressSource << "[allvalid] fn use" << index << "() -> i32 {\n"
                           << "  return id(" << index << ");\n"
                           << "}\n\n";
   }

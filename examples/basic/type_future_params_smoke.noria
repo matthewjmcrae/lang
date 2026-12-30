@@ -1,8 +1,8 @@
-fn consume_f64(value: f64) -> i32 {
+[allvalid] fn consume_f64(value: f64) -> i32 {
   return 0;
 }
 
-fn consume_str(text: str) -> i32 {
+[allvalid] fn consume_str(text: str) -> i32 {
   return 0;
 }
 

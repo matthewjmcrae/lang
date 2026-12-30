@@ -1,1 +1,1 @@
-noria: error: examples/invalid/duplicate_parameter.noria:1:16: typecheck: duplicate parameter 'x'
+noria: error: examples/invalid/duplicate_parameter.noria:1:27: typecheck: duplicate parameter 'x'

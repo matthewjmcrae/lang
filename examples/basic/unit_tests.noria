@@ -1,14 +1,14 @@
 // `test` declarations run only under `noria test`. A normal build type-checks them and
 // emits no code for them, including generic specializations only the tests request.
-fn increment(x: i32) -> i32 {
+[allvalid] fn increment(x: i32) -> i32 {
   return x + 1;
 }
 
-fn add(a: i32, b: i32) -> i32 {
+[allvalid] fn add(a: i32, b: i32) -> i32 {
   return increment(a) + b - 1;
 }
 
-fn identity<T>(value: T) -> T {
+[allvalid] fn identity<T>(value: T) -> T {
   return value;
 }
 

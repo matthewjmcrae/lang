@@ -1,4 +1,4 @@
-helper constant_value() -> i32 {
+[allvalid] helper constant_value() -> i32 {
   return 7;
 }
 

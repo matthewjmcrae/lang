@@ -2,7 +2,7 @@ struct Box<T> {
   value: T;
 }
 
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 

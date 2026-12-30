@@ -1,4 +1,4 @@
-fn bump(flag: bool) -> bool {
+[allvalid] fn bump(flag: bool) -> bool {
   print_int(1);
   return flag;
 }

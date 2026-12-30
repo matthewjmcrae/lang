@@ -1,6 +1,6 @@
 import std::sequence::{Sequence, sequence_get, sequence_new, sequence_push, sequence_set};
 
-fn mutate_first(s: Sequence<i32, arr>) -> i32 {
+[allvalid] fn mutate_first(s: Sequence<i32, arr>) -> i32 {
   sequence_set(s, 0, 99);
   return 0;
 }

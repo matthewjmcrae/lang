@@ -2,7 +2,7 @@ struct Holder {
   values: [str];
 }
 
-fn replace(h: Holder) -> void {
+[allvalid] fn replace(h: Holder) -> void {
   h.values = ["new"];
   return;
 }

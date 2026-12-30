@@ -1,4 +1,4 @@
-fn kind<T>() -> i32 impl bogus {
+[allvalid] fn kind<T>() -> i32 impl bogus {
   return 0;
 }
 

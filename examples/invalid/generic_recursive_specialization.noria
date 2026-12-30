@@ -1,8 +1,8 @@
-fn grow<T>(x: T) -> i32 {
+[allvalid] fn grow<T>(x: T) -> i32 {
   return shrink(x);
 }
 
-fn shrink<T>(x: T) -> i32 {
+[allvalid] fn shrink<T>(x: T) -> i32 {
   return grow([x]);
 }
 

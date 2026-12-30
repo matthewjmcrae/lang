@@ -2,11 +2,11 @@ struct Holder {
   nested: [[i32]];
 }
 
-fn count_flags(flags: [bool]) -> i32 {
+[allvalid] fn count_flags(flags: [bool]) -> i32 {
   return len(flags);
 }
 
-fn empty_floats() -> [f64] {
+[allvalid] fn empty_floats() -> [f64] {
   return [];
 }
 

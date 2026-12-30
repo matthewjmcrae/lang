@@ -1,4 +1,4 @@
-fn bad(x: f64) -> i32 {
+[allvalid] fn bad(x: f64) -> i32 {
   x = true;
   return 0;
 }

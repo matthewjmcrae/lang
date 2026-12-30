@@ -7,7 +7,7 @@ struct Sequence<T, I> {
   handle: __rt_ptr;
 }
 
-fn sequence_new<T, I>(sample: T) -> Sequence<T, I> impl arr {
+[allvalid] fn sequence_new<T, I>(sample: T) -> Sequence<T, I> impl arr {
   let cap: i32 = 4;
   let header: __rt_ptr = alloc_bytes(16);
   let bytes: i32 = cap * size_of();
@@ -18,7 +18,7 @@ fn sequence_new<T, I>(sample: T) -> Sequence<T, I> impl arr {
   return Sequence<T, I> { handle: header };
 }
 
-fn sequence_new<T, I>(sample: T) -> Sequence<T, I> impl list {
+[allvalid] fn sequence_new<T, I>(sample: T) -> Sequence<T, I> impl list {
   let sentinel: __rt_ptr = alloc_bytes(20);
   let self0: i32 = store_ptr_at(sentinel, 0, sentinel);
   let self1: i32 = store_ptr_at(sentinel, 1, sentinel);
@@ -26,15 +26,15 @@ fn sequence_new<T, I>(sample: T) -> Sequence<T, I> impl list {
   return Sequence<T, I> { handle: sentinel };
 }
 
-fn sequence_len<T, I>(s: Sequence<T, I>) -> i32 impl arr {
+[allvalid] fn sequence_len<T, I>(s: Sequence<T, I>) -> i32 impl arr {
   return load_i32_at(s.handle, 0);
 }
 
-fn sequence_len<T, I>(s: Sequence<T, I>) -> i32 impl list {
+[allvalid] fn sequence_len<T, I>(s: Sequence<T, I>) -> i32 impl list {
   return load_i32_at(s.handle, 4);
 }
 
-fn sequence_push<T, I>(s: Sequence<T, I>, value: T) -> void impl arr {
+[allvalid] fn sequence_push<T, I>(s: Sequence<T, I>, value: T) -> void impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   let cap: i32 = load_i32_at(s.handle, 1);
   if len >= cap {
@@ -51,7 +51,7 @@ fn sequence_push<T, I>(s: Sequence<T, I>, value: T) -> void impl arr {
   return;
 }
 
-fn sequence_push<T, I>(s: Sequence<T, I>, value: T) -> void impl list {
+[allvalid] fn sequence_push<T, I>(s: Sequence<T, I>, value: T) -> void impl list {
   let sentinel: __rt_ptr = s.handle;
   let node_bytes: i32 = 16 + size_of();
   let node: __rt_ptr = alloc_bytes(node_bytes);
@@ -67,7 +67,7 @@ fn sequence_push<T, I>(s: Sequence<T, I>, value: T) -> void impl list {
   return;
 }
 
-fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
+[allvalid] fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index >= len {
     __rt_trap("sequence_get: index out of bounds\n");
@@ -76,7 +76,7 @@ fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
   return load_at(data, index);
 }
 
-fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
+[allvalid] fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
   let len: i32 = load_i32_at(s.handle, 4);
   if index < 0 || index >= len {
     __rt_trap("sequence_get: index out of bounds\n");
@@ -91,7 +91,7 @@ fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
   return load_at(node, value_idx);
 }
 
-fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr {
+[allvalid] fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index >= len {
     __rt_trap("sequence_set: index out of bounds\n");
@@ -102,7 +102,7 @@ fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr 
   return;
 }
 
-fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl list {
+[allvalid] fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl list {
   let len: i32 = load_i32_at(s.handle, 4);
   if index < 0 || index >= len {
     __rt_trap("sequence_set: index out of bounds\n");
@@ -119,7 +119,7 @@ fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl list
   return;
 }
 
-fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl arr {
+[allvalid] fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if len <= 0 {
     __rt_trap("sequence_pop: empty sequence\n");
@@ -132,7 +132,7 @@ fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl arr {
   return value;
 }
 
-fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl list {
+[allvalid] fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl list {
   let sentinel: __rt_ptr = s.handle;
   let len: i32 = load_i32_at(sentinel, 4);
   if len <= 0 {
@@ -150,7 +150,7 @@ fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl list {
   return value;
 }
 
-fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr {
+[allvalid] fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index > len {
     __rt_trap("sequence_insert: index out of bounds\n");
@@ -183,7 +183,7 @@ fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl a
   return;
 }
 
-fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
+[allvalid] fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index >= len {
     __rt_trap("sequence_remove: index out of bounds\n");
@@ -202,7 +202,7 @@ fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
   return value;
 }
 
-fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl list {
+[allvalid] fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl list {
   let sentinel: __rt_ptr = s.handle;
   let len: i32 = load_i32_at(sentinel, 4);
   if index < 0 || index > len {
@@ -240,7 +240,7 @@ fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl l
   return;
 }
 
-fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
+[allvalid] fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
   let sentinel: __rt_ptr = s.handle;
   let len: i32 = load_i32_at(sentinel, 4);
   if index < 0 || index >= len {
@@ -264,7 +264,7 @@ fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
   return value;
 }
 
-fn sequence_drop<T, I>(s: Sequence<T, I>) -> void impl arr {
+[allvalid] fn sequence_drop<T, I>(s: Sequence<T, I>) -> void impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   let data: __rt_ptr = load_ptr_at(s.handle, 1);
   let i: i32 = 0;
@@ -277,7 +277,7 @@ fn sequence_drop<T, I>(s: Sequence<T, I>) -> void impl arr {
   return;
 }
 
-fn sequence_drop<T, I>(s: Sequence<T, I>) -> void impl list {
+[allvalid] fn sequence_drop<T, I>(s: Sequence<T, I>) -> void impl list {
   let sentinel: __rt_ptr = s.handle;
   let value_idx: i32 = 16 / size_of();
   let node: __rt_ptr = load_ptr_at(sentinel, 1);
@@ -291,7 +291,7 @@ fn sequence_drop<T, I>(s: Sequence<T, I>) -> void impl list {
   return;
 }
 
-fn sequence_clone<T, I>(s: Sequence<T, I>) -> Sequence<T, I> impl arr {
+[allvalid] fn sequence_clone<T, I>(s: Sequence<T, I>) -> Sequence<T, I> impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   let cap: i32 = load_i32_at(s.handle, 1);
   let header: __rt_ptr = alloc_bytes(16);
@@ -310,7 +310,7 @@ fn sequence_clone<T, I>(s: Sequence<T, I>) -> Sequence<T, I> impl arr {
   return Sequence<T, I> { handle: header };
 }
 
-fn sequence_clone<T, I>(s: Sequence<T, I>) -> Sequence<T, I> impl list {
+[allvalid] fn sequence_clone<T, I>(s: Sequence<T, I>) -> Sequence<T, I> impl list {
   let sentinel: __rt_ptr = s.handle;
   let new_sentinel: __rt_ptr = alloc_bytes(20);
   let self0: i32 = store_ptr_at(new_sentinel, 0, new_sentinel);

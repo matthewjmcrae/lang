@@ -3,7 +3,7 @@ struct Point {
   y: i32;
 }
 
-fn zero() -> Point {
+[allvalid] fn zero() -> Point {
 }
 
 fn main() -> i32 {

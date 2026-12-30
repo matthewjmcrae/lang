@@ -1,4 +1,4 @@
-fn bump(values: [i32]) -> void {
+[allvalid] fn bump(values: [i32]) -> void {
   values[0] = values[0] + 10;
   return;
 }
