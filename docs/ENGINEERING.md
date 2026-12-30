@@ -158,7 +158,7 @@ Monomorphization then runs a frontier loop:
 
 Specialization links detect recursive generic expansion, and hard limits of 64 rounds/total specializations prevent pathological growth from hanging the compiler. Deterministic names such as `id$s.i32` make emitted IR testable and make specializations reusable across different import paths.
 
-Implementation tags participate in the same specialization key as ordinary types. A tagged generic family can provide separate `impl arr`, `impl list`, `impl bst`, or `impl flat_map` bodies while presenting one source-level name. Selection happens entirely at compile time.
+Implementation tags participate in the same specialization key as ordinary types. A tagged generic family can provide separate `impl arr`, `impl list`, `impl bst`, `impl chain_map`, or `impl flat_map` bodies while presenting one source-level name. Selection happens entirely at compile time.
 
 ### Modules are resolved with provenance, not simple text inclusion
 
@@ -245,6 +245,7 @@ Structs lower to named LLVM aggregate types. Fields retain source declaration or
 
 - Array-backed Sequence uses geometric capacity growth and contiguous indexed storage
 - List-backed Sequence uses a circular sentinel doubly linked list
+- chain_map uses separate chaining: one heap node per entry that caches its key's hash, so growth (when the length would exceed the bucket count) relinks nodes without moving or rereading keys; expected lookup is O(1)
 - flat_map uses open addressing, tombstones, and resize at 75% load; expected lookup is O(1)
 - BST is intentionally unbalanced; operations are O(h)
 - Set reuses Dictionary storage/search logic with a dummy value
