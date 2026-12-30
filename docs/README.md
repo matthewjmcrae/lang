@@ -65,7 +65,7 @@ Several choices are intentionally unusual:
 - The public container abstraction is the **ADT name** (`Sequence`, `Dictionary`, or `Set`), not the backing-container name. `arr`, `list`, `bst`, `hashmap`, and `hashset` are compile-time implementation tags: changing a tag changes representation and complexity, not the API.
 - The last implementation argument has an ADT-specific default from the shared container registry: `Sequence<T>` uses `arr`; `Dictionary<K, V>` and `Set<T>` use `hashmap` (`hashset` is an alias used for Set).
 - Typed declarations can put the name or type first: `value: i32` and `i32: value` are equivalent.
-- `fn`, `helper`, `util`, and `recfn` are function declaration keywords used to describe behaviour from the function body in the function header.
+- `fn`, `helper`, `util`, and `recfn` are function declaration keywords that describe the function body in the function header. The compiler enforces them: a `util` is short and loop-free, a `recfn` calls itself, and a `helper` is called by another function.
 - A trailing `-> Type` is optional in function declarations when returns provide enough information, but can still be best practice to include to make function headers more descriptive.
 - Top-level structs and functions are collected before bodies are checked, so declarations do not need to be ordered around their uses. Imports are the exception: they must come first.
 
