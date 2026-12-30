@@ -48,14 +48,6 @@ fn chain_set_bucket_head(header: __rt_ptr, hash: i32, node: __rt_ptr) -> i32 {
   return store_ptr_at(load_ptr_at(header, 2), hash % load_i32_at(header, 3), node);
 }
 
-fn chain_hash<K>(key: K) -> i32 {
-  let h: i32 = hash_of(key);
-  if h < 0 {
-    h = 0 - h;
-  }
-  return h;
-}
-
 fn chain_alloc_buckets(bucket_count: i32) -> __rt_ptr {
   let buckets: __rt_ptr = alloc_bytes(bucket_count * 8);
   let bucket: i32 = 0;
@@ -103,7 +95,7 @@ fn chain_rehash(header: __rt_ptr, new_count: i32) -> i32 {
   return store_i32_at(header, 3, new_count);
 }
 
-// Returns the node holding key, or null. hash must be chain_hash(key).
+// Returns the node holding key, or null. hash must be hash_of(key), which is never negative.
 fn chain_find_node<K>(header: __rt_ptr, key: K, hash: i32) -> __rt_ptr {
   let node: __rt_ptr = chain_bucket_head(header, hash);
   while !ptr_eq(node, null_ptr()) {
@@ -122,7 +114,7 @@ fn chain_find_node<K>(header: __rt_ptr, key: K, hash: i32) -> __rt_ptr {
 fn chain_insert<K, V>(header: __rt_ptr, key: K, value: V) -> i32 {
   let key_size: i32 = load_i32_at(header, 1);
   let val_size: i32 = load_i32_at(header, 2);
-  let hash: i32 = chain_hash(key);
+  let hash: i32 = hash_of(key);
   let existing: __rt_ptr = chain_find_node(header, key, hash);
   if !ptr_eq(existing, null_ptr()) {
     let value_ptr: __rt_ptr = byte_offset(existing, chain_node_value_offset(key_size, val_size));
@@ -160,7 +152,7 @@ fn chain_drop_entry<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
 fn chain_remove<K, V>(header: __rt_ptr, key: K) -> V {
   let key_size: i32 = load_i32_at(header, 1);
   let val_size: i32 = load_i32_at(header, 2);
-  let hash: i32 = chain_hash(key);
+  let hash: i32 = hash_of(key);
   let previous: __rt_ptr = null_ptr();
   let node: __rt_ptr = chain_bucket_head(header, hash);
   let found: bool = false;

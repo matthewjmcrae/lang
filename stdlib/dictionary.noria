@@ -7,7 +7,7 @@ import std::internal::dictionary_chain_map::{chain_alloc_buckets, chain_bucket_h
                                              chain_copy_entries, chain_copy_entry, chain_copy_key,
                                              chain_copy_keys, chain_drop_entries, chain_drop_entry,
                                              chain_drop_key_node, chain_drop_keys, chain_find_node,
-                                             chain_hash, chain_initial_buckets, chain_insert,
+                                             chain_initial_buckets, chain_insert,
                                              chain_new_header, chain_node_bytes, chain_node_hash,
                                              chain_node_key_offset, chain_node_next,
                                              chain_node_value_offset, chain_rehash, chain_remove,
@@ -21,9 +21,9 @@ import std::internal::dictionary_flat_map::{flat_map_contains, flat_map_drop_tab
                                             set_slot_value, slot_at, slot_bytes, slot_empty,
                                             slot_key, slot_key_offset, slot_occupied, slot_status,
                                             slot_tombstone, slot_value, slot_value_offset};
-import std::internal::rt::{align_up, alloc_bytes, byte_offset, field_alignment, load_at, load_i32_at,
-                           load_ptr_at, null_ptr, ptr_eq, release_bytes, store_at, store_i32_at,
-                           store_ptr_at};
+import std::internal::rt::{align_up, alloc_bytes, byte_offset, field_alignment, hash_of, load_at,
+                           load_i32_at, load_ptr_at, null_ptr, ptr_eq, release_bytes, store_at,
+                           store_i32_at, store_ptr_at};
 
 struct Dictionary<K, V, I> {
   private:
@@ -246,11 +246,11 @@ fn dictionary_insert<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void 
 }
 
 fn dictionary_contains<K, V, I>(d: Dictionary<K, V, I>, key: K) -> bool impl chain_map {
-  return !ptr_eq(chain_find_node(d.handle, key, chain_hash(key)), null_ptr());
+  return !ptr_eq(chain_find_node(d.handle, key, hash_of(key)), null_ptr());
 }
 
 fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl chain_map {
-  let node: __rt_ptr = chain_find_node(d.handle, key, chain_hash(key));
+  let node: __rt_ptr = chain_find_node(d.handle, key, hash_of(key));
   if ptr_eq(node, null_ptr()) {
     __rt_trap("dictionary_get: key not found\n");
   }
@@ -259,7 +259,7 @@ fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl chain_map {
 }
 
 fn dictionary_get_or<K, V, I>(d: Dictionary<K, V, I>, key: K, default: V) -> V impl chain_map {
-  let node: __rt_ptr = chain_find_node(d.handle, key, chain_hash(key));
+  let node: __rt_ptr = chain_find_node(d.handle, key, hash_of(key));
   if ptr_eq(node, null_ptr()) {
     return default;
   }

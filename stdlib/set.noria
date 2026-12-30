@@ -8,7 +8,7 @@ import std::internal::dictionary_chain_map::{chain_alloc_buckets, chain_bucket_h
                                              chain_copy_entries, chain_copy_entry, chain_copy_key,
                                              chain_copy_keys, chain_drop_entries, chain_drop_entry,
                                              chain_drop_key_node, chain_drop_keys, chain_find_node,
-                                             chain_hash, chain_initial_buckets, chain_insert,
+                                             chain_initial_buckets, chain_insert,
                                              chain_new_header, chain_node_bytes, chain_node_hash,
                                              chain_node_key_offset, chain_node_next,
                                              chain_node_value_offset, chain_rehash, chain_remove,
@@ -22,9 +22,9 @@ import std::internal::dictionary_flat_map::{flat_map_contains, flat_map_drop_key
                                             set_slot_value, slot_at, slot_bytes, slot_empty,
                                             slot_key, slot_key_offset, slot_occupied, slot_status,
                                             slot_tombstone, slot_value, slot_value_offset};
-import std::internal::rt::{align_up, alloc_bytes, byte_offset, field_alignment, load_at, load_i32_at,
-                           load_ptr_at, null_ptr, ptr_eq, release_bytes, store_at, store_i32_at,
-                           store_ptr_at};
+import std::internal::rt::{align_up, alloc_bytes, byte_offset, field_alignment, hash_of, load_at,
+                           load_i32_at, load_ptr_at, null_ptr, ptr_eq, release_bytes, store_at,
+                           store_i32_at, store_ptr_at};
 
 struct Set<T, I> {
   private:
@@ -207,11 +207,11 @@ fn set_insert<T, I>(s: Set<T, I>, elem: T) -> void impl chain_map {
 }
 
 fn set_contains<T, I>(s: Set<T, I>, elem: T) -> bool impl chain_map {
-  return !ptr_eq(chain_find_node(s.handle, elem, chain_hash(elem)), null_ptr());
+  return !ptr_eq(chain_find_node(s.handle, elem, hash_of(elem)), null_ptr());
 }
 
 fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl chain_map {
-  if ptr_eq(chain_find_node(s.handle, elem, chain_hash(elem)), null_ptr()) {
+  if ptr_eq(chain_find_node(s.handle, elem, hash_of(elem)), null_ptr()) {
     __rt_trap("set_remove: key not found\n");
   }
   let _: i32 = chain_remove(s.handle, elem);

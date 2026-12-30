@@ -943,7 +943,7 @@ entry:
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %elem
   %t5 = load i32, ptr %elem
-  %t6 = call i32 @chain_hash$s.i32(i32 %t5)
+  %t6 = call i32 @hash_of$s.i32(i32 %t5)
   %t7 = call ptr @chain_find_node$s.i32(ptr %t3, i32 %t4, i32 %t6)
   %t8 = call ptr @null_ptr()
   %t9 = call i1 @ptr_eq(ptr %t7, ptr %t8)
@@ -1209,29 +1209,6 @@ while.end0:
   ret ptr %t23
 }
 
-define i32 @chain_hash$s.i32(i32 %key.param) {
-entry:
-  %key = alloca i32
-  store i32 %key.param, ptr %key
-  %t0 = load i32, ptr %key
-  %t1 = call i32 @hash_of$s.i32(i32 %t0)
-  %h.slot2 = alloca i32
-  store i32 %t1, ptr %h.slot2
-  %t3 = load i32, ptr %h.slot2
-  %t4 = icmp slt i32 %t3, 0
-  br i1 %t4, label %if.then0, label %if.else0
-if.then0:
-  %t5 = load i32, ptr %h.slot2
-  %t6 = sub i32 0, %t5
-  store i32 %t6, ptr %h.slot2
-  br label %if.end0
-if.else0:
-  br label %if.end0
-if.end0:
-  %t7 = load i32, ptr %h.slot2
-  ret i32 %t7
-}
-
 define i32 @chain_insert$s.i32$s.i32(ptr %header.param, i32 %key.param, i32 %value.param) {
 entry:
   %header = alloca ptr
@@ -1249,7 +1226,7 @@ entry:
   %val_size.slot5 = alloca i32
   store i32 %t4, ptr %val_size.slot5
   %t6 = load i32, ptr %key
-  %t7 = call i32 @chain_hash$s.i32(i32 %t6)
+  %t7 = call i32 @hash_of$s.i32(i32 %t6)
   %hash.slot8 = alloca i32
   store i32 %t7, ptr %hash.slot8
   %t9 = load ptr, ptr %header
@@ -1355,6 +1332,16 @@ if.end1:
   ret i32 %t84
 }
 
+define i32 @hash_of$s.i32(i32 %key.param) {
+entry:
+  %key = alloca i32
+  store i32 %key.param, ptr %key
+  %t0 = load i32, ptr %key
+  %t2 = mul i32 %t0, 2654435761
+  %t3 = and i32 %t2, 2147483647
+  ret i32 %t3
+}
+
 define i32 @type_size$s.i32(i32 %sample.param) {
 entry:
   %sample = alloca i32
@@ -1416,16 +1403,6 @@ entry:
   %t1 = load i32, ptr %index
   %t2 = call i32 @drop_at$s.i32(ptr %t0, i32 %t1)
   ret i32 %t2
-}
-
-define i32 @hash_of$s.i32(i32 %key.param) {
-entry:
-  %key = alloca i32
-  store i32 %key.param, ptr %key
-  %t0 = load i32, ptr %key
-  %t2 = mul i32 %t0, 2654435761
-  %t3 = and i32 %t2, 2147483647
-  ret i32 %t3
 }
 
 define i32 @load_at$s.i32(ptr %p.param, i32 %index.param) {

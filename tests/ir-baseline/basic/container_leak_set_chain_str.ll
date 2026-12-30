@@ -1141,7 +1141,7 @@ entry:
   %t3 = load ptr, ptr %t2
   %t4 = load ptr, ptr %elem
   %t5 = load ptr, ptr %elem
-  %t6 = call i32 @chain_hash$s.str(ptr %t5)
+  %t6 = call i32 @hash_of$s.str(ptr %t5)
   %t7 = call ptr @chain_find_node$s.str(ptr %t3, ptr %t4, i32 %t6)
   %t8 = call ptr @null_ptr()
   %t9 = call i1 @ptr_eq(ptr %t7, ptr %t8)
@@ -1265,7 +1265,7 @@ entry:
   %t3 = load ptr, ptr %t2
   %t4 = load ptr, ptr %elem
   %t5 = load ptr, ptr %elem
-  %t6 = call i32 @chain_hash$s.str(ptr %t5)
+  %t6 = call i32 @hash_of$s.str(ptr %t5)
   %t7 = call ptr @chain_find_node$s.str(ptr %t3, ptr %t4, i32 %t6)
   %t8 = call ptr @null_ptr()
   %t9 = call i1 @ptr_eq(ptr %t7, ptr %t8)
@@ -1510,38 +1510,6 @@ drop.local.end6:
   ret ptr %t30
 }
 
-define i32 @chain_hash$s.str(ptr %key.param) {
-entry:
-  %key.owned = alloca i1
-  %key = alloca ptr
-  store ptr %key.param, ptr %key
-  store i1 false, ptr %key.owned
-  %t0 = load ptr, ptr %key
-  %t1 = call i32 @hash_of$s.str(ptr %t0)
-  %h.slot2 = alloca i32
-  store i32 %t1, ptr %h.slot2
-  %t3 = load i32, ptr %h.slot2
-  %t4 = icmp slt i32 %t3, 0
-  br i1 %t4, label %if.then0, label %if.else0
-if.then0:
-  %t5 = load i32, ptr %h.slot2
-  %t6 = sub i32 0, %t5
-  store i32 %t6, ptr %h.slot2
-  br label %if.end0
-if.else0:
-  br label %if.end0
-if.end0:
-  %t7 = load i32, ptr %h.slot2
-  %t8 = load i1, ptr %key.owned
-  br i1 %t8, label %drop.local.body1, label %drop.local.end1
-drop.local.body1:
-  %t9 = load ptr, ptr %key
-  call void @__noria.rt.drop_str(ptr %t9)
-  br label %drop.local.end1
-drop.local.end1:
-  ret i32 %t7
-}
-
 define i32 @chain_insert$s.str$s.i32(ptr %header.param, ptr %key.param, i32 %value.param) {
 entry:
   %header = alloca ptr
@@ -1561,7 +1529,7 @@ entry:
   %val_size.slot5 = alloca i32
   store i32 %t4, ptr %val_size.slot5
   %t6 = load ptr, ptr %key
-  %t7 = call i32 @chain_hash$s.str(ptr %t6)
+  %t7 = call i32 @hash_of$s.str(ptr %t6)
   %hash.slot8 = alloca i32
   store i32 %t7, ptr %hash.slot8
   %t9 = load ptr, ptr %header
@@ -1698,7 +1666,7 @@ entry:
   %val_size.slot5 = alloca i32
   store i32 %t4, ptr %val_size.slot5
   %t6 = load ptr, ptr %key
-  %t7 = call i32 @chain_hash$s.str(ptr %t6)
+  %t7 = call i32 @hash_of$s.str(ptr %t6)
   %hash.slot8 = alloca i32
   store i32 %t7, ptr %hash.slot8
   %t9 = call ptr @null_ptr()
@@ -1837,6 +1805,24 @@ drop.local.body7:
   br label %drop.local.end7
 drop.local.end7:
   ret i32 %t78
+}
+
+define i32 @hash_of$s.str(ptr %key.param) {
+entry:
+  %key.owned = alloca i1
+  %key = alloca ptr
+  store ptr %key.param, ptr %key
+  store i1 false, ptr %key.owned
+  %t0 = load ptr, ptr %key
+  %t1 = call i32 @noria_hash_str(ptr %t0)
+  %t2 = load i1, ptr %key.owned
+  br i1 %t2, label %drop.local.body0, label %drop.local.end0
+drop.local.body0:
+  %t3 = load ptr, ptr %key
+  call void @__noria.rt.drop_str(ptr %t3)
+  br label %drop.local.end0
+drop.local.end0:
+  ret i32 %t1
 }
 
 define i32 @type_size$s.i32(i32 %sample.param) {
@@ -1987,24 +1973,6 @@ entry:
   %t1 = load i32, ptr %index
   %t2 = call i32 @drop_at$s.i32(ptr %t0, i32 %t1)
   ret i32 %t2
-}
-
-define i32 @hash_of$s.str(ptr %key.param) {
-entry:
-  %key.owned = alloca i1
-  %key = alloca ptr
-  store ptr %key.param, ptr %key
-  store i1 false, ptr %key.owned
-  %t0 = load ptr, ptr %key
-  %t1 = call i32 @noria_hash_str(ptr %t0)
-  %t2 = load i1, ptr %key.owned
-  br i1 %t2, label %drop.local.body0, label %drop.local.end0
-drop.local.body0:
-  %t3 = load ptr, ptr %key
-  call void @__noria.rt.drop_str(ptr %t3)
-  br label %drop.local.end0
-drop.local.end0:
-  ret i32 %t1
 }
 
 define i32 @load_at$s.i32(ptr %p.param, i32 %index.param) {
