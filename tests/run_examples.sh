@@ -459,13 +459,13 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "generic declaration requires at least one type parameter"
       ;;
-    test_missing_comment.noria)
+    test_missing_invariant.noria)
       expect_compile_failure_contains "${source}" \
-        "10:1: test 'add' needs exactly one '//' line between '@add' and 'test' stating the invariant it covers"
+        "12:1: '@add' must be followed by a '/INV:' line stating the invariant the test covers"
       ;;
-    test_two_comment_lines.noria)
+    test_two_invariants.noria)
       expect_compile_failure_contains "${source}" \
-        "12:1: test 'add' needs exactly one '//' line between '@add' and 'test' stating the invariant it covers"
+        "11:1: a test states exactly one invariant; expected 'test' after the '/INV:' line"
       ;;
     test_with_parameters.noria)
       expect_compile_failure_contains "${source}" \

@@ -7,13 +7,13 @@ fn main() -> i32 {
 }
 
 @square
-// Squaring two gives four.
+/INV: Squaring two gives four.
 test square() {
   assert(@square(2) == 4);
 }
 
 @square
-// Squaring three gives nine.
+/INV: Squaring three gives nine.
 test square() {
   assert(@square(3) == 9);
 }

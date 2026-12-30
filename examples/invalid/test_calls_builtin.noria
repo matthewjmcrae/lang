@@ -7,7 +7,7 @@ fn main() -> i32 {
 }
 
 @square
-// Squaring three gives nine.
+/INV: Squaring three gives nine.
 test square() {
   print_int(@square(3));
   assert(@square(3) == 9);

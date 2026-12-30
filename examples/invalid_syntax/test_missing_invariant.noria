@@ -6,7 +6,9 @@ fn main() -> i32 {
   return add(1, 2);
 }
 
+// An ordinary comment does not state a test's invariant; only a `/INV:` line does.
 @add
+// Adding one and one gives two.
 test add() {
   assert(@add(1, 1) == 2);
 }

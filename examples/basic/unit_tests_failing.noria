@@ -12,13 +12,13 @@ fn main() -> i32 {
 }
 
 @double
-// Doubling a number adds it to itself.
+/INV: Doubling a number adds it to itself.
 test double() {
   assert(@double(2) == 4);
 }
 
 @half
-// Halving rounds toward zero.
+/INV: Halving rounds toward zero.
 test half() {
   assert(@half(4) == 3);
   assert(@half(5) == 3);
