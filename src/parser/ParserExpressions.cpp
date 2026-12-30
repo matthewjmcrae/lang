@@ -283,6 +283,17 @@ namespace noria {
       break;
     }
 
+    // `call(...)?`
+    if (peek().kind == TokenKind::Question) {
+      auto* call = dynamic_cast<ast::CallExpression*>(expression.get());
+      if (call == nullptr) {
+        throw CompileError(formatDiagnostic(peek().location, "'?' must follow a function call"));
+      }
+      advance();
+      call->propagatesInvalidInput = true;
+      bodyCanReturnInvalidInput_ = true;
+    }
+
     return expression;
   }
 
@@ -324,6 +335,12 @@ namespace noria {
     if (peek().kind == TokenKind::Integer) {
       const Token& integer = advance();
       return std::make_unique<ast::IntegerLiteral>(parseIntegerToken(integer), integer.location);
+    }
+
+    if (peek().kind == TokenKind::InvalidInput) {
+      throw CompileError(formatDiagnostic(
+          peek().location, "INVALID_INPUT is not a value; it can only be returned with "
+                           "'return INVALID_INPUT;'"));
     }
 
     throw CompileError(formatDiagnostic(peek().location, "expected expression"));

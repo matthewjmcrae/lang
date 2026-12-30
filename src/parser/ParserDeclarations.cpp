@@ -167,10 +167,33 @@ namespace noria {
       function.implTag = *tag;
     }
 
+    bodyCanReturnInvalidInput_ = false;
     function.body = parseBlock();
+    function.canReturnInvalidInput = bodyCanReturnInvalidInput_;
 
     typeParamsInScope_ = std::move(savedTypeParams);
 
+    return function;
+  }
+
+  // `[allvalid]` before a function declaration: the function never returns INVALID_INPUT.
+  // `allvalid` is only a word here, so it stays usable as an ordinary name elsewhere.
+  ast::Function Parser::parseMarkedFunction() {
+    expect(TokenKind::LeftBracket, "expected '[' before function marker");
+    const Token& marker = expect(TokenKind::Identifier, "expected function marker '[allvalid]'");
+    if (marker.text != "allvalid") {
+      throw CompileError(formatDiagnostic(marker.location, "unknown function marker '" +
+                                                               marker.text +
+                                                               "'; expected '[allvalid]'"));
+    }
+    expect(TokenKind::RightBracket, "expected ']' after 'allvalid'");
+    if (peek().kind != TokenKind::Fn) {
+      throw CompileError(
+          formatDiagnostic(peek().location, "expected function declaration after '[allvalid]'"));
+    }
+
+    ast::Function function = parseFunction();
+    function.allValid = true;
     return function;
   }
 
@@ -227,7 +250,9 @@ namespace noria {
 
     const std::unordered_set<std::string> savedTypeParams = std::move(typeParamsInScope_);
     typeParamsInScope_.clear();
+    bodyCanReturnInvalidInput_ = false;
     function.body = parseBlock();
+    function.canReturnInvalidInput = bodyCanReturnInvalidInput_;
     typeParamsInScope_ = std::move(savedTypeParams);
 
     return function;

@@ -54,6 +54,7 @@ namespace noria::ast {
         auto call = std::make_unique<CallExpression>(
             node.callee, cloneExpressionList(node.arguments), node.location);
         call->callsTestTarget = node.callsTestTarget;
+        call->propagatesInvalidInput = node.propagatesInvalidInput;
         expression_ = std::move(call);
       }
 
@@ -89,7 +90,9 @@ namespace noria::ast {
         if (node.expression) {
           expression = cloneChild(*node.expression);
         }
-        statement_ = std::make_unique<ReturnStatement>(std::move(expression), node.location);
+        auto statement = std::make_unique<ReturnStatement>(std::move(expression), node.location);
+        statement->invalidInput = node.invalidInput;
+        statement_ = std::move(statement);
       }
 
       void visit(const LetStatement& node) override {
@@ -233,6 +236,8 @@ namespace noria::ast {
     cloned.returnType = function.returnType;
     cloned.location = function.location;
     cloned.implTag = function.implTag;
+    cloned.allValid = function.allValid;
+    cloned.canReturnInvalidInput = function.canReturnInvalidInput;
     cloned.test = function.test;
     cloned.typeParams.reserve(function.typeParams.size());
     for (const auto& typeParam : function.typeParams) {

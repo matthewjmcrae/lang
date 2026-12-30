@@ -151,6 +151,8 @@ namespace noria::ast {
     std::vector<std::unique_ptr<Expression>> arguments;
     // True for `@name(...)`, which calls the enclosing test's target.
     bool callsTestTarget = false;
+    // True for `name(...)?`: if the call returns INVALID_INPUT, so does the enclosing function.
+    bool propagatesInvalidInput = false;
   };
 
   struct ArrayLiteral final : Expression {
@@ -226,6 +228,8 @@ namespace noria::ast {
 
     // A null expression represents a bare `return;` from a void function.
     std::unique_ptr<Expression> expression;
+    // True for `return INVALID_INPUT;`, which has no expression whatever the return type.
+    bool invalidInput = false;
   };
 
   struct LetStatement final : Statement {
@@ -340,6 +344,11 @@ namespace noria::ast {
     std::vector<Parameter> parameters;
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
+    // True when declared `[allvalid]`: a promise that the function never returns INVALID_INPUT.
+    bool allValid = false;
+    // True when the body holds `return INVALID_INPUT;` or a `?` call. The parser sets it, so it
+    // is known for every function before any body is type-checked.
+    bool canReturnInvalidInput = false;
     // Set only for `test` declarations. A test is a void, parameterless function named
     // `<test name>_test`, so the later stages treat it like any other function.
     std::optional<TestDecl> test;

@@ -31,6 +31,7 @@ namespace noria {
     const Token& expect(TokenKind kind, std::string_view message);
 
     ast::Function parseFunction();
+    ast::Function parseMarkedFunction();
     ast::Function parseTest();
     ast::StructDecl parseStructDecl();
     ast::ImportDecl parseImportDecl();
@@ -84,6 +85,8 @@ namespace noria {
     std::span<const Token> tokens_;
     std::size_t index_ = 0;
     bool structLiteralAllowed_ = true;
+    // Set when the body being parsed holds `return INVALID_INPUT;` or a `?` call.
+    bool bodyCanReturnInvalidInput_ = false;
     std::unordered_set<std::string> typeParamsInScope_;
     std::unordered_set<std::string> structNames_;
   };

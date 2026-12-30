@@ -26,7 +26,7 @@ namespace noria {
 
       void visit(const ast::ReturnStatement& node) override {
         printIndent(out_, indent_);
-        out_ << "Return\n";
+        out_ << (node.invalidInput ? "Return INVALID_INPUT\n" : "Return\n");
         if (node.expression) {
           AstPrintVisitor child(out_, indent_ + 1);
           node.expression->accept(child);
@@ -139,7 +139,8 @@ namespace noria {
 
       void visit(const ast::CallExpression& node) override {
         printIndent(out_, indent_);
-        out_ << "Call " << (node.callsTestTarget ? "@" : "") << node.callee << "\n";
+        out_ << "Call " << (node.callsTestTarget ? "@" : "") << node.callee
+             << (node.propagatesInvalidInput ? "?" : "") << "\n";
 
         AstPrintVisitor child(out_, indent_ + 1);
         for (const auto& argument : node.arguments) {
@@ -299,6 +300,9 @@ namespace noria {
       }
       if (function.test) {
         out << " test " << function.test->name << " @" << function.test->target;
+      }
+      if (function.allValid) {
+        out << " [allvalid]";
       }
       out << "\n";
       printBlock("Block", function.body, out, indent + 1);
