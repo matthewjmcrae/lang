@@ -32,7 +32,7 @@ Locally you need `clang++` and `rustc` on `PATH` (or set `CXX` / `RUSTC`). `--sk
 ## Method
 
 **Same work in every language.** Each program implements one algorithm in all three languages, with the same input data and the same printed checksum. Input data comes from one 32-bit linear congruential generator (`state = state * 1103515245 + 12345`, value = bits 16–30). Noria has no command-line arguments, stdin or clock yet, so the problem size is compiled into each binary:
-- Noria gets a generated `fn bench_size() -> i32`.
+- Noria gets a generated `[allvalid] fn bench_size() -> i32`.
 - C++ gets a generated `bench_size.h`.
 - Rust gets `include!(concat!(env!("OUT_DIR"), "/bench_size.rs"))`.
 

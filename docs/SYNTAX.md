@@ -17,6 +17,7 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 | **Top-level declaration order is independent**     | Struct and function declarations are collected before bodies are checked, enabling forward calls and mutual references where the types can be resolved. Imports alone must precede declarations.                                                                                                                                                        | `main` may call a later declared helper.                            |
 | **Names are case-insensitive**                     | The lexer lowercases identifiers and keywords. String contents retain their case.                                                                                                                                                                                                                                                                       | `val`, and `Val` are the same identifier.                           |
 | **Returns are explicit on every completing path**  | Value functions use `return expr;`; void functions use `return;`.  `return`s are required to be included in void functions                                                                                                                                                                                                                               | Both branches of an exhaustive `if` may return.                     |
+| **Invalid input is part of every function**        | Any function may `return INVALID_INPUT;`, whatever its return type, and its caller must check the result with `if INVALID(...)` or pass it on with `?`. A function that never does this must say so with `[allvalid]` before its keyword. See [Invalid input](#invalid-input).                                                                                                                                                 |
 
 ### Default values
 
@@ -72,7 +73,7 @@ A Noria program is a list of optional import declarations followed by struct and
 import std::dictionary::{Dictionary, dictionary_insert, dictionary_len, dictionary_new,
                          dictionary_remove};
 
-fn heap_n(n: i32) -> str {
+[allvalid] fn heap_n(n: i32) -> str {
   let s: str = "";
   let i: i32 = 0;
   while i < n {
@@ -291,16 +292,20 @@ wrapper), `helper` for logic that exists to serve one caller (merge, a partition
 for functions whose interesting structure is recursion. The compiler does not yet check that a
 `recfn` actually recurses; strict enforcement is planned (see [Planned changes](#planned-changes)).
 
+Every function except `main` either can return `INVALID_INPUT` or is marked `[allvalid]` before
+its keyword; see [Invalid input](#invalid-input). The functions in this section never reject
+their arguments, so they are marked.
+
 ```noria
-util add(a: i32, b: i32) -> i32 {
+[allvalid] util add(a: i32, b: i32) -> i32 {
   return a + b;
 }
 
-util add_swapped(i32: a, b: i32) -> i32 {
+[allvalid] util add_swapped(i32: a, b: i32) -> i32 {
   return a + b;
 }
 
-recfn factorial(n: i32) -> i32 {
+[allvalid] recfn factorial(n: i32) -> i32 {
   if n <= 1 {
     return 1;
   } else {
@@ -320,7 +325,7 @@ Empty array literals still need an expected element type, so `return [];` cannot
 Every function must explicitly return on each control-flow path that can reach the end of its body. Non-void functions use `return <value>;`; void procedures use `return;`. A `while` loop is conservatively considered capable of ending, including `while true`. Statements that follow an `if`/`else` where both branches return are still type-checked, but codegen does not emit them (unreachable).
 
 ```noria
-fn announce(value: i32) -> void {
+[allvalid] fn announce(value: i32) -> void {
   print_int(value);
   return;
 }
@@ -334,7 +339,7 @@ fn main() -> i32 {
 Recursion is supported:
 
 ```noria
-recfn factorial(n: i32) -> i32 {
+[allvalid] recfn factorial(n: i32) -> i32 {
   if n <= 1 {
     return 1;
   } else {
@@ -348,7 +353,7 @@ recfn factorial(n: i32) -> i32 {
 Functions may declare one or more type parameters in angle brackets after the name:
 
 ```noria
-fn id<T>(x: T) -> T {
+[allvalid] fn id<T>(x: T) -> T {
   return x;
 }
 
@@ -368,11 +373,162 @@ implementation shares the same public signature and is chosen at specialization 
 inferred implementation tag in the type arguments:
 
 ```noria
-fn kind<T, I>(b: Box<T, I>) -> i32 impl arr { return 1; }
-fn kind<T, I>(b: Box<T, I>) -> i32 impl list { return 2; }
+[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl arr { return 1; }
+[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl list { return 2; }
 ```
 
 A tagged generic family must provide an implementation for every tag used at call sites. Mixing tagged and untagged bodies for the same name is rejected.
+
+## Invalid input
+
+Any function can reject its arguments by returning `INVALID_INPUT`, whatever its return type. The
+caller cannot use the result until it has checked it or passed it on to its own caller.
+
+```noria
+recfn factorial(n: i32) -> i32 {
+  if n < 0 {
+    return INVALID_INPUT;
+  }
+  if n <= 1 {
+    return 1;
+  }
+  return n * factorial(n - 1)?;
+}
+
+[allvalid] fn factorial_or_zero(n: i32) -> i32 {
+  let result = factorial(n);
+  if INVALID(result) {
+    result = 0;
+  }
+  return result;
+}
+
+fn main() -> i32 {
+  return factorial_or_zero(-3);
+}
+```
+
+### Which functions can return it
+
+- `return INVALID_INPUT;` is allowed in a function of any return type, including `void`. It is
+  not allowed in `main` or in a test.
+- A function can return `INVALID_INPUT` if its body contains `return INVALID_INPUT;` or a call
+  followed by `?`. Such a function takes no marker.
+- Every other function must be marked `[allvalid]` before its function keyword. The marker is a
+  promise the compiler checks: a marked function that can return `INVALID_INPUT` is a compile
+  error, and so is an unmarked function that cannot.
+- `main` can never return `INVALID_INPUT` and needs no marker. `[allvalid]` on `main` is accepted.
+  Tests take no marker.
+- All implementations of a tag-selected generic function must agree: either every one can return
+  `INVALID_INPUT` or none can.
+- `return INVALID_INPUT;` gives return-type inference nothing to work with. A function whose only
+  returns are `return INVALID_INPUT;` needs an explicit `-> Type`.
+- Every standard library function is `[allvalid]`. Operations such as an out-of-range
+  `sequence_get` still trap.
+
+`INVALID_INPUT` is a reserved word and `INVALID` is a builtin name, so neither can name a
+function. `allvalid` is only special inside the brackets.
+
+### Checking a result
+
+A call to a function that can return `INVALID_INPUT` is a compile error unless it takes one of
+these forms:
+
+| Form | Meaning |
+|------|---------|
+| `let r = f(x);` or `r = f(x);`, then `if INVALID(r) { ... }` | Store the result in a local, then check it. The call must be the whole right-hand side, the target must be a plain local (not a field or an element), and the `if` must be the very next statement. |
+| `INVALID(f(x))` | A `bool` that is true when the call returned `INVALID_INPUT`. The call's value is discarded. This is how the result of a `void` function is checked. |
+| `f(x)?` | Propagate: see [Propagating with `?`](#propagating-with-). |
+| `assert(...)` in a test | See [Tests](#tests). |
+
+`INVALID(local)` is only allowed as the whole condition of the `if` that follows the assignment.
+There is no `== INVALID_INPUT` comparison.
+
+Inside the `if INVALID(r)` block, `r` holds no usable value:
+
+- Reading `r` before it has been assigned is a compile error.
+- Every path that reaches the end of the block must assign `r` or return. An assignment inside a
+  `while` loop does not count, because the loop body may not run.
+- An `else` branch is allowed. There, and after the `if`, `r` is an ordinary valid value.
+
+```noria
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+fn require_positive(n: i32) -> void {
+  if n <= 0 {
+    return INVALID_INPUT;
+  }
+  return;
+}
+
+[allvalid] fn half_percent(n: i32) -> i32 {
+  if INVALID(require_positive(n)) {
+    return -1;
+  }
+  let result = half(n);
+  if INVALID(result) {
+    result = 0;
+  } else {
+    result = result * 100;
+  }
+  return result;
+}
+
+fn main() -> i32 {
+  return half_percent(10);
+}
+```
+
+### Propagating with `?`
+
+`f(x)?` returns `INVALID_INPUT` from the current function if the call returned it, and otherwise
+evaluates to the call's value.
+
+- The current function must itself be able to return `INVALID_INPUT`, so `?` is not allowed in an
+  `[allvalid]` function, in `main` or in a test. A function that uses `?` takes no marker.
+- The call must be to a function that can return `INVALID_INPUT`.
+- `f(x)?` may be the whole value of a `let`, an assignment, a `return`, or a call statement
+  (`require_positive(n)?;`).
+- It may also sit inside a larger expression, but then every value in that statement's expression
+  must be an `i32`, `f64` or `bool`. With a `str`, array or struct value in the expression, store
+  the call in a local first:
+
+```noria
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+fn quarter(n: i32) -> i32 {
+  return half(half(n)?)?;
+}
+
+fn describe(n: i32) -> str {
+  let value = half(n)?;
+  if value > 10 {
+    return "big";
+  }
+  return "small";
+}
+
+fn main() -> i32 {
+  let result = quarter(12);
+  if INVALID(result) {
+    return 1;
+  }
+  if INVALID(describe(3)) {
+    return result;
+  }
+  return 0;
+}
+```
 
 ## Tests
 
@@ -383,7 +539,7 @@ with `assert`. A function may have several tests, each with its own name; a test
 target's name:
 
 ```noria
-fn add(a: i32, b: i32) -> i32 {
+[allvalid] fn add(a: i32, b: i32) -> i32 {
   return a + b;
 }
 
@@ -409,10 +565,16 @@ Rules:
 - A test has no parameters, type parameters, or return type. A final `return;` is optional.
 - The target must be a function defined in, or imported into, the same file. It cannot be `main`
   or call `main` (directly or indirectly).
-- A test may call only its target and `assert`: no other function or builtin, including ones its
-  target calls and `print`. The target must be called with `@`; `@name(...)` is not allowed
-  outside a test, or with a name other than the test's target.
+- A test may call only its target, `assert` and `INVALID`: no other function or builtin,
+  including ones its target calls and `print`. The target must be called with `@`; `@name(...)`
+  is not allowed outside a test, or with a name other than the test's target.
 - `assert(cond)` is only allowed inside a test.
+- A target that can return `INVALID_INPUT` (see [Invalid input](#invalid-input)) may be called
+  directly inside `assert(...)` without a check. `assert(INVALID(@name(...)))` passes when the
+  call returns `INVALID_INPUT`. Any other assertion fails when a target call in it returns
+  `INVALID_INPUT`, even if the condition would otherwise hold. Outside `assert`, the usual rule
+  applies: store the result and check it with `if INVALID(...)`. `?` and `return INVALID_INPUT;`
+  are not allowed in a test.
 - Test names are unique. A test is compiled as a function named `<test name>_test`, so no other
   function may have that name. Tests cannot be called by name.
 
@@ -429,6 +591,12 @@ test add ... ok
   assertion failed at 21:3
 test half ... FAILED
 1 passed; 1 failed
+```
+
+An assertion that fails because its target returned `INVALID_INPUT` names the target:
+
+```text
+  assertion failed at 24:3: half returned INVALID_INPUT
 ```
 
 The runner exits with status 0 if every test passed and 1 otherwise. A runtime trap inside a test
@@ -675,7 +843,7 @@ fn main() -> i32 {
 `else if` chains additional conditions:
 
 ```noria
-fn classify(value: i32) -> i32 {
+[allvalid] fn classify(value: i32) -> i32 {
   if value < 0 {
     return 1;
   } else if value == 0 {
@@ -779,7 +947,7 @@ String literals use double quotes. Supported escape sequences are `\n`, `\t`, `\
 `str` values can be stored in locals and passed as function parameters:
 
 ```noria
-fn greet(name: str) -> i32 {
+[allvalid] fn greet(name: str) -> i32 {
   print(name);
   return 0;
 }
@@ -810,7 +978,7 @@ String indexing is read-only; `s[i] = expr` is rejected at type check.
 Example:
 
 ```noria
-fn sum(values: [i32], count: i32) -> i32 {
+[allvalid] fn sum(values: [i32], count: i32) -> i32 {
   let total: i32 = 0;
   let index: i32 = 0;
 
@@ -916,6 +1084,7 @@ Noria provides a small set of builtin functions:
 | `pow` | 2 | `f64`, `f64` | `f64` |
 | `len` | 1 | `str` or array | `i32` |
 | `assert` | 1 | `bool` | `void` (only inside a `test`; see [Tests](#tests)) |
+| `INVALID` | 1 | a checked local, or a call that can return `INVALID_INPUT` | `bool` (see [Invalid input](#invalid-input)) |
 
 Builtin names are reserved. Declaring a user function whose name matches a builtin
 (`print`, `print_int`, `len`, and the rest of the table) is a type error at the
@@ -1025,7 +1194,7 @@ fn main() -> i32 {
 ## Complete Example
 
 ```noria
-fn adjust(value: i32) -> i32 {
+[allvalid] fn adjust(value: i32) -> i32 {
   let result: i32 = value;
   let small: bool = result < 10;
 
@@ -1069,6 +1238,9 @@ Noria currently does not support:
 - `Sequence<T>` elements that are structs
 - `[T]` arrays whose element type `T` is a struct
 - nested `Sequence`, `Dictionary`, or `Set` element types
+- `?` inside a larger expression that also holds a `str`, array or struct value (store the call
+  in a local first)
+- checking an `INVALID_INPUT` result anywhere but the statement after it is stored
 
 ## Planned changes
 
