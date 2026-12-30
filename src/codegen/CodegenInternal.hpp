@@ -43,6 +43,8 @@ namespace noria::codegen_detail {
   struct FunctionBinding {
     Type returnType;
     std::vector<Type> parameterTypes;
+    // True when the function can return INVALID_INPUT; see llvmReturnType.
+    bool canReturnInvalidInput = false;
   };
 
   struct StructLayout {
@@ -54,6 +56,9 @@ namespace noria::codegen_detail {
   // Set by a failed `assert`; the test runner clears it before each test. Defined only when
   // compiling with TestMode::Run, the only mode in which `assert` reaches codegen.
   inline constexpr std::string_view testFailedFlag = "@__noria.test.failed";
+  // Set when a target call inside the running `assert` returned INVALID_INPUT. Each `assert`
+  // clears it first. Defined in the same mode as testFailedFlag.
+  inline constexpr std::string_view testInvalidInputFlag = "@__noria.test.invalid_input";
 
   struct ModuleCodegenContext {
     ModuleCodegenContext(const std::unordered_map<std::string, std::vector<Type>>& functionTypeArgs,
@@ -76,6 +81,22 @@ namespace noria::codegen_detail {
     ModuleCodegenContext& module;
     std::string currentFunctionName;
     std::vector<Scope> scopes;
+    // The current function's return type and whether it can return INVALID_INPUT.
+    Type returnType = Type::voidType();
+    bool canReturnInvalidInput = false;
+    // The target of the test being generated; empty outside a test.
+    std::string testTarget;
+
+    // The INVALID_INPUT flag (an i1 value) of the latest call that neither propagated it with
+    // `?` nor reported it to an `assert`. The `let`, assignment or `INVALID(call)` that owns
+    // the call takes it.
+    std::string callInvalidFlag;
+    // The flag of the call just stored in a local, for the `if INVALID(local)` that follows.
+    std::string uncheckedLocalFlag;
+    // The call being checked by `INVALID(call)`, which an enclosing `assert` must not report.
+    const ast::CallExpression* checkedCall = nullptr;
+    // True while generating the argument of `assert`.
+    bool insideAssert = false;
 
     bool declareLocal(const std::string& name, LocalBinding binding, bool managed);
     const LocalBinding& lookupLocal(const std::string& name) const;
@@ -108,9 +129,17 @@ namespace noria::codegen_detail {
     throw CompileError("codegen: unknown local variable '" + name + "'");
   }
 
-  // Emits `call @callee(args...)` and returns the result temporary ("" for a void callee).
+  // The LLVM return type of a function. One that can return INVALID_INPUT returns a leading
+  // i1 flag with its value, `{ i1, T }`, or the flag alone when it returns void. Every other
+  // function keeps its plain type, so only functions that need the flag pay for it.
+  std::string llvmReturnType(const Type& returnType, bool canReturnInvalidInput);
+  // Emits `call @callee(args...)` and returns the result temporary ("" when nothing is returned).
   std::string emitCall(IREmitter&, const std::string& callee, const Type& returnType,
-                       const std::vector<Value>& arguments);
+                       const std::vector<Value>& arguments, bool canReturnInvalidInput = false);
+  // Emits `ret` for the current function, adding the INVALID_INPUT flag where it has one.
+  // `value` is ignored for a void function.
+  void emitFunctionReturn(IREmitter&, const FunctionCodegenContext&, const std::string& value,
+                          bool invalidInput);
   Value emitStandardContainerCall(StandardContainer, ContainerOperation, const std::vector<Type>&,
                                   const std::vector<Value>&, IREmitter&, FunctionCodegenContext&);
   std::vector<Type> specializedStructTypeArgs(const Type&, const FunctionCodegenContext&);
@@ -206,6 +235,8 @@ namespace noria::codegen_detail {
                          const ExpressionEmitter&) const;
     Value emitAssertBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                             const ExpressionEmitter&) const;
+    Value emitInvalidBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
+                             const ExpressionEmitter&) const;
     Value emitRtAllocBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                              const ExpressionEmitter&) const;
     Value emitRtReallocBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
@@ -316,6 +347,9 @@ namespace noria::codegen_detail {
         const ast::IndexExpression&, IREmitter&, FunctionCodegenContext&,
         LLVMGenerator::OwnershipMode ownership = LLVMGenerator::OwnershipMode::Own) const;
     Value emitCheckedF64ToI32Cast(const Value&, IREmitter&, FunctionCodegenContext&) const;
+    std::string splitInvalidInputResult(const ast::CallExpression&, const Type&,
+                                        const std::string&, IREmitter&,
+                                        FunctionCodegenContext&) const;
     const ModuleEmitter& module() const { return *module_; }
 
     const MemoryEmitter& memory_;
@@ -427,6 +461,7 @@ namespace noria::codegen_detail {
     Value emitDefaultValue(const Type&, IREmitter&, FunctionCodegenContext&) const;
     void emitDefaultStore(const Type&, const std::string&, IREmitter&,
                           FunctionCodegenContext&) const;
+    void emitInvalidInputReturn(IREmitter&, FunctionCodegenContext&) const;
     HashTable<std::string, FunctionBinding>
     collectFunctionBindings(const ast::Module&) const;
 

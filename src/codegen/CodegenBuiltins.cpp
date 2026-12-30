@@ -29,7 +29,7 @@ namespace noria::codegen_detail {
   }
 
   std::optional<BuiltinEmitter::BuiltinFn> BuiltinEmitter::builtinEmitterFor(BuiltinId id) const {
-    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 25> emitters{{
+    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 26> emitters{{
         {BuiltinId::Println, &BuiltinEmitter::emitPrintlnBuiltin},
         {BuiltinId::Print, &BuiltinEmitter::emitPrintBuiltin},
         {BuiltinId::PrintInt, &BuiltinEmitter::emitPrintIntBuiltin},
@@ -39,6 +39,7 @@ namespace noria::codegen_detail {
         {BuiltinId::Pow, &BuiltinEmitter::emitPowBuiltin},
         {BuiltinId::Len, &BuiltinEmitter::emitLenBuiltin},
         {BuiltinId::Assert, &BuiltinEmitter::emitAssertBuiltin},
+        {BuiltinId::Invalid, &BuiltinEmitter::emitInvalidBuiltin},
         {BuiltinId::RtAlloc, &BuiltinEmitter::emitRtAllocBuiltin},
         {BuiltinId::RtRealloc, &BuiltinEmitter::emitRtReallocBuiltin},
         {BuiltinId::RtRelease, &BuiltinEmitter::emitRtReleaseBuiltin},
@@ -303,26 +304,80 @@ namespace noria::codegen_detail {
   Value BuiltinEmitter::emitAssertBuiltin(const ast::CallExpression& call, IREmitter& emitter,
                                           FunctionCodegenContext& context,
                                           const ExpressionEmitter& expressions) const {
+    const std::string invalidInputFlag(testInvalidInputFlag);
+    emitter.line("store i1 false, ptr " + invalidInputFlag);
+    context.insideAssert = true;
     const Value condition = expressions.generateRvalue(*call.arguments[0], emitter, context);
+    context.insideAssert = false;
+
     const std::string labelId = std::to_string(emitter.freshLabelId());
+    const std::string invalidLabel = "assert.invalid" + labelId;
+    const std::string checkedLabel = "assert.checked" + labelId;
     const std::string failLabel = "assert.fail" + labelId;
     const std::string okLabel = "assert.ok" + labelId;
+    const std::string failedAt = "  assertion failed at " + std::to_string(call.location.line) +
+                                 ":" + std::to_string(call.location.column);
+    const auto emitFailure = [&](const std::string& message) {
+      const std::string messagePointer = memory_.emitCStringPointer(message, emitter, context);
+      const std::string formatPointer = emitter.freshTemp();
+      emitter.line(formatPointer +
+                   " = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0");
+      emitter.line("call i32 (ptr, ...) @printf(ptr " + formatPointer + ", ptr " +
+                   messagePointer + ")");
+      emitter.line("call i32 @fflush(ptr null)");
+      emitter.line("store i1 true, ptr " + std::string(testFailedFlag));
+      emitter.emitBranch(okLabel);
+    };
+
+    // A target call in the condition that returned INVALID_INPUT fails the assertion, even if
+    // the default value it carried happens to satisfy the condition.
+    const std::string sawInvalidInput = emitter.freshTemp();
+    emitter.line(sawInvalidInput + " = load i1, ptr " + invalidInputFlag);
+    emitter.emitCondBranch(sawInvalidInput, invalidLabel, checkedLabel);
+
+    emitter.emitLabel(invalidLabel);
+    emitFailure(failedAt + ": " + context.testTarget + " returned INVALID_INPUT\n");
+
+    emitter.emitLabel(checkedLabel);
     emitter.emitCondBranch(condition.text, okLabel, failLabel);
 
     emitter.emitLabel(failLabel);
-    const std::string message = "  assertion failed at " + std::to_string(call.location.line) +
-                                ":" + std::to_string(call.location.column) + "\n";
-    const std::string messagePointer = memory_.emitCStringPointer(message, emitter, context);
-    const std::string formatPointer = emitter.freshTemp();
-    emitter.line(formatPointer + " = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0");
-    emitter.line("call i32 (ptr, ...) @printf(ptr " + formatPointer + ", ptr " + messagePointer +
-                 ")");
-    emitter.line("call i32 @fflush(ptr null)");
-    emitter.line("store i1 true, ptr " + std::string(testFailedFlag));
-    emitter.emitBranch(okLabel);
+    emitFailure(failedAt + "\n");
 
     emitter.emitLabel(okLabel);
     return Value{"", Type::voidType()};
+  }
+
+  // `INVALID(local)` reads the flag of the call just stored in the local. `INVALID(call)`
+  // makes the call, drops its value and yields its flag.
+  Value BuiltinEmitter::emitInvalidBuiltin(const ast::CallExpression& call, IREmitter& emitter,
+                                           FunctionCodegenContext& context,
+                                           const ExpressionEmitter& expressions) const {
+    const ast::Expression& operand = *call.arguments[0];
+    if (dynamic_cast<const ast::IdentifierExpression*>(&operand) != nullptr) {
+      std::string flag = std::exchange(context.uncheckedLocalFlag, {});
+      if (flag.empty()) {
+        throw CompileError("codegen: INVALID(local) does not follow a call that can return "
+                           "INVALID_INPUT");
+      }
+      return Value{std::move(flag), Type::boolean()};
+    }
+
+    const auto* checkedCall = dynamic_cast<const ast::CallExpression*>(&operand);
+    if (checkedCall == nullptr) {
+      throw CompileError("codegen: INVALID(...) expects a local or a call");
+    }
+    const ast::CallExpression* outerCall = std::exchange(context.checkedCall, checkedCall);
+    context.callInvalidFlag.clear();
+    const Value value = expressions.generateRvalue(operand, emitter, context);
+    context.checkedCall = outerCall;
+    ownership_.emitReleaseIfOwned(value, emitter, context);
+
+    std::string flag = std::exchange(context.callInvalidFlag, {});
+    if (flag.empty()) {
+      throw CompileError("codegen: INVALID(call) expects a call that can return INVALID_INPUT");
+    }
+    return Value{std::move(flag), Type::boolean()};
   }
 
   Value BuiltinEmitter::emitRtTrapBuiltin(const ast::CallExpression& call, IREmitter& emitter,

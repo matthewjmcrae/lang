@@ -24,6 +24,7 @@ namespace noria::codegen_detail {
     const bool runTests = testMode == TestMode::Run;
     if (runTests) {
       context.globals << testFailedFlag << " = internal global i1 false\n";
+      context.globals << testInvalidInputFlag << " = internal global i1 false\n";
       // The runner flushes stdout after each line so a trap in a later test cannot lose it.
       context.globals << "declare i32 @fflush(ptr)\n";
     }
@@ -215,6 +216,18 @@ namespace noria::codegen_detail {
     emitter.emitStore(type, value.text, slot);
   }
 
+  // `return INVALID_INPUT;`, and the early return of a `?` call. The flag travels with the
+  // return type's default value, so the caller always receives a value it can use and drop.
+  void ModuleEmitter::emitInvalidInputReturn(IREmitter& emitter,
+                                             FunctionCodegenContext& context) const {
+    ownership_.emitDropScopes(context.scopes, emitter, context);
+    std::string value;
+    if (context.returnType != Type::voidType()) {
+      value = emitDefaultValue(context.returnType, emitter, context).text;
+    }
+    emitFunctionReturn(emitter, context, value, true);
+  }
+
   HashTable<std::string, FunctionBinding>
   ModuleEmitter::collectFunctionBindings(const ast::Module& module) const {
     HashTable<std::string, FunctionBinding> functions;
@@ -230,6 +243,7 @@ namespace noria::codegen_detail {
                            "' has an unresolved return type");
       }
       binding.returnType = *function.returnType;
+      binding.canReturnInvalidInput = function.canReturnInvalidInput;
       for (const auto& parameter : function.parameters) {
         binding.parameterTypes.push_back(parameter.type);
       }
@@ -246,14 +260,16 @@ namespace noria::codegen_detail {
       throw CompileError("codegen: function '" + function.name + "' has an unresolved return type");
     }
     const Type returnType = *function.returnType;
-    if (function.canReturnInvalidInput) {
-      throw CompileError("codegen: function '" + function.name +
-                         "' can return INVALID_INPUT, which codegen does not support yet");
+    context.returnType = returnType;
+    context.canReturnInvalidInput = function.canReturnInvalidInput;
+    if (function.test) {
+      context.testTarget = function.test->target;
     }
 
     std::ostringstream out;
     IREmitter emitter(out);
-    out << "define " << LLVMType(returnType) << " @" << function.name << "(";
+    out << "define " << llvmReturnType(returnType, function.canReturnInvalidInput) << " @"
+        << function.name << "(";
     for (std::size_t index{}; index < function.parameters.size(); ++index) {
       const auto& parameter = function.parameters[index];
       const Type parameterType = parameter.type;

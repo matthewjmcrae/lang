@@ -4,6 +4,7 @@
 
 #include <stdint.h>
 #include <string>
+#include <utility>
 
 namespace noria::codegen_detail {
 
@@ -16,10 +17,13 @@ namespace noria::codegen_detail {
 
   void StatementEmitter::StatementVisitor::visit(const ast::LetStatement& letStatement) {
     std::optional<Value> initializer;
+    context_.callInvalidFlag.clear();
     if (letStatement.initializer) {
       initializer = state_.expressions_.generateRvalue(*letStatement.initializer, emitter_,
                                                        context_, letStatement.declaredType);
     }
+    // Set only when the initializer is a call that can return INVALID_INPUT.
+    context_.uncheckedLocalFlag = std::exchange(context_.callInvalidFlag, {});
 
     const Type localType =
         letStatement.declaredType ? *letStatement.declaredType : initializer->type;
@@ -66,12 +70,18 @@ namespace noria::codegen_detail {
   }
 
   void StatementEmitter::StatementVisitor::visit(const ast::ReturnStatement& returnStatement) {
+    if (returnStatement.invalidInput) {
+      state_.module().emitInvalidInputReturn(emitter_, context_);
+      returned_ = true;
+      return;
+    }
+
     if (!returnStatement.expression) {
       if (expectedReturnType_ != Type::voidType()) {
         throw CompileError("codegen: non-void function returned without a value");
       }
       state_.ownership_.emitDropScopes(context_.scopes, emitter_, context_);
-      emitter_.line("ret void");
+      emitFunctionReturn(emitter_, context_, "", false);
       returned_ = true;
       return;
     }
@@ -127,7 +137,7 @@ namespace noria::codegen_detail {
     }
 
     state_.ownership_.emitDropScopes(context_.scopes, emitter_, context_);
-    emitter_.line("ret " + LLVMType(expectedReturnType_) + " " + returnValue.text);
+    emitFunctionReturn(emitter_, context_, returnValue.text, false);
     returned_ = true;
   }
 
@@ -144,8 +154,11 @@ namespace noria::codegen_detail {
     const LocalBinding local =
         state_.places_.generatePlace(*assignmentStatement.lhs, emitter_, context_);
 
+    context_.callInvalidFlag.clear();
     const Value rvalue = state_.expressions_.generateRvalue(*assignmentStatement.rhs, emitter_,
                                                            context_, local.type);
+    // Set only when the value is a call that can return INVALID_INPUT.
+    context_.uncheckedLocalFlag = std::exchange(context_.callInvalidFlag, {});
     state_.ownership_.emitAssignPlace(local, rvalue, emitter_, context_);
     returned_ = false;
   }

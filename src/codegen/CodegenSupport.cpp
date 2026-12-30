@@ -104,13 +104,51 @@ namespace noria {
       return *witness;
     }
 
+    std::string llvmReturnType(const Type& returnType, bool canReturnInvalidInput) {
+      if (!canReturnInvalidInput) {
+        return LLVMType(returnType);
+      }
+      if (returnType == Type::voidType()) {
+        return "i1";
+      }
+      return "{ i1, " + LLVMType(returnType) + " }";
+    }
+
+    void emitFunctionReturn(IREmitter& emitter, const FunctionCodegenContext& context,
+                            const std::string& value, bool invalidInput) {
+      const bool returnsVoid = context.returnType == Type::voidType();
+      if (!context.canReturnInvalidInput) {
+        if (invalidInput) {
+          throw CompileError("codegen: function '" + context.currentFunctionName +
+                             "' cannot return INVALID_INPUT");
+        }
+        emitter.line(returnsVoid ? "ret void"
+                                 : "ret " + LLVMType(context.returnType) + " " + value);
+        return;
+      }
+
+      const std::string flag = invalidInput ? "true" : "false";
+      if (returnsVoid) {
+        emitter.line("ret i1 " + flag);
+        return;
+      }
+      const std::string aggregate = llvmReturnType(context.returnType, true);
+      const std::string withFlag = emitter.freshTemp();
+      emitter.line(withFlag + " = insertvalue " + aggregate + " poison, i1 " + flag + ", 0");
+      const std::string withValue = emitter.freshTemp();
+      emitter.line(withValue + " = insertvalue " + aggregate + " " + withFlag + ", " +
+                   LLVMType(context.returnType) + " " + value + ", 1");
+      emitter.line("ret " + aggregate + " " + withValue);
+    }
+
     std::string emitCall(IREmitter& emitter, const std::string& callee, const Type& returnType,
-                         const std::vector<Value>& arguments) {
-      const bool returnsVoid = returnType == Type::voidType();
+                         const std::vector<Value>& arguments, bool canReturnInvalidInput) {
+      const bool returnsVoid = returnType == Type::voidType() && !canReturnInvalidInput;
       const std::string result = returnsVoid ? "" : emitter.freshTemp();
       std::string call = returnsVoid ? "call void @" + callee + "("
-                                     : result + " = call " + LLVMType(returnType) + " @" + callee +
-                                           "(";
+                                     : result + " = call " +
+                                           llvmReturnType(returnType, canReturnInvalidInput) +
+                                           " @" + callee + "(";
       for (std::size_t index{}; index < arguments.size(); ++index) {
         if (index != 0) {
           call += ", ";
