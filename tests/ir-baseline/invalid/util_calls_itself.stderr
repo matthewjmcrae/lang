@@ -1,0 +1,1 @@
+noria: error: examples/invalid/util_calls_itself.noria:1:1: typecheck: function 'countdown' is declared 'util' but calls itself

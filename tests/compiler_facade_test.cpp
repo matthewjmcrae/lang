@@ -10,6 +10,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -44,6 +45,24 @@ namespace {
     } catch (const noria::CompileError& error) {
       expect(error.what() == expected, message);
     }
+  }
+
+  // A program whose util `total` has exactly `codeLines` lines of code. The comment and blank
+  // lines inside it are there because they must not be counted.
+  std::string utilSourceWithCodeLines(uint32_t codeLines) {
+    // The header, the `let`, the `return` and the closing brace are the other four lines.
+    const uint32_t assignmentLines = codeLines - 4;
+    std::string source = "util total() -> i32 {\n"
+                         "  // not a line of code\n"
+                         "\n"
+                         "  let sum: i32 = 0;\n";
+    for (uint32_t line = 0; line < assignmentLines; ++line) {
+      source += "  sum = sum + 1;\n";
+    }
+    source += "  return sum;\n"
+              "}\n"
+              "fn main() -> i32 { return total(); }\n";
+    return source;
   }
 
   bool instructionNamesAreUnique(std::string_view llvmIr) {
@@ -640,6 +659,16 @@ fn main() -> i32 {
   expectCompileErrorMessage(noria::StopAfter::Typed, missingMainSource,
                             "2:1: typecheck: missing entry point; expected 'fn main() -> i32'",
                             "Typed stop rejects missing main at end of file");
+  try {
+    noria::compileSource(utilSourceWithCodeLines(100), noria::StopAfter::Typed);
+  } catch (const noria::CompileError&) {
+    expect(false, "a util with 100 lines of code is within the limit");
+  }
+  expectCompileErrorMessage(
+      noria::StopAfter::Typed, utilSourceWithCodeLines(101),
+      "1:1: typecheck: function 'total' is declared 'util' but has 101 lines of code; the limit "
+      "is 100",
+      "a util with 101 lines of code is over the limit");
   expectCompileErrorMessage(
       noria::StopAfter::Ir, genericMainSource,
       "1:1: typecheck: entry point 'main' must not be generic; expected 'fn main() -> i32'",

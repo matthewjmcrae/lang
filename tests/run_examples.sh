@@ -260,6 +260,10 @@ grep -q "5:1: typecheck: function 'not_recursive' is declared 'recfn' but never 
   "${TEST_OUT_DIR}/recfn_without_self_call.stderr"
 grep -q "1:1: typecheck: function 'unused' is declared 'helper' but no other function calls it" \
   "${TEST_OUT_DIR}/helper_never_called.stderr"
+grep -q "1:1: typecheck: function 'count_up' is declared 'util' but contains a loop" \
+  "${TEST_OUT_DIR}/util_with_loop.stderr"
+grep -q "1:1: typecheck: function 'countdown' is declared 'util' but calls itself" \
+  "${TEST_OUT_DIR}/util_calls_itself.stderr"
 for name in void_parameter void_local void_struct_field void_array void_generic_argument void_cast; do
   grep -q "typecheck: void is only valid as a function return type" \
     "${TEST_OUT_DIR}/${name}.stderr"
