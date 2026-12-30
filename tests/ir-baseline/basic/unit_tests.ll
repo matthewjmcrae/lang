@@ -173,6 +173,16 @@ entry:
   ret i32 %t4
 }
 
+define i32 @square(i32 %x.param) {
+entry:
+  %x = alloca i32
+  store i32 %x.param, ptr %x
+  %t0 = load i32, ptr %x
+  %t1 = load i32, ptr %x
+  %t2 = mul i32 %t0, %t1
+  ret i32 %t2
+}
+
 define i32 @main() {
 entry:
   %t0 = call i32 @add(i32 2, i32 3)

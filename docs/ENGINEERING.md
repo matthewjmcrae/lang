@@ -140,9 +140,9 @@ All value returns must converge on the same type, bare and value returns cannot 
 
 A `test` declaration (`@add`, a `/INV: <invariant>` line, then `test add_negative() { ... }`) parses into an `ast::Function` named `add_negative_test` with an `ast::TestDecl` (the test's name and its target), a void return, and no parameters. Monomorphization, AST clones, and codegen need no test-specific paths. The lexer turns `/INV:` and the rest of its line into one `Invariant` token, so the parser can require exactly one between `@target` and `test`; ordinary `//` comments stay invisible to it.
 
-The type checker owns the test rules. It moves tests behind every other function (keeping source order), checks their declarations, and checks their bodies last. Inside a test body, a call must be to the target, written `@target(...)`, or to `assert`. Tests are not registered as callable signatures. With `TestMode::Strip`, the compiler's default, the checker then truncates the specialization requests recorded while checking tests and erases the tests. Moving tests to the end first means the erase never shifts the module index of a generic family. Truncating means a specialization needed only by a test is never materialized in a normal build.
+The type checker owns the test rules. It moves tests behind every other function (keeping source order), checks their declarations, and checks their bodies last. Inside a test body, a call must be to the target, written `@target(...)`, to `assert`, or to a function every definition of which was declared `util` (the parser records the keyword in `ast::Function::isUtil`; it has no other effect). Tests are not registered as callable signatures. With `TestMode::Strip`, the compiler's default, the checker then truncates the specialization requests recorded while checking tests and erases the tests. Moving tests to the end first means the erase never shifts the module index of a generic family. Truncating means a specialization needed only by a test is never materialized in a normal build.
 
-With `TestMode::Run` (`noria test`), the pipeline skips the `main` entry-point check. Codegen omits the program's `main` and emits a runner `main` that calls each test, reads a module-level failure flag that a failed `assert` sets, and returns 1 if any test failed. The checker walks the target's call graph and rejects tests whose target reaches `main`, so leaving it out cannot break a call.
+With `TestMode::Run` (`noria test`), the pipeline skips the `main` entry-point check. Codegen omits the program's `main` and emits a runner `main` that calls each test, reads a module-level failure flag that a failed `assert` sets, and returns 1 if any test failed. The checker walks the call graphs of each target and of each `util` function a test calls, and rejects any that reach `main`, so leaving it out cannot break a call.
 
 ### `INVALID_INPUT` is a flagged return, checked at the call site
 
@@ -307,7 +307,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 282 accepted programs and 193 negative programs (166 semantic failures and 27 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 282 accepted programs and 194 negative programs (167 semantic failures and 27 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

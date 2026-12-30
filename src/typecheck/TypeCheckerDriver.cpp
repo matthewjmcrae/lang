@@ -126,6 +126,7 @@ namespace noria {
     session().currentTest = nullptr;
     session().currentFunction = nullptr;
     session().invalidInput = {};
+    session().testUtilities.clear();
     pendingReturnTypeFunctions_.clear();
     inferringReturnTypes_ = false;
     environment().symbolOrigins = symbolOrigins;
@@ -136,7 +137,7 @@ namespace noria {
     resetForCheck(module, symbolOrigins);
 
     const size_t firstTest = moveTestsToEnd(module);
-    checkTestDeclarations(module, firstTest);
+    session().testUtilities = checkTestDeclarations(module, firstTest);
     for (size_t index = firstTest; index < module.functions.size(); ++index) {
       addImplicitTestReturn(module.functions[index]);
     }

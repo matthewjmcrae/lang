@@ -238,6 +238,7 @@ namespace noria::ast {
     cloned.implTag = function.implTag;
     cloned.allValid = function.allValid;
     cloned.canReturnInvalidInput = function.canReturnInvalidInput;
+    cloned.isUtil = function.isUtil;
     cloned.test = function.test;
     cloned.typeParams.reserve(function.typeParams.size());
     for (const auto& typeParam : function.typeParams) {

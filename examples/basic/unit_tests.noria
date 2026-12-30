@@ -8,6 +8,11 @@
   return increment(a) + b - 1;
 }
 
+// Every test may call a `util` function, not only tests of it.
+[allvalid] util square(x: i32) -> i32 {
+  return x * x;
+}
+
 [allvalid] fn identity<T>(value: T) -> T {
   return value;
 }
@@ -20,6 +25,7 @@ fn main() -> i32 {
 /INV: Adding two positive numbers gives their sum.
 test add() {
   assert(@add(1, 1) == 2);
+  assert(@add(square(2), 1) == 5);
 }
 
 // A function may have several tests; each needs its own name.

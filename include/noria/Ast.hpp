@@ -349,6 +349,9 @@ namespace noria::ast {
     // True when the body holds `return INVALID_INPUT;` or a `?` call. The parser sets it, so it
     // is known for every function before any body is type-checked.
     bool canReturnInvalidInput = false;
+
+    // Declared with the `util` keyword. Any test may call a util function.
+    bool isUtil = false;
     // Set only for `test` declarations. A test is a void, parameterless function named
     // `<test name>_test`, so the later stages treat it like any other function.
     std::optional<TestDecl> test;

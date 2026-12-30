@@ -153,6 +153,9 @@ namespace noria::typecheck_detail {
       const ast::CallExpression* expectedCheck = nullptr;
     };
     InvalidInputRules invalidInput;
+
+    // Sorted names of the `util` functions that tests call and may call.
+    std::vector<std::string> testUtilities;
   };
 
   struct TypeCheckContext {
@@ -546,7 +549,9 @@ namespace noria::typecheck_detail {
   size_t moveTestsToEnd(ast::Module&);
   // Checks each test's target exists and neither is nor calls `main`, and that test names are
   // unique and do not clash with a function.
-  void checkTestDeclarations(const ast::Module&, size_t firstTest);
+  // Returns the sorted names of the `util` functions the tests call, each checked not to reach
+  // `main`.
+  std::vector<std::string> checkTestDeclarations(const ast::Module&, size_t firstTest);
 
   class TypeCheckDriver final : private TypeCheckComponent {
   public:
