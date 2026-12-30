@@ -1,0 +1,70 @@
+import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_get_or,
+                         dictionary_insert, dictionary_len, dictionary_new, dictionary_remove};
+
+// 200 keys grow the table from 8 to 256 buckets, so buckets hold several nodes. Removing every
+// third key unlinks nodes from the head, middle and tail of chains; reinserting them afterwards
+// is the add-after-removal pattern that chain_map exists for.
+fn main() -> i32 {
+  let d: Dictionary<i32, i32, chain_map> = dictionary_new(0, 0);
+  let k: i32 = 0;
+  while k < 200 {
+    dictionary_insert(d, k, k * 3);
+    k = k + 1;
+  }
+  if dictionary_len(d) != 200 {
+    return 1;
+  }
+
+  k = 0;
+  while k < 200 {
+    if k % 3 == 0 {
+      if dictionary_remove(d, k) != k * 3 {
+        return 2;
+      }
+    }
+    k = k + 1;
+  }
+  if dictionary_len(d) != 133 {
+    return 3;
+  }
+
+  k = 0;
+  while k < 200 {
+    if k % 3 == 0 {
+      if dictionary_contains(d, k) || dictionary_get_or(d, k, -1) != -1 {
+        return 4;
+      }
+    } else if dictionary_get(d, k) != k * 3 {
+      return 5;
+    }
+    k = k + 1;
+  }
+
+  k = 0;
+  while k < 200 {
+    if k % 3 == 0 {
+      dictionary_insert(d, k, k * 5);
+    } else if k % 3 == 1 {
+      dictionary_insert(d, k, k * 7);
+    }
+    k = k + 1;
+  }
+  if dictionary_len(d) != 200 {
+    return 6;
+  }
+
+  k = 0;
+  while k < 200 {
+    let expected: i32 = k * 3;
+    if k % 3 == 0 {
+      expected = k * 5;
+    } else if k % 3 == 1 {
+      expected = k * 7;
+    }
+    if dictionary_get(d, k) != expected {
+      return 7;
+    }
+    k = k + 1;
+  }
+  return 0;
+}

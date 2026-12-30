@@ -47,6 +47,28 @@ def header(kind: str, seed: int) -> str:
     )
 
 
+# Exit-code base for each tag's run, so a failing exit code names the implementation.
+RUN_ERROR_BASE = {"bst": 10, "flat_map": 110, "chain_map": 170}
+DEFAULT_TAGS = ("bst", "flat_map")
+
+
+def model_kind(kind: str, tags: tuple[str, ...]) -> str:
+    return kind if tags == DEFAULT_TAGS else f"{kind}:{'+'.join(tags)}"
+
+
+def emit_runs(emit_run, tags: tuple[str, ...]) -> list[str]:
+    """Emits one run_<tag> function per tag and a main that runs them in order."""
+    lines: list[str] = []
+    for tag in tags:
+        lines.extend(emit_run(tag, RUN_ERROR_BASE[tag]))
+    lines.append("fn main() -> i32 {")
+    for index, tag in enumerate(tags[:-1]):
+        lines.append(f"  {'let r: i32' if index == 0 else 'r'} = run_{tag}();")
+        lines.extend(["  if r != 0 {", "    return r;", "  }"])
+    lines.extend([f"  return run_{tags[-1]}();", "}", ""])
+    return lines
+
+
 def fail_print(msg: str) -> str:
     return f'    print("{msg}");\n    print_int(i);\n    println();\n'
 
@@ -306,7 +328,7 @@ def gen_sequence(seed: int = 0xC0FFEE01) -> str:
     return "\n".join(lines)
 
 
-def gen_dictionary(seed: int = 0xC0FFEE02) -> str:
+def gen_dictionary(tags: tuple[str, ...] = ("bst", "flat_map"), seed: int = 0xC0FFEE02) -> str:
     rng = Rng(seed)
     model: dict[int, int] = {}
     ops: list[int] = []
@@ -331,7 +353,7 @@ def gen_dictionary(seed: int = 0xC0FFEE02) -> str:
             (D_REMOVE, 4, 40),
         ]
     )
-    # Force flat_map resize then tombstone reuse.
+    # Force a resize, then remove and reinsert keys (flat_map reuses tombstones here).
     for k in range(100, 140):
         planned.append((D_INSERT, k, k * 3))
     for k in range(100, 120):
@@ -447,29 +469,16 @@ def gen_dictionary(seed: int = 0xC0FFEE02) -> str:
         ]
 
     lines = [
-        header("dictionary", seed),
+        header(model_kind("dictionary", tags), seed),
         "import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_insert,",
         "                         dictionary_len, dictionary_new, dictionary_remove};",
         "",
     ]
-    lines.extend(emit_run("bst", 10))
-    lines.extend(emit_run("flat_map", 110))
-    lines.extend(
-        [
-            "fn main() -> i32 {",
-            "  let r: i32 = run_bst();",
-            "  if r != 0 {",
-            "    return r;",
-            "  }",
-            "  return run_flat_map();",
-            "}",
-            "",
-        ]
-    )
+    lines.extend(emit_runs(emit_run, tags))
     return "\n".join(lines)
 
 
-def gen_set(seed: int = 0xC0FFEE03) -> str:
+def gen_set(tags: tuple[str, ...] = ("bst", "flat_map"), seed: int = 0xC0FFEE03) -> str:
     rng = Rng(seed)
     model: set[int] = set()
     ops: list[int] = []
@@ -581,24 +590,11 @@ def gen_set(seed: int = 0xC0FFEE03) -> str:
         ]
 
     lines = [
-        header("set", seed),
+        header(model_kind("set", tags), seed),
         "import std::set::{Set, set_contains, set_insert, set_len, set_new, set_remove};",
         "",
     ]
-    lines.extend(emit_run("bst", 10))
-    lines.extend(emit_run("flat_map", 110))
-    lines.extend(
-        [
-            "fn main() -> i32 {",
-            "  let r: i32 = run_bst();",
-            "  if r != 0 {",
-            "    return r;",
-            "  }",
-            "  return run_flat_map();",
-            "}",
-            "",
-        ]
-    )
+    lines.extend(emit_runs(emit_run, tags))
     return "\n".join(lines)
 
 
@@ -705,6 +701,10 @@ FIXTURES = {
     "container_model_sequence.noria": gen_sequence,
     "container_model_dictionary.noria": gen_dictionary,
     "container_model_set.noria": gen_set,
+    # chain_map gets its own programs: bst, flat_map and chain_map together exceed the
+    # compiler's limit of 64 generic specializations per program.
+    "container_model_dictionary_chain_map.noria": lambda: gen_dictionary(("chain_map",)),
+    "container_model_set_chain_map.noria": lambda: gen_set(("chain_map",)),
     "container_model_heap.noria": gen_heap,
 }
 

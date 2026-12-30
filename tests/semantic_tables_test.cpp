@@ -46,7 +46,7 @@ int main() {
       noria::standardContainerInfo("std::dictionary", "dictionary");
   expect(dictionaryInfo != nullptr, "dictionary container info exists");
   if (dictionaryInfo != nullptr) {
-    expect(dictionaryInfo->defaultImplementation == ImplementationTag::FlatMap,
+    expect(dictionaryInfo->defaultImplementation == ImplementationTag::ChainMap,
            "dictionary default implementation");
   }
 
@@ -54,7 +54,7 @@ int main() {
       noria::standardContainerInfo("std::set", "set");
   expect(setInfo != nullptr, "set container info exists");
   if (setInfo != nullptr) {
-    expect(setInfo->defaultImplementation == ImplementationTag::FlatMap,
+    expect(setInfo->defaultImplementation == ImplementationTag::ChainMap,
            "set default implementation");
   }
 
@@ -67,6 +67,17 @@ int main() {
   expect(flatSetTag && *flatSetTag == ImplementationTag::FlatMap,
          "flat_set spelling resolves to flat_map tag");
   expect(flatMapTag == flatSetTag, "flat_map and flat_set spellings resolve identically");
+
+  const std::optional<ImplementationTag> chainMapTag =
+      noria::implementationTagFromName("chain_map");
+  const std::optional<ImplementationTag> chainSetTag =
+      noria::implementationTagFromName("chain_set");
+  expect(chainMapTag && *chainMapTag == ImplementationTag::ChainMap,
+         "chain_map spelling resolves to chain_map tag");
+  expect(chainSetTag && *chainSetTag == ImplementationTag::ChainMap,
+         "chain_set spelling resolves to chain_map tag");
+  expect(!noria::implementationTagFromName("hashmap"), "hashmap is no longer a tag");
+  expect(!noria::implementationTagFromName("hashset"), "hashset is no longer a tag");
 
   const noria::BinaryOperatorInfo* addInfo = noria::binaryOperatorInfo(BinaryOperator::Add);
   expect(addInfo != nullptr, "add operator info exists");

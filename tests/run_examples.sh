@@ -913,8 +913,8 @@ run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_remove_oob.noria" 7
 grep -c '%sequence$s.i32$tag.arr = type' "${TEST_OUT_DIR}/sequence_push_get.ll" | grep -q "^1$"
 grep -c 'define %sequence$s.i32$tag.arr @sequence_new$s.i32$tag.arr' "${TEST_OUT_DIR}/sequence_push_get.ll" | grep -q "^1$"
 grep -c '%sequence$s.i32$tag.arr = type' "${TEST_OUT_DIR}/adt_default_impls.ll" | grep -q "^1$"
-grep -c '%set$s.i32$tag.flat_map = type' "${TEST_OUT_DIR}/adt_default_impls.ll" | grep -q "^1$"
-grep -c '%dictionary$s.i32$s.i32$tag.flat_map = type' "${TEST_OUT_DIR}/adt_default_impls.ll" | grep -q "^1$"
+grep -c '%set$s.i32$tag.chain_map = type' "${TEST_OUT_DIR}/adt_default_impls.ll" | grep -q "^1$"
+grep -c '%dictionary$s.i32$s.i32$tag.chain_map = type' "${TEST_OUT_DIR}/adt_default_impls.ll" | grep -q "^1$"
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_push_get.noria" 40
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_pop_set.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_insert_remove.noria" 55
@@ -980,6 +980,7 @@ grep -c 'define %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32
 
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_bst_ops.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_ops.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_ops.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_bool.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_alias.noria" 0
@@ -1020,6 +1021,8 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_dictionary_hash_
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_set_bst.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_set_hash.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_set_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_dictionary_chain_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_set_chain_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_heap.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_array.noria" 0
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_sequence_arr.noria"
@@ -1037,6 +1040,8 @@ run_leak_check "${ROOT_DIR}/examples/basic/container_leak_dictionary_hash_str_sc
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_bst.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_hash.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_str.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_leak_dictionary_chain_str.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_chain_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_heap.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_array.noria"
 
@@ -1044,10 +1049,14 @@ phase "container reference-model programs"
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_sequence.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary_chain_map.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set_chain_map.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_heap.noria" 0
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_sequence.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_set.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary_chain_map.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_model_set_chain_map.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_heap.noria"
 
 phase "phase 7 sequence diagnostics"
@@ -1055,6 +1064,8 @@ grep -q "typecheck: no implementation of 'sequence_new' for tag 'bst'" \
   "${TEST_OUT_DIR}/sequence_bst_unsupported.stderr"
 grep -q "typecheck: implementation tag 'flat_map' requires 'hash' for key type f64" \
   "${TEST_OUT_DIR}/dictionary_flat_map_key_unhashable.stderr"
+grep -q "typecheck: implementation tag 'chain_map' requires 'hash' for key type f64" \
+  "${TEST_OUT_DIR}/dictionary_chain_map_key_unhashable.stderr"
 grep -q "typecheck: implementation tag 'bst' requires '<' for key type str" \
   "${TEST_OUT_DIR}/set_bst_key_unordered.stderr"
 grep -q "typecheck: implementation tag 'flat_map' requires 'hash' for key type f64; V2 hashes i32, bool, str" \
@@ -1297,6 +1308,7 @@ if [[ -n "${CLANG}" ]]; then
       "dictionary_bst_sorted_delete.noria:0"
       "dictionary_flat_map_resize.noria:0"
       "dictionary_flat_map_tombstone.noria:0"
+      "dictionary_chain_map_ops.noria:0"
       "container_model_sequence.noria:0"
       "container_model_dictionary.noria:0"
       "container_model_set.noria:0"
