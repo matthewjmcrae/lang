@@ -292,7 +292,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 279 accepted programs and 179 negative programs (154 semantic failures and 25 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 279 accepted programs and 180 negative programs (155 semantic failures and 25 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

@@ -226,10 +226,12 @@ done
 
 grep -q "2:10: typecheck: unknown local variable 'missing'" \
   "${TEST_OUT_DIR}/unknown_variable.stderr"
-grep -q "18:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target and assert" \
+grep -q "18:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target, util functions and assert" \
   "${TEST_OUT_DIR}/test_calls_other_function.stderr"
-grep -q "12:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target and assert" \
+grep -q "12:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target, util functions and assert" \
   "${TEST_OUT_DIR}/test_calls_builtin.stderr"
+grep -q "18:24: typecheck: test 'square' cannot call util 'restart', which calls entry point 'main'" \
+  "${TEST_OUT_DIR}/test_util_calls_main.stderr"
 grep -q "17:6: typecheck: duplicate test 'square'" \
   "${TEST_OUT_DIR}/test_duplicate_name.stderr"
 grep -q "2:3: typecheck: assert is only allowed inside a test" \

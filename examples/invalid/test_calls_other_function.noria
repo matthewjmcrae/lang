@@ -1,5 +1,5 @@
-// A test may call only its target (as `@square(...)`) and builtins, even a function the
-// target itself calls.
+// A test may call only its target (as `@square(...)`), `util` functions and assert: not an
+// ordinary `fn`, even one the target itself calls.
 fn multiply(a: i32, b: i32) -> i32 {
   return a * b;
 }
