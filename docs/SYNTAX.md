@@ -12,7 +12,7 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 | **ADT implementation defaults**                    | An omitted final tag expands before type checking: `Sequence<T>` defaults to `arr`; `Dictionary<K, V>` and `Set<T>` default to `hashmap`. The shared standard-container registry defines these defaults by imported module, canonical ADT name, and full arity. `hashset` aliases `hashmap` and is considered idiomatic for Set implementations.        | `let seen: Set<str>;` creates an empty hashmap-backed set.          |
 | **Default initialization is real initialization**  | A typed declaration may omit `= expr`; the compiler constructs the type's default value rather than leaving uninitialized storage. Heap defaults (`[T]`, ADTs, structs with managed fields) are owned and are dropped at scope exit or when overwritten.                                                                                                | `let n: i32;`, `let text: str;`, `let values: [i32];`               |
 | **Trailing return types are optional**             | Omitting `-> Type` asks the typechecker to infer one type from all returns. Recursive or otherwise underconstrained functions need an annotation. Annotations are recommended for functions frequently called by other parts of code so that developers can see the return type from the function header, but can be omitted for internal helper logic. | `fn answer() { return 42; }` infers `i32`.                          |
-| **Function keywords are aliases**                  | `fn`, `util`, `helper`, and `recfn` lex as the same declaration. The spelling communicates intent but has no semantic effect. It is advised to annotate function headers using these keywords to increase code readability.                                                                                                                             | `recfn factorial(...) -> i32 { ... }`                               |
+| **Function keywords are aliases**                  | `fn`, `util`, `helper`, and `recfn` lex as the same declaration. The spelling communicates intent; its only semantic effect is that any test may call a `util` function. It is advised to annotate function headers using these keywords to increase code readability.                                                                                                                             | `recfn factorial(...) -> i32 { ... }`                               |
 | **Type/name order is independent in declarations** | Parameters, struct fields, and typed locals accept either `name: Type` or `Type: name`.                                                                                                                                                                                                                                                                 | `left: i32` and `i32: left` are equivalent.                         |
 | **Top-level declaration order is independent**     | Struct and function declarations are collected before bodies are checked, enabling forward calls and mutual references where the types can be resolved. Imports alone must precede declarations.                                                                                                                                                        | `main` may call a later declared helper.                            |
 | **Names are case-insensitive**                     | The lexer lowercases identifiers and keywords. String contents retain their case.                                                                                                                                                                                                                                                                       | `val`, and `Val` are the same identifier.                           |
@@ -285,7 +285,8 @@ whose only job is to return whatever the body computes. A missing return type on
 declared with `helper` is planned to become a compile error (see [Planned changes](#planned-changes)).
 
 `fn`, `util`, `helper`, and `recfn` are interchangeable function keywords. They all parse as the
-same declaration; the spellings exist only for readability. The convention is `fn` for ordinary
+same declaration; the spellings exist for readability, with one exception: any test may call a
+`util` function (see [Tests](#tests)). The convention is `fn` for ordinary
 entry points and public operations, `util` for small, reusable operations (square, min, a cast
 wrapper), `helper` for logic that exists to serve one caller (merge, a partition step), and `recfn`
 for functions whose interesting structure is recursion. The compiler does not yet check that a
@@ -409,9 +410,13 @@ Rules:
 - A test has no parameters, type parameters, or return type. A final `return;` is optional.
 - The target must be a function defined in, or imported into, the same file. It cannot be `main`
   or call `main` (directly or indirectly).
-- A test may call only its target and `assert`: no other function or builtin, including ones its
-  target calls and `print`. The target must be called with `@`; `@name(...)` is not allowed
-  outside a test, or with a name other than the test's target.
+- A test may call only its target, functions declared with `util`, and `assert`: no other
+  function or builtin, including ones its target calls and `print`. Any test may call any `util`
+  function, whatever its target. A generic function counts as `util` only if every one of its
+  definitions is declared `util`. A test cannot call a `util` function that calls `main`
+  (directly or indirectly).
+- The target must be called with `@`; `@name(...)` is not allowed outside a test, or with a name
+  other than the test's target. A `util` function is called normally.
 - `assert(cond)` is only allowed inside a test.
 - Test names are unique. A test is compiled as a function named `<test name>_test`, so no other
   function may have that name. Tests cannot be called by name.

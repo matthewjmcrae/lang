@@ -233,6 +233,7 @@ namespace noria::ast {
     cloned.returnType = function.returnType;
     cloned.location = function.location;
     cloned.implTag = function.implTag;
+    cloned.isUtil = function.isUtil;
     cloned.test = function.test;
     cloned.typeParams.reserve(function.typeParams.size());
     for (const auto& typeParam : function.typeParams) {

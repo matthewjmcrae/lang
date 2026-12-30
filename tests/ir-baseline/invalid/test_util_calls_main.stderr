@@ -1,0 +1,1 @@
+noria: error: examples/invalid/test_util_calls_main.noria:18:24: typecheck: test 'square' cannot call util 'restart', which calls entry point 'main'

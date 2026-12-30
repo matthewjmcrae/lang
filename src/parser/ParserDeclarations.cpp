@@ -131,6 +131,8 @@ namespace noria {
     ast::Function function;
     function.name = name.text;
     function.location = fnToken.location;
+    // `fn`, `util`, `helper` and `recfn` lex alike; only `util` changes what tests may call.
+    function.isUtil = fnToken.text == "util";
 
     if (peek().kind == TokenKind::Less) {
       function.typeParams = parseTypeParameterList();

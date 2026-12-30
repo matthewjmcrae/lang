@@ -13,10 +13,10 @@ namespace noria::typecheck_detail {
 
   namespace {
 
-    // Appends the callee of every call in the visited statements, in visit order.
+    // Appends every call in the visited statements, in visit order.
     class CalleeCollector final : public ast::AstVisitor {
     public:
-      explicit CalleeCollector(std::vector<std::string>& callees) : callees_(callees) {}
+      explicit CalleeCollector(std::vector<const ast::CallExpression*>& calls) : calls_(calls) {}
 
       void visitStatements(const std::vector<std::unique_ptr<ast::Statement>>& statements) {
         for (const auto& statement : statements) {
@@ -38,7 +38,7 @@ namespace noria::typecheck_detail {
       }
 
       void visit(const ast::CallExpression& node) override {
-        callees_.push_back(node.callee);
+        calls_.push_back(&node);
         visitExpressions(node.arguments);
       }
 
@@ -91,7 +91,7 @@ namespace noria::typecheck_detail {
         }
       }
 
-      std::vector<std::string>& callees_;
+      std::vector<const ast::CallExpression*>& calls_;
     };
 
     [[noreturn]] void throwTestError(SourceLocation location, const std::string& message) {
@@ -110,28 +110,48 @@ namespace noria::typecheck_detail {
                           const std::string& to) {
       // `reached` doubles as the work list: every name before `next` has had its bodies walked.
       std::vector<std::string> reached{from};
-      std::vector<std::string> callees;
+      std::vector<const ast::CallExpression*> calls;
       for (size_t next = 0; next < reached.size(); ++next) {
         const std::string name = reached[next];
-        callees.clear();
-        CalleeCollector collector(callees);
+        calls.clear();
+        CalleeCollector collector(calls);
         for (size_t index = 0; index < firstTest; ++index) {
           if (module.functions[index].name == name) {
             collector.visitStatements(module.functions[index].body);
           }
         }
 
-        for (std::string& callee : callees) {
+        for (const ast::CallExpression* call : calls) {
+          const std::string& callee = call->callee;
           if (callee == to) {
             return true;
           }
           if (lookupBuiltin(callee) == nullptr &&
               std::find(reached.begin(), reached.end(), callee) == reached.end()) {
-            reached.push_back(std::move(callee));
+            reached.push_back(callee);
           }
         }
       }
       return false;
+    }
+
+    // Whether `name` is defined in the program, and every definition of it (a generic family
+    // can have several) is declared `util`. `main` never counts: the test runner replaces it.
+    bool isUtilFunction(const ast::Module& module, size_t firstTest, const std::string& name) {
+      if (name == "main") {
+        return false;
+      }
+      bool found = false;
+      for (size_t index = 0; index < firstTest; ++index) {
+        const ast::Function& function = module.functions[index];
+        if (function.name == name) {
+          if (!function.isUtil) {
+            return false;
+          }
+          found = true;
+        }
+      }
+      return found;
     }
 
   } // namespace
@@ -144,7 +164,7 @@ namespace noria::typecheck_detail {
     return static_cast<size_t>(firstTest - module.functions.begin());
   }
 
-  void checkTestDeclarations(const ast::Module& module, size_t firstTest) {
+  std::vector<std::string> checkTestDeclarations(const ast::Module& module, size_t firstTest) {
     for (size_t index = firstTest; index < module.functions.size(); ++index) {
       const ast::Function& function = module.functions[index];
       const ast::TestDecl& test = *function.test;
@@ -171,6 +191,32 @@ namespace noria::typecheck_detail {
         }
       }
     }
+
+    // Any test may call a util function, so each one the tests call is checked once here.
+    // Other callees are rejected at the call while the test body is type-checked.
+    std::vector<std::string> utilities;
+    std::vector<const ast::CallExpression*> calls;
+    for (size_t index = firstTest; index < module.functions.size(); ++index) {
+      const ast::TestDecl& test = *module.functions[index].test;
+      calls.clear();
+      CalleeCollector collector(calls);
+      collector.visitStatements(module.functions[index].body);
+      for (const ast::CallExpression* call : calls) {
+        const std::string& callee = call->callee;
+        if (call->callsTestTarget || !isUtilFunction(module, firstTest, callee) ||
+            std::find(utilities.begin(), utilities.end(), callee) != utilities.end()) {
+          continue;
+        }
+        // `noria test` replaces `main` with the test runner, so the call would recurse into it.
+        if (callGraphReaches(module, firstTest, callee, "main")) {
+          throwTestError(call->location, "test '" + test.name + "' cannot call util '" + callee +
+                                             "', which calls entry point 'main'");
+        }
+        utilities.push_back(callee);
+      }
+    }
+    std::sort(utilities.begin(), utilities.end());
+    return utilities;
   }
 
 } // namespace noria::typecheck_detail

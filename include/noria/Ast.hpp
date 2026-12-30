@@ -340,6 +340,8 @@ namespace noria::ast {
     std::vector<Parameter> parameters;
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
+    // Declared with the `util` keyword. Any test may call a util function.
+    bool isUtil = false;
     // Set only for `test` declarations. A test is a void, parameterless function named
     // `<test name>_test`, so the later stages treat it like any other function.
     std::optional<TestDecl> test;

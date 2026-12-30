@@ -86,8 +86,12 @@ namespace noria {
     if (call.callee == test->target) {
       fail("call the test target as '@" + test->target + "(...)'");
     }
+    const std::vector<std::string>& utilities = session().testUtilities;
+    if (std::binary_search(utilities.begin(), utilities.end(), call.callee)) {
+      return;
+    }
     fail("test '" + test->name + "' cannot call '" + call.callee +
-         "'; a test may call only its target and assert");
+         "'; a test may call only its target, util functions and assert");
   }
 
   Type CallChecker::checkConcreteFunctionCall(ExpressionChecker& expressions,
