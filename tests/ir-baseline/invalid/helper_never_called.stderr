@@ -1,0 +1,1 @@
+noria: error: examples/invalid/helper_never_called.noria:1:1: typecheck: function 'unused' is declared 'helper' but no other function calls it

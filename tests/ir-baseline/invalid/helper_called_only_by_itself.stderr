@@ -1,0 +1,1 @@
+noria: error: examples/invalid/helper_called_only_by_itself.noria:1:1: typecheck: function 'countdown' is declared 'helper' but no other function calls it
