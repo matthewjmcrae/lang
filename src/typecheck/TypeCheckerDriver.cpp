@@ -86,6 +86,19 @@ namespace noria {
       }
     }
 
+    // Every function says whether it can return INVALID_INPUT: its body does, or it is marked
+    // `[allvalid]`. A caller can then tell from the header whether it has to check the
+    // result. `main` is exempt because nothing could check its result.
+    void requireInvalidInputMarker(const ast::Function& function) {
+      if (function.allValid || function.canReturnInvalidInput || function.name == "main") {
+        return;
+      }
+      throw CompileError(formatDiagnostic(function.location, DiagnosticStage::TypeCheck,
+                                          "function '" + function.name +
+                                              "' never returns INVALID_INPUT; mark it "
+                                              "'[allvalid]'"));
+    }
+
     void requireExplicitReturn(const ast::Function& function) {
       if (statementsAlwaysReturn(function.body)) {
         return;
@@ -130,6 +143,10 @@ namespace noria {
 
     for (const auto& function : module.functions) {
       requireExplicitReturn(function);
+    }
+    // Tests come last and take no marker.
+    for (size_t index = 0; index < firstTest; ++index) {
+      requireInvalidInputMarker(module.functions[index]);
     }
 
     structs_.collectStructDecls(module);

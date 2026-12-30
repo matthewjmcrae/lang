@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_unchecked_call.noria:10:10: typecheck: result of 'half' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)'

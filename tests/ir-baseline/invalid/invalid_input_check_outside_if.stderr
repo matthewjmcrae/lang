@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_check_outside_if.noria:3:23: typecheck: 'INVALID(n)' is only allowed as the condition of the 'if' directly after 'n' is assigned from a call that can return INVALID_INPUT

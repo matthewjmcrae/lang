@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/propagate_without_call.noria:6:11: '?' must follow a function call
