@@ -331,7 +331,7 @@ def gen_dictionary(seed: int = 0xC0FFEE02) -> str:
             (D_REMOVE, 4, 40),
         ]
     )
-    # Force hashmap resize then tombstone reuse.
+    # Force flat_map resize then tombstone reuse.
     for k in range(100, 140):
         planned.append((D_INSERT, k, k * 3))
     for k in range(100, 120):
@@ -453,7 +453,7 @@ def gen_dictionary(seed: int = 0xC0FFEE02) -> str:
         "",
     ]
     lines.extend(emit_run("bst", 10))
-    lines.extend(emit_run("hashmap", 110))
+    lines.extend(emit_run("flat_map", 110))
     lines.extend(
         [
             "fn main() -> i32 {",
@@ -461,7 +461,7 @@ def gen_dictionary(seed: int = 0xC0FFEE02) -> str:
             "  if r != 0 {",
             "    return r;",
             "  }",
-            "  return run_hashmap();",
+            "  return run_flat_map();",
             "}",
             "",
         ]
@@ -586,7 +586,7 @@ def gen_set(seed: int = 0xC0FFEE03) -> str:
         "",
     ]
     lines.extend(emit_run("bst", 10))
-    lines.extend(emit_run("hashmap", 110))
+    lines.extend(emit_run("flat_map", 110))
     lines.extend(
         [
             "fn main() -> i32 {",
@@ -594,7 +594,7 @@ def gen_set(seed: int = 0xC0FFEE03) -> str:
             "  if r != 0 {",
             "    return r;",
             "  }",
-            "  return run_hashmap();",
+            "  return run_flat_map();",
             "}",
             "",
         ]

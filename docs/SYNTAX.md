@@ -8,8 +8,8 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 
 | Choice                                             | Noria rule                                                                                                                                                                                                                                                                                                                                              | Example                                                             |
 |----------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|---------------------------------------------------------------------|
-| **The ADT is named, not the backing container**    | `Sequence`, `Dictionary`, and `Set` are the public abstractions. `arr`, `list`, `bst`, `hashmap`, and `hashset` are compile-time implementation tags, never standalone runtime types.                                                                                                                                                                   | `Sequence<i32, list>` is still a `Sequence`, with the Sequence API. |
-| **ADT implementation defaults**                    | An omitted final tag expands before type checking: `Sequence<T>` defaults to `arr`; `Dictionary<K, V>` and `Set<T>` default to `hashmap`. The shared standard-container registry defines these defaults by imported module, canonical ADT name, and full arity. `hashset` aliases `hashmap` and is considered idiomatic for Set implementations.        | `let seen: Set<str>;` creates an empty hashmap-backed set.          |
+| **The ADT is named, not the backing container**    | `Sequence`, `Dictionary`, and `Set` are the public abstractions. `arr`, `list`, `bst`, `flat_map`, and `flat_set` are compile-time implementation tags, never standalone runtime types.                                                                                                                                                                   | `Sequence<i32, list>` is still a `Sequence`, with the Sequence API. |
+| **ADT implementation defaults**                    | An omitted final tag expands before type checking: `Sequence<T>` defaults to `arr`; `Dictionary<K, V>` and `Set<T>` default to `flat_map`. The shared standard-container registry defines these defaults by imported module, canonical ADT name, and full arity. `flat_set` aliases `flat_map` and is considered idiomatic for Set implementations.        | `let seen: Set<str>;` creates an empty flat_map-backed set.          |
 | **Default initialization is real initialization**  | A typed declaration may omit `= expr`; the compiler constructs the type's default value rather than leaving uninitialized storage. Heap defaults (`[T]`, ADTs, structs with managed fields) are owned and are dropped at scope exit or when overwritten.                                                                                                | `let n: i32;`, `let text: str;`, `let values: [i32];`               |
 | **Trailing return types are optional**             | Omitting `-> Type` asks the typechecker to infer one type from all returns. Recursive or otherwise underconstrained functions need an annotation. Annotations are recommended for functions frequently called by other parts of code so that developers can see the return type from the function header, but can be omitted for internal helper logic. | `fn answer() { return 42; }` infers `i32`.                          |
 | **Function keywords are enforced**                 | `fn`, `util`, `helper`, and `recfn` all declare a function, but only `fn` is unrestricted. A `util` has no loop, does not call itself and is at most 100 lines of code. A `recfn` calls itself. A `helper` is called by another function. Breaking a keyword's rule is a compile error.                                                                 | `recfn factorial(...) -> i32 { ... }`                               |
@@ -29,8 +29,8 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 | `[T]` | allocated, length-zero array      |
 | ordinary struct | field-wise defaults               |
 | `Sequence<T>` | empty `Sequence<T, arr>`          |
-| `Dictionary<K, V>` | empty `Dictionary<K, V, hashmap>` |
-| `Set<T>` | empty `Set<T, hashmap>`           |
+| `Dictionary<K, V>` | empty `Dictionary<K, V, flat_map>` |
+| `Set<T>` | empty `Set<T, flat_map>`           |
 
 `void`, raw runtime pointers, and implementation tags cannot be local value types and therefore have no user-visible default. Heap allocated defaults are independent owned values (see [Ownership](#ownership)).
 
@@ -176,13 +176,13 @@ fn main() -> i32 {
 }
 ```
 
-## Dictionary (bst and hashmap)
+## Dictionary (bst and flat_map)
 
-`std::dictionary` exports a generic `Dictionary<K, V, I>` struct and tag-selected operation families. Omitting `I` defaults to `hashmap`, so `Dictionary<K, V>` is equivalent to `Dictionary<K, V, hashmap>`. \
+`std::dictionary` exports a generic `Dictionary<K, V, I>` struct and tag-selected operation families. Omitting `I` defaults to `flat_map`, so `Dictionary<K, V>` is equivalent to `Dictionary<K, V, flat_map>`. \
 Indexing `d[k]` behaves like C++ `unordered_map`: a present key yields the value, a missing key inserts a default `V` and returns it, and `d[k] = v` inserts or updates (a managed occupant is dropped first). \ 
 Indexing a `Dictionary<K, str>` clones the string into an independent owned value.
 
-| Operation | Signature | bst | hashmap |
+| Operation | Signature | bst | flat_map |
 | --- | --- | --- | --- |
 | `dictionary_new` | `fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I>` | Empty tree; samples seed type inference | Empty table (cap 8); samples seed type inference |
 | `dictionary_len` | `fn dictionary_len<K, V, I>(d: Dictionary<K, V, I>) -> i32` | O(1) | O(1) |
@@ -196,7 +196,7 @@ Indexing a `Dictionary<K, str>` clones the string into an independent owned valu
 import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_new};
 
 fn main() -> i32 {
-  let d: Dictionary<i32, i32, hashmap> = dictionary_new(0, 0);
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
   dictionary_insert(d, 10, 100);
   return dictionary_get(d, 10);
 }
@@ -212,11 +212,11 @@ fn main() -> i32 {
 }
 ```
 
-## Set (bst and hashmap)
+## Set (bst and flat_map)
 
-`std::set` exports a generic `Set<T, I>` struct and tag-selected operation families. Omitting `I` defaults to the hashset implementation, so `Set<T>` is equivalent to `Set<T, hashset>`. \ Implementations reuse the dictionary BST/hashmap storage layout with a dummy `i32` value (same header, keys, and internal search paths as `Dictionary<T, i32, I>`). \ Indexing `s[x]` is a membership test (`bool`) and does not insert; `s[x] = expr` is rejected.
+`std::set` exports a generic `Set<T, I>` struct and tag-selected operation families. Omitting `I` defaults to the flat_set implementation, so `Set<T>` is equivalent to `Set<T, flat_set>`. \ Implementations reuse the dictionary BST/flat_map storage layout with a dummy `i32` value (same header, keys, and internal search paths as `Dictionary<T, i32, I>`). \ Indexing `s[x]` is a membership test (`bool`) and does not insert; `s[x] = expr` is rejected.
 
-| Operation | Signature | bst | hashmap |
+| Operation | Signature | bst | flat_map |
 | --- | --- | --- | --- |
 | `set_new` | `fn set_new<T, I>(sample: T) -> Set<T, I>` | Empty tree; sample seeds type inference | Empty table (cap 8); sample seeds type inference |
 | `set_len` | `fn set_len<T, I>(s: Set<T, I>) -> i32` | O(1) | O(1) |
@@ -228,7 +228,7 @@ fn main() -> i32 {
 import std::set::{Set, set_contains, set_insert, set_new, set_len};
 
 fn main() -> i32 {
-  let s: Set<i32, hashmap> = set_new(0);
+  let s: Set<i32, flat_map> = set_new(0);
   set_insert(s, 10);
   set_insert(s, 10);
   if set_len(s) != 1 {
@@ -828,7 +828,7 @@ struct Box<T> {
 
 Use type applications in annotations and struct literals: `Box<i32>`, `Box<i32> { value: 42 }`. When type arguments are omitted from a literal (`Box { value: 42 }`), the compiler infers them from field values. Each concrete application is monomorphized into a specialized struct type such as `Box$s.i32`. Uncalled generic struct templates are not emitted in LLVM IR.
 
-Implementation tags `arr`, `list`, `bst`, and `hashmap` are closed compile-time selectors used only inside type-argument lists (for example `Box<i32, arr>`). They are not runtime types and cannot appear as standalone value types. Each tag participates in specialization keys and mangling (`tag.arr`). Tagged specializations enforce key-type constraints at instantiation time: `bst` keys require `<` and `==` on `i32` or `f64`; `hashmap` keys require `==` and a V2 `hash` on `i32`, `bool`, or `str`. `arr` and `list` impose no key constraints.
+Implementation tags `arr`, `list`, `bst`, and `flat_map` are closed compile-time selectors used only inside type-argument lists (for example `Box<i32, arr>`). They are not runtime types and cannot appear as standalone value types. Each tag participates in specialization keys and mangling (`tag.arr`). Tagged specializations enforce key-type constraints at instantiation time: `bst` keys require `<` and `==` on `i32` or `f64`; `flat_map` keys require `==` and a V2 `hash` on `i32`, `bool`, or `str`. `arr` and `list` impose no key constraints.
 
 
 ```noria

@@ -143,8 +143,8 @@ namespace noria {
     static const std::vector<StandardContainerInfo> table = {
         {StandardContainer::Sequence, "sequence", "std::sequence", 2, ImplementationTag::Arr},
         {StandardContainer::Dictionary, "dictionary", "std::dictionary", 3,
-         ImplementationTag::Hashmap},
-        {StandardContainer::Set, "set", "std::set", 2, ImplementationTag::Hashmap},
+         ImplementationTag::FlatMap},
+        {StandardContainer::Set, "set", "std::set", 2, ImplementationTag::FlatMap},
     };
     return table;
   }
@@ -335,7 +335,7 @@ namespace noria {
         {"arr", {}},
         {"list", {}},
         {"bst", {RequiredOperation::LessThan, RequiredOperation::Equality}},
-        {"hashmap", {RequiredOperation::Equality, RequiredOperation::Hash}},
+        {"flat_map", {RequiredOperation::Equality, RequiredOperation::Hash}},
     }};
     return table;
   }
@@ -351,8 +351,8 @@ namespace noria {
         {"arr", ImplementationTag::Arr},
         {"list", ImplementationTag::List},
         {"bst", ImplementationTag::Bst},
-        {"hashmap", ImplementationTag::Hashmap},
-        {"hashset", ImplementationTag::Hashmap}
+        {"flat_map", ImplementationTag::FlatMap},
+        {"flat_set", ImplementationTag::FlatMap}
     };
     return table;
   }

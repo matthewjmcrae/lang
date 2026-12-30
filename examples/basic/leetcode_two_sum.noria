@@ -2,7 +2,7 @@ import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictio
                          dictionary_new};
 
 fn two_sum(nums: [i32], target: i32) -> i32 {
-  let seen: Dictionary<i32, i32, hashmap> = dictionary_new(0, 0);
+  let seen: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
   let i: i32 = 0;
   while i < len(nums) {
     let need: i32 = target - nums[i];

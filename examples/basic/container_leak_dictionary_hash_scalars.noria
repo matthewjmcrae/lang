@@ -11,16 +11,16 @@ fn heap_n(n: i32) -> str {
 }
 
 fn main() -> i32 {
-  let di: Dictionary<i32, i32, hashmap> = dictionary_new(0, 0);
+  let di: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
   dictionary_insert(di, 1, 10);
   dictionary_insert(di, 2, 20);
   let ri: i32 = dictionary_remove(di, 1);
 
-  let df: Dictionary<i32, f64, hashmap> = dictionary_new(0, 0.0);
+  let df: Dictionary<i32, f64, flat_map> = dictionary_new(0, 0.0);
   dictionary_insert(df, 1, 1.5);
   let rf: f64 = dictionary_remove(df, 1);
 
-  let db: Dictionary<i32, bool, hashmap> = dictionary_new(0, false);
+  let db: Dictionary<i32, bool, flat_map> = dictionary_new(0, false);
   dictionary_insert(db, 1, true);
   let rb: bool = dictionary_remove(db, 1);
 

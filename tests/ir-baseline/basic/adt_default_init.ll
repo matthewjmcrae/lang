@@ -150,23 +150,23 @@ entry:
   unreachable
 }
 
-%dictionary$s.i32$s.i32$tag.hashmap = type { ptr }
+%dictionary$s.i32$s.i32$tag.flat_map = type { ptr }
 %sequence$s.i32$tag.arr = type { ptr }
-%set$s.i32$tag.hashmap = type { ptr }
+%set$s.i32$tag.flat_map = type { ptr }
 @.str.0 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
 @.str.1 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
 @.str.2 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 @.str.3 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 @.str.4 = private unnamed_addr constant { i32, [31 x i8] } { i32 -1, [31 x i8] c"dictionary_get: key not found\0A\00" }
 @.str.5 = private unnamed_addr constant { i32, [35 x i8] } { i32 -1, [35 x i8] c"sequence_get: index out of bounds\0A\00" }
-@.str.6 = private unnamed_addr constant { i32, [33 x i8] } { i32 -1, [33 x i8] c"dictionary_insert: hashmap full\0A\00" }
+@.str.6 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
 @.str.7 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
 @.str.8 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
 @.str.9 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
 @.str.10 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
 @.str.11 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
 @.str.12 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
-@.str.13 = private unnamed_addr constant { i32, [33 x i8] } { i32 -1, [33 x i8] c"dictionary_insert: hashmap full\0A\00" }
+@.str.13 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
 @.str.14 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
 @.str.15 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
 define i32 @main() {
@@ -210,21 +210,21 @@ drop.local.end3:
 if.else2:
   br label %if.end2
 if.end2:
-  %seen.slot13 = alloca %set$s.i32$tag.hashmap
+  %seen.slot13 = alloca %set$s.i32$tag.flat_map
   %seen.owned13 = alloca i1
-  %t14 = call %set$s.i32$tag.hashmap @__noria_set_new$s.i32$tag.hashmap(i32 0)
-  store %set$s.i32$tag.hashmap %t14, ptr %seen.slot13
+  %t14 = call %set$s.i32$tag.flat_map @__noria_set_new$s.i32$tag.flat_map(i32 0)
+  store %set$s.i32$tag.flat_map %t14, ptr %seen.slot13
   store i1 true, ptr %seen.owned13
-  %t15 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  %t16 = call i32 @set_len$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t15)
+  %t15 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  %t16 = call i32 @set_len$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t15)
   %t17 = icmp ne i32 %t16, 0
   br i1 %t17, label %if.then4, label %if.else4
 if.then4:
   %t18 = load i1, ptr %seen.owned13
   br i1 %t18, label %drop.local.body5, label %drop.local.end5
 drop.local.body5:
-  %t19 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t19)
+  %t19 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t19)
   br label %drop.local.end5
 drop.local.end5:
   %t20 = load i1, ptr %numbers.owned0
@@ -238,17 +238,17 @@ drop.local.end6:
 if.else4:
   br label %if.end4
 if.end4:
-  %t22 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  call void @set_insert$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t22, i32 7)
-  %t23 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  %t24 = call i1 @__noria_set_contains$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t23, i32 7)
+  %t22 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  call void @set_insert$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t22, i32 7)
+  %t23 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  %t24 = call i1 @__noria_set_contains$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t23, i32 7)
   %t25 = xor i1 %t24, true
   br i1 %t25, label %or.short8, label %or.rhs8
 or.short8:
   br label %or.end8
 or.rhs8:
-  %t26 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  %t27 = call i1 @set_contains$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t26, i32 7)
+  %t26 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  %t27 = call i1 @set_contains$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t26, i32 7)
   %t28 = xor i1 %t27, true
   br label %or.rhs.join8
 or.rhs.join8:
@@ -260,8 +260,8 @@ if.then7:
   %t30 = load i1, ptr %seen.owned13
   br i1 %t30, label %drop.local.body9, label %drop.local.end9
 drop.local.body9:
-  %t31 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t31)
+  %t31 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t31)
   br label %drop.local.end9
 drop.local.end9:
   %t32 = load i1, ptr %numbers.owned0
@@ -275,28 +275,28 @@ drop.local.end10:
 if.else7:
   br label %if.end7
 if.end7:
-  %values.slot34 = alloca %dictionary$s.i32$s.i32$tag.hashmap
+  %values.slot34 = alloca %dictionary$s.i32$s.i32$tag.flat_map
   %values.owned34 = alloca i1
-  %t35 = call %dictionary$s.i32$s.i32$tag.hashmap @__noria_dictionary_new$s.i32$s.i32$tag.hashmap(i32 0, i32 0)
-  store %dictionary$s.i32$s.i32$tag.hashmap %t35, ptr %values.slot34
+  %t35 = call %dictionary$s.i32$s.i32$tag.flat_map @__noria_dictionary_new$s.i32$s.i32$tag.flat_map(i32 0, i32 0)
+  store %dictionary$s.i32$s.i32$tag.flat_map %t35, ptr %values.slot34
   store i1 true, ptr %values.owned34
-  %t36 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %values.slot34
-  %t37 = call i32 @dictionary_len$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t36)
+  %t36 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %values.slot34
+  %t37 = call i32 @dictionary_len$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t36)
   %t38 = icmp ne i32 %t37, 0
   br i1 %t38, label %if.then11, label %if.else11
 if.then11:
   %t39 = load i1, ptr %values.owned34
   br i1 %t39, label %drop.local.body12, label %drop.local.end12
 drop.local.body12:
-  %t40 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %values.slot34
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t40)
+  %t40 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %values.slot34
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t40)
   br label %drop.local.end12
 drop.local.end12:
   %t41 = load i1, ptr %seen.owned13
   br i1 %t41, label %drop.local.body13, label %drop.local.end13
 drop.local.body13:
-  %t42 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t42)
+  %t42 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t42)
   br label %drop.local.end13
 drop.local.end13:
   %t43 = load i1, ptr %numbers.owned0
@@ -310,33 +310,33 @@ drop.local.end14:
 if.else11:
   br label %if.end11
 if.end11:
-  %t45 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %values.slot34
-  call void @__noria_dictionary_insert$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t45, i32 3, i32 9)
-  %t46 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %values.slot34
-  %t47 = call i1 @__noria_dictionary_contains$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t46, i32 3)
+  %t45 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %values.slot34
+  call void @__noria_dictionary_insert$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t45, i32 3, i32 9)
+  %t46 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %values.slot34
+  %t47 = call i1 @__noria_dictionary_contains$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t46, i32 3)
   br i1 %t47, label %dictionary.index.present16, label %dictionary.index.missing16
 dictionary.index.present16:
   br label %dictionary.index.ready16
 dictionary.index.missing16:
-  call void @__noria_dictionary_insert$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t46, i32 3, i32 0)
+  call void @__noria_dictionary_insert$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t46, i32 3, i32 0)
   br label %dictionary.index.ready16
 dictionary.index.ready16:
-  %t48 = call i32 @__noria_dictionary_get$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t46, i32 3)
+  %t48 = call i32 @__noria_dictionary_get$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t46, i32 3)
   %t49 = icmp ne i32 %t48, 9
   br i1 %t49, label %if.then15, label %if.else15
 if.then15:
   %t50 = load i1, ptr %values.owned34
   br i1 %t50, label %drop.local.body17, label %drop.local.end17
 drop.local.body17:
-  %t51 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %values.slot34
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t51)
+  %t51 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %values.slot34
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t51)
   br label %drop.local.end17
 drop.local.end17:
   %t52 = load i1, ptr %seen.owned13
   br i1 %t52, label %drop.local.body18, label %drop.local.end18
 drop.local.body18:
-  %t53 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t53)
+  %t53 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t53)
   br label %drop.local.end18
 drop.local.end18:
   %t54 = load i1, ptr %numbers.owned0
@@ -353,15 +353,15 @@ if.end15:
   %t56 = load i1, ptr %values.owned34
   br i1 %t56, label %drop.local.body20, label %drop.local.end20
 drop.local.body20:
-  %t57 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %values.slot34
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t57)
+  %t57 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %values.slot34
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t57)
   br label %drop.local.end20
 drop.local.end20:
   %t58 = load i1, ptr %seen.owned13
   br i1 %t58, label %drop.local.body21, label %drop.local.end21
 drop.local.body21:
-  %t59 = load %set$s.i32$tag.hashmap, ptr %seen.slot13
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t59)
+  %t59 = load %set$s.i32$tag.flat_map, ptr %seen.slot13
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t59)
   br label %drop.local.end21
 drop.local.end21:
   %t60 = load i1, ptr %numbers.owned0
@@ -569,7 +569,7 @@ entry:
   ret i32 0
 }
 
-define i32 @hashmap_init_table(ptr %table.param, i32 %cap.param, i32 %stride.param) {
+define i32 @flat_map_init_table(ptr %table.param, i32 %cap.param, i32 %stride.param) {
 entry:
   %table = alloca ptr
   store ptr %table.param, ptr %table
@@ -746,40 +746,40 @@ alloc.ok0:
   ret ptr %t3
 }
 
-define %dictionary$s.i32$s.i32$tag.hashmap @__noria_dictionary_clone$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %d.param) {
+define %dictionary$s.i32$s.i32$tag.flat_map @__noria_dictionary_clone$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %d.param) {
 entry:
   %d.owned = alloca i1
-  %d = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %d.param, ptr %d
+  %d = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %d.param, ptr %d
   store i1 false, ptr %d.owned
-  %t0 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t1 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 1)
   %key_size.slot5 = alloca i32
   store i32 %t4, ptr %key_size.slot5
-  %t6 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t7 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t6, ptr %t7
-  %t8 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t7, i32 0, i32 0
+  %t6 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t7 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t6, ptr %t7
+  %t8 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t7, i32 0, i32 0
   %t9 = load ptr, ptr %t8
   %t10 = call i32 @load_i32_at(ptr %t9, i32 2)
   %val_size.slot11 = alloca i32
   store i32 %t10, ptr %val_size.slot11
-  %t12 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t13 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t12, ptr %t13
-  %t14 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t13, i32 0, i32 0
+  %t12 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t13 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t12, ptr %t13
+  %t14 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
   %t15 = load ptr, ptr %t14
   %t16 = call i32 @load_i32_at(ptr %t15, i32 3)
   %cap.slot17 = alloca i32
   store i32 %t16, ptr %cap.slot17
-  %t18 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t19 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t18, ptr %t19
-  %t20 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t19, i32 0, i32 0
+  %t18 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t19 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t18, ptr %t19
+  %t20 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t19, i32 0, i32 0
   %t21 = load ptr, ptr %t20
   %t22 = call ptr @load_ptr_at(ptr %t21, i32 2)
   %table.slot23 = alloca ptr
@@ -825,7 +825,7 @@ entry:
   %t53 = load ptr, ptr %new_table.slot52
   %t54 = load i32, ptr %init_cap.slot41
   %t55 = load i32, ptr %stride.slot27
-  %t56 = call i32 @hashmap_init_table(ptr %t53, i32 %t54, i32 %t55)
+  %t56 = call i32 @flat_map_init_table(ptr %t53, i32 %t54, i32 %t55)
   %init_table.slot57 = alloca i32
   store i32 %t56, ptr %init_table.slot57
   %t58 = load ptr, ptr %header.slot29
@@ -833,14 +833,14 @@ entry:
   %t60 = call i32 @store_ptr_at(ptr %t58, i32 2, ptr %t59)
   %init_table_ptr.slot61 = alloca i32
   store i32 %t60, ptr %init_table_ptr.slot61
-  %t62 = alloca %dictionary$s.i32$s.i32$tag.hashmap
+  %t62 = alloca %dictionary$s.i32$s.i32$tag.flat_map
   %t63 = load ptr, ptr %header.slot29
-  %t64 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t62, i32 0, i32 0
+  %t64 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t62, i32 0, i32 0
   store ptr %t63, ptr %t64
-  %t65 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %t62
-  %result.slot66 = alloca %dictionary$s.i32$s.i32$tag.hashmap
+  %t65 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %t62
+  %result.slot66 = alloca %dictionary$s.i32$s.i32$tag.flat_map
   %result.owned66 = alloca i1
-  store %dictionary$s.i32$s.i32$tag.hashmap %t65, ptr %result.slot66
+  store %dictionary$s.i32$s.i32$tag.flat_map %t65, ptr %result.slot66
   store i1 true, ptr %result.owned66
   %i.slot67 = alloca i32
   store i32 0, ptr %i.slot67
@@ -874,32 +874,32 @@ if.then1:
   %t87 = call i32 @slot_value$s.i32(ptr %t84, i32 %t85, i32 %t86)
   %value.slot88 = alloca i32
   store i32 %t87, ptr %value.slot88
-  %t89 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %result.slot66
-  %t90 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t89, ptr %t90
-  %t91 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t90, i32 0, i32 0
+  %t89 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %result.slot66
+  %t90 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t89, ptr %t90
+  %t91 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t90, i32 0, i32 0
   %t92 = load ptr, ptr %t91
   %t93 = load i32, ptr %key.slot83
   %t94 = load i32, ptr %value.slot88
-  %t95 = call i1 @hashmap_insert_slot$s.i32$s.i32(ptr %t92, i32 %t93, i32 %t94)
+  %t95 = call i1 @flat_map_insert_slot$s.i32$s.i32(ptr %t92, i32 %t93, i32 %t94)
   %had_key.slot96 = alloca i1
   store i1 %t95, ptr %had_key.slot96
   %t97 = load i1, ptr %had_key.slot96
   %t98 = xor i1 %t97, true
   br i1 %t98, label %if.then2, label %if.else2
 if.then2:
-  %t99 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %result.slot66
-  %t100 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t99, ptr %t100
-  %t101 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t100, i32 0, i32 0
+  %t99 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %result.slot66
+  %t100 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t99, ptr %t100
+  %t101 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t100, i32 0, i32 0
   %t102 = load ptr, ptr %t101
   %t103 = call i32 @load_i32_at(ptr %t102, i32 0)
   %cur_len.slot104 = alloca i32
   store i32 %t103, ptr %cur_len.slot104
-  %t105 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %result.slot66
-  %t106 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t105, ptr %t106
-  %t107 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t106, i32 0, i32 0
+  %t105 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %result.slot66
+  %t106 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t105, ptr %t106
+  %t107 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t106, i32 0, i32 0
   %t108 = load ptr, ptr %t107
   %t109 = load i32, ptr %cur_len.slot104
   %t110 = add i32 %t109, 1
@@ -919,96 +919,96 @@ if.end1:
   store i32 %t114, ptr %i.slot67
   br label %while.cond0
 while.end0:
-  %t115 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %result.slot66
+  %t115 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %result.slot66
   %t116 = load i1, ptr %result.owned66
-  %return.result3 = alloca %dictionary$s.i32$s.i32$tag.hashmap
+  %return.result3 = alloca %dictionary$s.i32$s.i32$tag.flat_map
   br i1 %t116, label %return.move3, label %return.clone3
 return.move3:
   store i1 false, ptr %result.owned66
-  store %dictionary$s.i32$s.i32$tag.hashmap %t115, ptr %return.result3
+  store %dictionary$s.i32$s.i32$tag.flat_map %t115, ptr %return.result3
   br label %return.ready3
 return.clone3:
-  %t117 = call %dictionary$s.i32$s.i32$tag.hashmap @__noria_dictionary_clone$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t115)
-  store %dictionary$s.i32$s.i32$tag.hashmap %t117, ptr %return.result3
+  %t117 = call %dictionary$s.i32$s.i32$tag.flat_map @__noria_dictionary_clone$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t115)
+  store %dictionary$s.i32$s.i32$tag.flat_map %t117, ptr %return.result3
   br label %return.ready3
 return.ready3:
-  %t118 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %return.result3
+  %t118 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %return.result3
   %t119 = load i1, ptr %result.owned66
   br i1 %t119, label %drop.local.body4, label %drop.local.end4
 drop.local.body4:
-  %t120 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %result.slot66
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t120)
+  %t120 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %result.slot66
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t120)
   br label %drop.local.end4
 drop.local.end4:
   %t121 = load i1, ptr %d.owned
   br i1 %t121, label %drop.local.body5, label %drop.local.end5
 drop.local.body5:
-  %t122 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t122)
+  %t122 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t122)
   br label %drop.local.end5
 drop.local.end5:
-  ret %dictionary$s.i32$s.i32$tag.hashmap %t118
+  ret %dictionary$s.i32$s.i32$tag.flat_map %t118
 }
 
-define i1 @__noria_dictionary_contains$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %d.param, i32 %key.param) {
+define i1 @__noria_dictionary_contains$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %d.param, i32 %key.param) {
 entry:
   %d.owned = alloca i1
-  %d = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %d.param, ptr %d
+  %d = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %d.param, ptr %d
   store i1 false, ptr %d.owned
   %key = alloca i32
   store i32 %key.param, ptr %key
-  %t0 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t1 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %key
-  %t5 = call i1 @hashmap_contains$s.i32(ptr %t3, i32 %t4)
+  %t5 = call i1 @flat_map_contains$s.i32(ptr %t3, i32 %t4)
   %t6 = load i1, ptr %d.owned
   br i1 %t6, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t7 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t7)
+  %t7 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t7)
   br label %drop.local.end0
 drop.local.end0:
   ret i1 %t5
 }
 
-define void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %d.param) {
+define void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %d.param) {
 entry:
   %d.owned = alloca i1
-  %d = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %d.param, ptr %d
+  %d = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %d.param, ptr %d
   store i1 false, ptr %d.owned
-  %t0 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t1 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 1)
   %key_size.slot5 = alloca i32
   store i32 %t4, ptr %key_size.slot5
-  %t6 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t7 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t6, ptr %t7
-  %t8 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t7, i32 0, i32 0
+  %t6 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t7 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t6, ptr %t7
+  %t8 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t7, i32 0, i32 0
   %t9 = load ptr, ptr %t8
   %t10 = call i32 @load_i32_at(ptr %t9, i32 2)
   %val_size.slot11 = alloca i32
   store i32 %t10, ptr %val_size.slot11
-  %t12 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t13 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t12, ptr %t13
-  %t14 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t13, i32 0, i32 0
+  %t12 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t13 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t12, ptr %t13
+  %t14 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
   %t15 = load ptr, ptr %t14
   %t16 = call i32 @load_i32_at(ptr %t15, i32 3)
   %cap.slot17 = alloca i32
   store i32 %t16, ptr %cap.slot17
-  %t18 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t19 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t18, ptr %t19
-  %t20 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t19, i32 0, i32 0
+  %t18 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t19 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t18, ptr %t19
+  %t20 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t19, i32 0, i32 0
   %t21 = load ptr, ptr %t20
   %t22 = call ptr @load_ptr_at(ptr %t21, i32 2)
   %table.slot23 = alloca ptr
@@ -1023,13 +1023,13 @@ entry:
   %t30 = load i32, ptr %key_size.slot5
   %t31 = load i32, ptr %val_size.slot11
   %t32 = load i32, ptr %stride.slot27
-  %t33 = call i32 @hashmap_drop_table$s.i32$s.i32(ptr %t28, i32 %t29, i32 %t30, i32 %t31, i32 %t32)
+  %t33 = call i32 @flat_map_drop_table$s.i32$s.i32(ptr %t28, i32 %t29, i32 %t30, i32 %t31, i32 %t32)
   %drop_table.slot34 = alloca i32
   store i32 %t33, ptr %drop_table.slot34
-  %t35 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t36 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t35, ptr %t36
-  %t37 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t36, i32 0, i32 0
+  %t35 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t36 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t35, ptr %t36
+  %t37 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t36, i32 0, i32 0
   %t38 = load ptr, ptr %t37
   %t39 = call i32 @release_bytes(ptr %t38)
   %free_header.slot40 = alloca i32
@@ -1037,44 +1037,44 @@ entry:
   %t41 = load i1, ptr %d.owned
   br i1 %t41, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t42 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t42)
+  %t42 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t42)
   br label %drop.local.end0
 drop.local.end0:
   ret void
 }
 
-define i32 @__noria_dictionary_get$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %d.param, i32 %key.param) {
+define i32 @__noria_dictionary_get$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %d.param, i32 %key.param) {
 entry:
   %d.owned = alloca i1
-  %d = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %d.param, ptr %d
+  %d = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %d.param, ptr %d
   store i1 false, ptr %d.owned
   %key = alloca i32
   store i32 %key.param, ptr %key
-  %t0 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t1 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 1)
   %key_size.slot5 = alloca i32
   store i32 %t4, ptr %key_size.slot5
-  %t6 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t7 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t6, ptr %t7
-  %t8 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t7, i32 0, i32 0
+  %t6 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t7 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t6, ptr %t7
+  %t8 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t7, i32 0, i32 0
   %t9 = load ptr, ptr %t8
   %t10 = call i32 @load_i32_at(ptr %t9, i32 2)
   %val_size.slot11 = alloca i32
   store i32 %t10, ptr %val_size.slot11
-  %t12 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t13 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t12, ptr %t13
-  %t14 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t13, i32 0, i32 0
+  %t12 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t13 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t12, ptr %t13
+  %t14 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
   %t15 = load ptr, ptr %t14
   %t16 = load i32, ptr %key
-  %t17 = call ptr @hashmap_get_slot$s.i32(ptr %t15, i32 %t16)
+  %t17 = call ptr @flat_map_get_slot$s.i32(ptr %t15, i32 %t16)
   %slot.slot18 = alloca ptr
   store ptr %t17, ptr %slot.slot18
   %t19 = load ptr, ptr %slot.slot18
@@ -1091,53 +1091,53 @@ if.end0:
   %t23 = load ptr, ptr %slot.slot18
   %t24 = load i32, ptr %key_size.slot5
   %t25 = load i32, ptr %val_size.slot11
-  %t26 = call i32 @hashmap_get_value$s.i32(ptr %t23, i32 %t24, i32 %t25)
+  %t26 = call i32 @flat_map_get_value$s.i32(ptr %t23, i32 %t24, i32 %t25)
   %t27 = load i1, ptr %d.owned
   br i1 %t27, label %drop.local.body1, label %drop.local.end1
 drop.local.body1:
-  %t28 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t28)
+  %t28 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t28)
   br label %drop.local.end1
 drop.local.end1:
   ret i32 %t26
 }
 
-define void @__noria_dictionary_insert$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %d.param, i32 %key.param, i32 %value.param) {
+define void @__noria_dictionary_insert$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %d.param, i32 %key.param, i32 %value.param) {
 entry:
   %d.owned = alloca i1
-  %d = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %d.param, ptr %d
+  %d = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %d.param, ptr %d
   store i1 false, ptr %d.owned
   %key = alloca i32
   store i32 %key.param, ptr %key
   %value = alloca i32
   store i32 %value.param, ptr %value
-  %t0 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t1 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %key
   %t5 = load i32, ptr %value
-  %t6 = call i1 @hashmap_insert_slot$s.i32$s.i32(ptr %t3, i32 %t4, i32 %t5)
+  %t6 = call i1 @flat_map_insert_slot$s.i32$s.i32(ptr %t3, i32 %t4, i32 %t5)
   %had_key.slot7 = alloca i1
   store i1 %t6, ptr %had_key.slot7
   %t8 = load i1, ptr %had_key.slot7
   %t9 = xor i1 %t8, true
   br i1 %t9, label %if.then0, label %if.else0
 if.then0:
-  %t10 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t11 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t10, ptr %t11
-  %t12 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t11, i32 0, i32 0
+  %t10 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t11 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t10, ptr %t11
+  %t12 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t11, i32 0, i32 0
   %t13 = load ptr, ptr %t12
   %t14 = call i32 @load_i32_at(ptr %t13, i32 0)
   %len.slot15 = alloca i32
   store i32 %t14, ptr %len.slot15
-  %t16 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t17 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t16, ptr %t17
-  %t18 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t17, i32 0, i32 0
+  %t16 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t17 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t16, ptr %t17
+  %t18 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t17, i32 0, i32 0
   %t19 = load ptr, ptr %t18
   %t20 = load i32, ptr %len.slot15
   %t21 = add i32 %t20, 1
@@ -1151,14 +1151,14 @@ if.end0:
   %t24 = load i1, ptr %d.owned
   br i1 %t24, label %drop.local.body1, label %drop.local.end1
 drop.local.body1:
-  %t25 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t25)
+  %t25 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t25)
   br label %drop.local.end1
 drop.local.end1:
   ret void
 }
 
-define %dictionary$s.i32$s.i32$tag.hashmap @__noria_dictionary_new$s.i32$s.i32$tag.hashmap(i32 %ksample.param, i32 %vsample.param) {
+define %dictionary$s.i32$s.i32$tag.flat_map @__noria_dictionary_new$s.i32$s.i32$tag.flat_map(i32 %ksample.param, i32 %vsample.param) {
 entry:
   %ksample = alloca i32
   store i32 %ksample.param, ptr %ksample
@@ -1213,7 +1213,7 @@ entry:
   %t35 = load ptr, ptr %table.slot34
   %t36 = load i32, ptr %init_cap.slot19
   %t37 = load i32, ptr %stride.slot27
-  %t38 = call i32 @hashmap_init_table(ptr %t35, i32 %t36, i32 %t37)
+  %t38 = call i32 @flat_map_init_table(ptr %t35, i32 %t36, i32 %t37)
   %init_table.slot39 = alloca i32
   store i32 %t38, ptr %init_table.slot39
   %t40 = load ptr, ptr %header.slot1
@@ -1221,12 +1221,12 @@ entry:
   %t42 = call i32 @store_ptr_at(ptr %t40, i32 2, ptr %t41)
   %init_table_ptr.slot43 = alloca i32
   store i32 %t42, ptr %init_table_ptr.slot43
-  %t44 = alloca %dictionary$s.i32$s.i32$tag.hashmap
+  %t44 = alloca %dictionary$s.i32$s.i32$tag.flat_map
   %t45 = load ptr, ptr %header.slot1
-  %t46 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t44, i32 0, i32 0
+  %t46 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t44, i32 0, i32 0
   store ptr %t45, ptr %t46
-  %t47 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %t44
-  ret %dictionary$s.i32$s.i32$tag.hashmap %t47
+  %t47 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %t44
+  ret %dictionary$s.i32$s.i32$tag.flat_map %t47
 }
 
 define %sequence$s.i32$tag.arr @__noria_sequence_clone$s.i32$tag.arr(%sequence$s.i32$tag.arr %s.param) {
@@ -1488,40 +1488,40 @@ entry:
   ret %sequence$s.i32$tag.arr %t24
 }
 
-define %set$s.i32$tag.hashmap @__noria_set_clone$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %s.param) {
+define %set$s.i32$tag.flat_map @__noria_set_clone$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %s.param, ptr %s
   store i1 false, ptr %s.owned
-  %t0 = load %set$s.i32$tag.hashmap, ptr %s
-  %t1 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.flat_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 1)
   %key_size.slot5 = alloca i32
   store i32 %t4, ptr %key_size.slot5
-  %t6 = load %set$s.i32$tag.hashmap, ptr %s
-  %t7 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t6, ptr %t7
-  %t8 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t7, i32 0, i32 0
+  %t6 = load %set$s.i32$tag.flat_map, ptr %s
+  %t7 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t6, ptr %t7
+  %t8 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t7, i32 0, i32 0
   %t9 = load ptr, ptr %t8
   %t10 = call i32 @load_i32_at(ptr %t9, i32 2)
   %val_size.slot11 = alloca i32
   store i32 %t10, ptr %val_size.slot11
-  %t12 = load %set$s.i32$tag.hashmap, ptr %s
-  %t13 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t12, ptr %t13
-  %t14 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t13, i32 0, i32 0
+  %t12 = load %set$s.i32$tag.flat_map, ptr %s
+  %t13 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t12, ptr %t13
+  %t14 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
   %t15 = load ptr, ptr %t14
   %t16 = call i32 @load_i32_at(ptr %t15, i32 3)
   %cap.slot17 = alloca i32
   store i32 %t16, ptr %cap.slot17
-  %t18 = load %set$s.i32$tag.hashmap, ptr %s
-  %t19 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t18, ptr %t19
-  %t20 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t19, i32 0, i32 0
+  %t18 = load %set$s.i32$tag.flat_map, ptr %s
+  %t19 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t18, ptr %t19
+  %t20 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t19, i32 0, i32 0
   %t21 = load ptr, ptr %t20
   %t22 = call ptr @load_ptr_at(ptr %t21, i32 2)
   %table.slot23 = alloca ptr
@@ -1567,7 +1567,7 @@ entry:
   %t53 = load ptr, ptr %new_table.slot52
   %t54 = load i32, ptr %init_cap.slot41
   %t55 = load i32, ptr %stride.slot27
-  %t56 = call i32 @hashmap_init_table(ptr %t53, i32 %t54, i32 %t55)
+  %t56 = call i32 @flat_map_init_table(ptr %t53, i32 %t54, i32 %t55)
   %init_table.slot57 = alloca i32
   store i32 %t56, ptr %init_table.slot57
   %t58 = load ptr, ptr %header.slot29
@@ -1575,14 +1575,14 @@ entry:
   %t60 = call i32 @store_ptr_at(ptr %t58, i32 2, ptr %t59)
   %init_table_ptr.slot61 = alloca i32
   store i32 %t60, ptr %init_table_ptr.slot61
-  %t62 = alloca %set$s.i32$tag.hashmap
+  %t62 = alloca %set$s.i32$tag.flat_map
   %t63 = load ptr, ptr %header.slot29
-  %t64 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t62, i32 0, i32 0
+  %t64 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t62, i32 0, i32 0
   store ptr %t63, ptr %t64
-  %t65 = load %set$s.i32$tag.hashmap, ptr %t62
-  %result.slot66 = alloca %set$s.i32$tag.hashmap
+  %t65 = load %set$s.i32$tag.flat_map, ptr %t62
+  %result.slot66 = alloca %set$s.i32$tag.flat_map
   %result.owned66 = alloca i1
-  store %set$s.i32$tag.hashmap %t65, ptr %result.slot66
+  store %set$s.i32$tag.flat_map %t65, ptr %result.slot66
   store i1 true, ptr %result.owned66
   %i.slot67 = alloca i32
   store i32 0, ptr %i.slot67
@@ -1610,31 +1610,31 @@ if.then1:
   %t82 = call i32 @slot_key$s.i32(ptr %t80, i32 %t81)
   %elem.slot83 = alloca i32
   store i32 %t82, ptr %elem.slot83
-  %t84 = load %set$s.i32$tag.hashmap, ptr %result.slot66
-  %t85 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t84, ptr %t85
-  %t86 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t85, i32 0, i32 0
+  %t84 = load %set$s.i32$tag.flat_map, ptr %result.slot66
+  %t85 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t84, ptr %t85
+  %t86 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t85, i32 0, i32 0
   %t87 = load ptr, ptr %t86
   %t88 = load i32, ptr %elem.slot83
-  %t89 = call i1 @hashmap_insert_slot$s.i32$s.i32(ptr %t87, i32 %t88, i32 0)
+  %t89 = call i1 @flat_map_insert_slot$s.i32$s.i32(ptr %t87, i32 %t88, i32 0)
   %had_key.slot90 = alloca i1
   store i1 %t89, ptr %had_key.slot90
   %t91 = load i1, ptr %had_key.slot90
   %t92 = xor i1 %t91, true
   br i1 %t92, label %if.then2, label %if.else2
 if.then2:
-  %t93 = load %set$s.i32$tag.hashmap, ptr %result.slot66
-  %t94 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t93, ptr %t94
-  %t95 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t94, i32 0, i32 0
+  %t93 = load %set$s.i32$tag.flat_map, ptr %result.slot66
+  %t94 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t93, ptr %t94
+  %t95 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t94, i32 0, i32 0
   %t96 = load ptr, ptr %t95
   %t97 = call i32 @load_i32_at(ptr %t96, i32 0)
   %cur_len.slot98 = alloca i32
   store i32 %t97, ptr %cur_len.slot98
-  %t99 = load %set$s.i32$tag.hashmap, ptr %result.slot66
-  %t100 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t99, ptr %t100
-  %t101 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t100, i32 0, i32 0
+  %t99 = load %set$s.i32$tag.flat_map, ptr %result.slot66
+  %t100 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t99, ptr %t100
+  %t101 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t100, i32 0, i32 0
   %t102 = load ptr, ptr %t101
   %t103 = load i32, ptr %cur_len.slot98
   %t104 = add i32 %t103, 1
@@ -1654,96 +1654,96 @@ if.end1:
   store i32 %t108, ptr %i.slot67
   br label %while.cond0
 while.end0:
-  %t109 = load %set$s.i32$tag.hashmap, ptr %result.slot66
+  %t109 = load %set$s.i32$tag.flat_map, ptr %result.slot66
   %t110 = load i1, ptr %result.owned66
-  %return.result3 = alloca %set$s.i32$tag.hashmap
+  %return.result3 = alloca %set$s.i32$tag.flat_map
   br i1 %t110, label %return.move3, label %return.clone3
 return.move3:
   store i1 false, ptr %result.owned66
-  store %set$s.i32$tag.hashmap %t109, ptr %return.result3
+  store %set$s.i32$tag.flat_map %t109, ptr %return.result3
   br label %return.ready3
 return.clone3:
-  %t111 = call %set$s.i32$tag.hashmap @__noria_set_clone$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t109)
-  store %set$s.i32$tag.hashmap %t111, ptr %return.result3
+  %t111 = call %set$s.i32$tag.flat_map @__noria_set_clone$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t109)
+  store %set$s.i32$tag.flat_map %t111, ptr %return.result3
   br label %return.ready3
 return.ready3:
-  %t112 = load %set$s.i32$tag.hashmap, ptr %return.result3
+  %t112 = load %set$s.i32$tag.flat_map, ptr %return.result3
   %t113 = load i1, ptr %result.owned66
   br i1 %t113, label %drop.local.body4, label %drop.local.end4
 drop.local.body4:
-  %t114 = load %set$s.i32$tag.hashmap, ptr %result.slot66
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t114)
+  %t114 = load %set$s.i32$tag.flat_map, ptr %result.slot66
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t114)
   br label %drop.local.end4
 drop.local.end4:
   %t115 = load i1, ptr %s.owned
   br i1 %t115, label %drop.local.body5, label %drop.local.end5
 drop.local.body5:
-  %t116 = load %set$s.i32$tag.hashmap, ptr %s
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t116)
+  %t116 = load %set$s.i32$tag.flat_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t116)
   br label %drop.local.end5
 drop.local.end5:
-  ret %set$s.i32$tag.hashmap %t112
+  ret %set$s.i32$tag.flat_map %t112
 }
 
-define i1 @__noria_set_contains$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %s.param, i32 %elem.param) {
+define i1 @__noria_set_contains$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param, i32 %elem.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %s.param, ptr %s
   store i1 false, ptr %s.owned
   %elem = alloca i32
   store i32 %elem.param, ptr %elem
-  %t0 = load %set$s.i32$tag.hashmap, ptr %s
-  %t1 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.flat_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %elem
-  %t5 = call i1 @hashmap_contains$s.i32(ptr %t3, i32 %t4)
+  %t5 = call i1 @flat_map_contains$s.i32(ptr %t3, i32 %t4)
   %t6 = load i1, ptr %s.owned
   br i1 %t6, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t7 = load %set$s.i32$tag.hashmap, ptr %s
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t7)
+  %t7 = load %set$s.i32$tag.flat_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t7)
   br label %drop.local.end0
 drop.local.end0:
   ret i1 %t5
 }
 
-define void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %s.param) {
+define void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %s.param, ptr %s
   store i1 false, ptr %s.owned
-  %t0 = load %set$s.i32$tag.hashmap, ptr %s
-  %t1 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.flat_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 1)
   %key_size.slot5 = alloca i32
   store i32 %t4, ptr %key_size.slot5
-  %t6 = load %set$s.i32$tag.hashmap, ptr %s
-  %t7 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t6, ptr %t7
-  %t8 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t7, i32 0, i32 0
+  %t6 = load %set$s.i32$tag.flat_map, ptr %s
+  %t7 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t6, ptr %t7
+  %t8 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t7, i32 0, i32 0
   %t9 = load ptr, ptr %t8
   %t10 = call i32 @load_i32_at(ptr %t9, i32 2)
   %val_size.slot11 = alloca i32
   store i32 %t10, ptr %val_size.slot11
-  %t12 = load %set$s.i32$tag.hashmap, ptr %s
-  %t13 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t12, ptr %t13
-  %t14 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t13, i32 0, i32 0
+  %t12 = load %set$s.i32$tag.flat_map, ptr %s
+  %t13 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t12, ptr %t13
+  %t14 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
   %t15 = load ptr, ptr %t14
   %t16 = call i32 @load_i32_at(ptr %t15, i32 3)
   %cap.slot17 = alloca i32
   store i32 %t16, ptr %cap.slot17
-  %t18 = load %set$s.i32$tag.hashmap, ptr %s
-  %t19 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t18, ptr %t19
-  %t20 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t19, i32 0, i32 0
+  %t18 = load %set$s.i32$tag.flat_map, ptr %s
+  %t19 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t18, ptr %t19
+  %t20 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t19, i32 0, i32 0
   %t21 = load ptr, ptr %t20
   %t22 = call ptr @load_ptr_at(ptr %t21, i32 2)
   %table.slot23 = alloca ptr
@@ -1757,13 +1757,13 @@ entry:
   %t29 = load i32, ptr %cap.slot17
   %t30 = load i32, ptr %key_size.slot5
   %t31 = load i32, ptr %stride.slot27
-  %t32 = call i32 @hashmap_drop_keys$s.i32(ptr %t28, i32 %t29, i32 %t30, i32 %t31)
+  %t32 = call i32 @flat_map_drop_keys$s.i32(ptr %t28, i32 %t29, i32 %t30, i32 %t31)
   %drop_table.slot33 = alloca i32
   store i32 %t32, ptr %drop_table.slot33
-  %t34 = load %set$s.i32$tag.hashmap, ptr %s
-  %t35 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t34, ptr %t35
-  %t36 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t35, i32 0, i32 0
+  %t34 = load %set$s.i32$tag.flat_map, ptr %s
+  %t35 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t34, ptr %t35
+  %t36 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t35, i32 0, i32 0
   %t37 = load ptr, ptr %t36
   %t38 = call i32 @release_bytes(ptr %t37)
   %free_header.slot39 = alloca i32
@@ -1771,14 +1771,14 @@ entry:
   %t40 = load i1, ptr %s.owned
   br i1 %t40, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t41 = load %set$s.i32$tag.hashmap, ptr %s
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t41)
+  %t41 = load %set$s.i32$tag.flat_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t41)
   br label %drop.local.end0
 drop.local.end0:
   ret void
 }
 
-define %set$s.i32$tag.hashmap @__noria_set_new$s.i32$tag.hashmap(i32 %sample.param) {
+define %set$s.i32$tag.flat_map @__noria_set_new$s.i32$tag.flat_map(i32 %sample.param) {
 entry:
   %sample = alloca i32
   store i32 %sample.param, ptr %sample
@@ -1830,7 +1830,7 @@ entry:
   %t34 = load ptr, ptr %table.slot33
   %t35 = load i32, ptr %init_cap.slot18
   %t36 = load i32, ptr %stride.slot26
-  %t37 = call i32 @hashmap_init_table(ptr %t34, i32 %t35, i32 %t36)
+  %t37 = call i32 @flat_map_init_table(ptr %t34, i32 %t35, i32 %t36)
   %init_table.slot38 = alloca i32
   store i32 %t37, ptr %init_table.slot38
   %t39 = load ptr, ptr %header.slot1
@@ -1838,31 +1838,31 @@ entry:
   %t41 = call i32 @store_ptr_at(ptr %t39, i32 2, ptr %t40)
   %init_table_ptr.slot42 = alloca i32
   store i32 %t41, ptr %init_table_ptr.slot42
-  %t43 = alloca %set$s.i32$tag.hashmap
+  %t43 = alloca %set$s.i32$tag.flat_map
   %t44 = load ptr, ptr %header.slot1
-  %t45 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t43, i32 0, i32 0
+  %t45 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t43, i32 0, i32 0
   store ptr %t44, ptr %t45
-  %t46 = load %set$s.i32$tag.hashmap, ptr %t43
-  ret %set$s.i32$tag.hashmap %t46
+  %t46 = load %set$s.i32$tag.flat_map, ptr %t43
+  ret %set$s.i32$tag.flat_map %t46
 }
 
-define i32 @dictionary_len$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %d.param) {
+define i32 @dictionary_len$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %d.param) {
 entry:
   %d.owned = alloca i1
-  %d = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %d.param, ptr %d
+  %d = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %d.param, ptr %d
   store i1 false, ptr %d.owned
-  %t0 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  %t1 = alloca %dictionary$s.i32$s.i32$tag.hashmap
-  store %dictionary$s.i32$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  %t1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  store %dictionary$s.i32$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 0)
   %t5 = load i1, ptr %d.owned
   br i1 %t5, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t6 = load %dictionary$s.i32$s.i32$tag.hashmap, ptr %d
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.hashmap(%dictionary$s.i32$s.i32$tag.hashmap %t6)
+  %t6 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t6)
   br label %drop.local.end0
 drop.local.end0:
   ret i32 %t4
@@ -1997,64 +1997,64 @@ drop.local.end1:
   ret void
 }
 
-define i1 @set_contains$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %s.param, i32 %elem.param) {
+define i1 @set_contains$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param, i32 %elem.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %s.param, ptr %s
   store i1 false, ptr %s.owned
   %elem = alloca i32
   store i32 %elem.param, ptr %elem
-  %t0 = load %set$s.i32$tag.hashmap, ptr %s
-  %t1 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.flat_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %elem
-  %t5 = call i1 @hashmap_contains$s.i32(ptr %t3, i32 %t4)
+  %t5 = call i1 @flat_map_contains$s.i32(ptr %t3, i32 %t4)
   %t6 = load i1, ptr %s.owned
   br i1 %t6, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t7 = load %set$s.i32$tag.hashmap, ptr %s
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t7)
+  %t7 = load %set$s.i32$tag.flat_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t7)
   br label %drop.local.end0
 drop.local.end0:
   ret i1 %t5
 }
 
-define void @set_insert$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %s.param, i32 %elem.param) {
+define void @set_insert$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param, i32 %elem.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %s.param, ptr %s
   store i1 false, ptr %s.owned
   %elem = alloca i32
   store i32 %elem.param, ptr %elem
-  %t0 = load %set$s.i32$tag.hashmap, ptr %s
-  %t1 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.flat_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %elem
-  %t5 = call i1 @hashmap_insert_slot$s.i32$s.i32(ptr %t3, i32 %t4, i32 0)
+  %t5 = call i1 @flat_map_insert_slot$s.i32$s.i32(ptr %t3, i32 %t4, i32 0)
   %had_key.slot6 = alloca i1
   store i1 %t5, ptr %had_key.slot6
   %t7 = load i1, ptr %had_key.slot6
   %t8 = xor i1 %t7, true
   br i1 %t8, label %if.then0, label %if.else0
 if.then0:
-  %t9 = load %set$s.i32$tag.hashmap, ptr %s
-  %t10 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t9, ptr %t10
-  %t11 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t10, i32 0, i32 0
+  %t9 = load %set$s.i32$tag.flat_map, ptr %s
+  %t10 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t9, ptr %t10
+  %t11 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t10, i32 0, i32 0
   %t12 = load ptr, ptr %t11
   %t13 = call i32 @load_i32_at(ptr %t12, i32 0)
   %len.slot14 = alloca i32
   store i32 %t13, ptr %len.slot14
-  %t15 = load %set$s.i32$tag.hashmap, ptr %s
-  %t16 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t15, ptr %t16
-  %t17 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t16, i32 0, i32 0
+  %t15 = load %set$s.i32$tag.flat_map, ptr %s
+  %t16 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t15, ptr %t16
+  %t17 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t16, i32 0, i32 0
   %t18 = load ptr, ptr %t17
   %t19 = load i32, ptr %len.slot14
   %t20 = add i32 %t19, 1
@@ -2068,30 +2068,30 @@ if.end0:
   %t23 = load i1, ptr %s.owned
   br i1 %t23, label %drop.local.body1, label %drop.local.end1
 drop.local.body1:
-  %t24 = load %set$s.i32$tag.hashmap, ptr %s
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t24)
+  %t24 = load %set$s.i32$tag.flat_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t24)
   br label %drop.local.end1
 drop.local.end1:
   ret void
 }
 
-define i32 @set_len$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %s.param) {
+define i32 @set_len$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %s.param, ptr %s
   store i1 false, ptr %s.owned
-  %t0 = load %set$s.i32$tag.hashmap, ptr %s
-  %t1 = alloca %set$s.i32$tag.hashmap
-  store %set$s.i32$tag.hashmap %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.hashmap, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.flat_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.flat_map
+  store %set$s.i32$tag.flat_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 0)
   %t5 = load i1, ptr %s.owned
   br i1 %t5, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t6 = load %set$s.i32$tag.hashmap, ptr %s
-  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t6)
+  %t6 = load %set$s.i32$tag.flat_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t6)
   br label %drop.local.end0
 drop.local.end0:
   ret i32 %t4
@@ -2110,7 +2110,7 @@ entry:
   ret i32 0
 }
 
-define i1 @hashmap_contains$s.i32(ptr %header.param, i32 %key.param) {
+define i1 @flat_map_contains$s.i32(ptr %header.param, i32 %key.param) {
 entry:
   %header = alloca ptr
   store ptr %header.param, ptr %header
@@ -2139,7 +2139,7 @@ entry:
   %t16 = load i32, ptr %key
   %t17 = load i32, ptr %key_size.slot2
   %t18 = load i32, ptr %stride.slot13
-  %t19 = call ptr @hashmap_find_slot$s.i32(ptr %t14, i32 %t15, i32 %t16, i32 %t17, i32 %t18)
+  %t19 = call ptr @flat_map_find_slot$s.i32(ptr %t14, i32 %t15, i32 %t16, i32 %t17, i32 %t18)
   %slot.slot20 = alloca ptr
   store ptr %t19, ptr %slot.slot20
   %t21 = load ptr, ptr %slot.slot20
@@ -2149,7 +2149,7 @@ entry:
   ret i1 %t24
 }
 
-define i32 @hashmap_drop_keys$s.i32(ptr %table.param, i32 %cap.param, i32 %key_size.param, i32 %stride.param) {
+define i32 @flat_map_drop_keys$s.i32(ptr %table.param, i32 %cap.param, i32 %key_size.param, i32 %stride.param) {
 entry:
   %table = alloca ptr
   store ptr %table.param, ptr %table
@@ -2214,7 +2214,7 @@ while.end0:
   ret i32 0
 }
 
-define i32 @hashmap_drop_table$s.i32$s.i32(ptr %table.param, i32 %cap.param, i32 %key_size.param, i32 %val_size.param, i32 %stride.param) {
+define i32 @flat_map_drop_table$s.i32$s.i32(ptr %table.param, i32 %cap.param, i32 %key_size.param, i32 %val_size.param, i32 %stride.param) {
 entry:
   %table = alloca ptr
   store ptr %table.param, ptr %table
@@ -2299,7 +2299,7 @@ while.end0:
   ret i32 0
 }
 
-define ptr @hashmap_get_slot$s.i32(ptr %header.param, i32 %key.param) {
+define ptr @flat_map_get_slot$s.i32(ptr %header.param, i32 %key.param) {
 entry:
   %header = alloca ptr
   store ptr %header.param, ptr %header
@@ -2328,11 +2328,11 @@ entry:
   %t16 = load i32, ptr %key
   %t17 = load i32, ptr %key_size.slot2
   %t18 = load i32, ptr %stride.slot13
-  %t19 = call ptr @hashmap_find_slot$s.i32(ptr %t14, i32 %t15, i32 %t16, i32 %t17, i32 %t18)
+  %t19 = call ptr @flat_map_find_slot$s.i32(ptr %t14, i32 %t15, i32 %t16, i32 %t17, i32 %t18)
   ret ptr %t19
 }
 
-define i32 @hashmap_get_value$s.i32(ptr %slot.param, i32 %key_size.param, i32 %val_size.param) {
+define i32 @flat_map_get_value$s.i32(ptr %slot.param, i32 %key_size.param, i32 %val_size.param) {
 entry:
   %slot = alloca ptr
   store ptr %slot.param, ptr %slot
@@ -2347,7 +2347,7 @@ entry:
   ret i32 %t3
 }
 
-define i1 @hashmap_insert_slot$s.i32$s.i32(ptr %header.param, i32 %key.param, i32 %value.param) {
+define i1 @flat_map_insert_slot$s.i32$s.i32(ptr %header.param, i32 %key.param, i32 %value.param) {
 entry:
   %header = alloca ptr
   store ptr %header.param, ptr %header
@@ -2369,7 +2369,7 @@ entry:
   %stride.slot9 = alloca i32
   store i32 %t8, ptr %stride.slot9
   %t10 = load ptr, ptr %header
-  %t11 = call i32 @hashmap_maybe_grow$s.i32$s.i32(ptr %t10)
+  %t11 = call i32 @flat_map_maybe_grow$s.i32$s.i32(ptr %t10)
   %pregrow.slot12 = alloca i32
   store i32 %t11, ptr %pregrow.slot12
   %t13 = load ptr, ptr %header
@@ -2385,7 +2385,7 @@ entry:
   %t21 = load i32, ptr %key
   %t22 = load i32, ptr %key_size.slot2
   %t23 = load i32, ptr %stride.slot9
-  %t24 = call ptr @hashmap_find_insert_slot$s.i32(ptr %t19, i32 %t20, i32 %t21, i32 %t22, i32 %t23)
+  %t24 = call ptr @flat_map_find_insert_slot$s.i32(ptr %t19, i32 %t20, i32 %t21, i32 %t22, i32 %t23)
   %slot.slot25 = alloca ptr
   store ptr %t24, ptr %slot.slot25
   %t26 = load ptr, ptr %slot.slot25
@@ -2393,7 +2393,7 @@ entry:
   %t28 = call i1 @ptr_eq(ptr %t26, ptr %t27)
   br i1 %t28, label %if.then0, label %if.else0
 if.then0:
-  %t29 = getelementptr inbounds { i32, [33 x i8] }, ptr @.str.6, i32 0, i32 1
+  %t29 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.6, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t29)
   br label %if.end0
 if.else0:
@@ -2559,7 +2559,7 @@ entry:
   ret i32 %t2
 }
 
-define ptr @hashmap_find_insert_slot$s.i32(ptr %table.param, i32 %cap.param, i32 %key.param, i32 %key_size.param, i32 %stride.param) {
+define ptr @flat_map_find_insert_slot$s.i32(ptr %table.param, i32 %cap.param, i32 %key.param, i32 %key_size.param, i32 %stride.param) {
 entry:
   %table = alloca ptr
   store ptr %table.param, ptr %table
@@ -2707,7 +2707,7 @@ if.end9:
   ret ptr %t65
 }
 
-define ptr @hashmap_find_slot$s.i32(ptr %table.param, i32 %cap.param, i32 %key.param, i32 %key_size.param, i32 %stride.param) {
+define ptr @flat_map_find_slot$s.i32(ptr %table.param, i32 %cap.param, i32 %key.param, i32 %key_size.param, i32 %stride.param) {
 entry:
   %table = alloca ptr
   store ptr %table.param, ptr %table
@@ -2810,7 +2810,7 @@ while.end0:
   ret ptr %t46
 }
 
-define i32 @hashmap_maybe_grow$s.i32$s.i32(ptr %header.param) {
+define i32 @flat_map_maybe_grow$s.i32$s.i32(ptr %header.param) {
 entry:
   %header = alloca ptr
   store ptr %header.param, ptr %header
@@ -2855,7 +2855,7 @@ if.then2:
   store i32 %t21, ptr %new_cap.slot22
   %t23 = load ptr, ptr %header
   %t24 = load i32, ptr %new_cap.slot22
-  %t25 = call i32 @hashmap_rehash$s.i32$s.i32(ptr %t23, i32 %t24)
+  %t25 = call i32 @flat_map_rehash$s.i32$s.i32(ptr %t23, i32 %t24)
   %grow.slot26 = alloca i32
   store i32 %t25, ptr %grow.slot26
   br label %if.end2
@@ -2901,7 +2901,7 @@ entry:
   ret i32 %t6
 }
 
-define i32 @hashmap_rehash$s.i32$s.i32(ptr %header.param, i32 %new_cap.param) {
+define i32 @flat_map_rehash$s.i32$s.i32(ptr %header.param, i32 %new_cap.param) {
 entry:
   %header = alloca ptr
   store ptr %header.param, ptr %header
@@ -2940,7 +2940,7 @@ entry:
   %t23 = load ptr, ptr %new_table.slot22
   %t24 = load i32, ptr %new_cap
   %t25 = load i32, ptr %stride.slot15
-  %t26 = call i32 @hashmap_init_table(ptr %t23, i32 %t24, i32 %t25)
+  %t26 = call i32 @flat_map_init_table(ptr %t23, i32 %t24, i32 %t25)
   %init0.slot27 = alloca i32
   store i32 %t26, ptr %init0.slot27
   %i.slot28 = alloca i32
@@ -2983,7 +2983,7 @@ if.then1:
   %t54 = load i32, ptr %key.slot46
   %t55 = load i32, ptr %key_size.slot2
   %t56 = load i32, ptr %stride.slot15
-  %t57 = call ptr @hashmap_find_insert_slot$s.i32(ptr %t52, i32 %t53, i32 %t54, i32 %t55, i32 %t56)
+  %t57 = call ptr @flat_map_find_insert_slot$s.i32(ptr %t52, i32 %t53, i32 %t54, i32 %t55, i32 %t56)
   %target.slot58 = alloca ptr
   store ptr %t57, ptr %target.slot58
   %t59 = load ptr, ptr %target.slot58
@@ -2991,7 +2991,7 @@ if.then1:
   %t61 = call i1 @ptr_eq(ptr %t59, ptr %t60)
   br i1 %t61, label %if.then2, label %if.else2
 if.then2:
-  %t62 = getelementptr inbounds { i32, [33 x i8] }, ptr @.str.13, i32 0, i32 1
+  %t62 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.13, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t62)
   br label %if.end2
 if.else2:
@@ -3029,7 +3029,7 @@ while.end0:
   %t82 = load i32, ptr %key_size.slot2
   %t83 = load i32, ptr %val_size.slot5
   %t84 = load i32, ptr %stride.slot15
-  %t85 = call i32 @hashmap_drop_table$s.i32$s.i32(ptr %t80, i32 %t81, i32 %t82, i32 %t83, i32 %t84)
+  %t85 = call i32 @flat_map_drop_table$s.i32$s.i32(ptr %t80, i32 %t81, i32 %t82, i32 %t83, i32 %t84)
   %free0.slot86 = alloca i32
   store i32 %t85, ptr %free0.slot86
   %t87 = load ptr, ptr %header

@@ -38,7 +38,7 @@ int main() {
   expectOperations(ImplementationTag::List, {});
   expectOperations(ImplementationTag::Bst,
                    {RequiredOperation::LessThan, RequiredOperation::Equality});
-  expectOperations(ImplementationTag::Hashmap,
+  expectOperations(ImplementationTag::FlatMap,
                    {RequiredOperation::Equality, RequiredOperation::Hash});
 
   expect(noria::supportsOperation(Type::i32(), RequiredOperation::LessThan), "i32 supports <");

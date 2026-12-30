@@ -88,7 +88,7 @@ Only write an expected value when `docs/SYNTAX.md` clearly defines the behaviour
 Pick from these, and vary your choices between programs:
 
 - **Ownership:** `str`, `[T]`, `Sequence`, `Dictionary`, `Set`, and structs that contain them. Copy with `let b = a`, change one copy, and print both. Reassign inside loops. Return early from nested blocks. Pass to functions that modify the parameter, then use the original. Return a parameter. Use temporaries such as `len(a + b)` or `(x + y)[0]`.
-- **Containers:** test every implementation tag (`Sequence<T, arr>`, `Sequence<T, list>`, `Dictionary<K, V, bst>`, `Dictionary<K, V, hashmap>`, `Set<T, bst>`, `Set<T, hashmap>`). Push, pop, insert, remove, index, `+`, and empty containers. Use `str` elements as well as `i32`.
+- **Containers:** test every implementation tag (`Sequence<T, arr>`, `Sequence<T, list>`, `Dictionary<K, V, bst>`, `Dictionary<K, V, flat_map>`, `Set<T, bst>`, `Set<T, flat_map>`). Push, pop, insert, remove, index, `+`, and empty containers. Use `str` elements as well as `i32`.
 - **Generics:** generic functions and generic structs, the same generic used with several types, and generics that call other generics.
 - **Integer edge cases:** `2147483647 + 1` wraps, `-2147483648`, shifts by 0 and 31, `%` and `/` with negative numbers, `~`, `^`.
 - **Casts:** `f64 as i32` near the limits, and chained casts.

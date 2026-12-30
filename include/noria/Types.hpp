@@ -13,7 +13,7 @@ namespace noria {
     Arr,
     List,
     Bst,
-    Hashmap, //hashset lexes to hashmap
+    FlatMap, // flat_set is another spelling of flat_map
   };
 
   enum class StandardContainer {

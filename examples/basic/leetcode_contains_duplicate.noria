@@ -1,7 +1,7 @@
 import std::set::{Set, set_insert, set_len, set_new};
 
 fn contains_duplicate(nums: [i32]) -> bool {
-  let seen: Set<i32, hashmap> = set_new(0);
+  let seen: Set<i32, flat_map> = set_new(0);
   let i: i32 = 0;
   while i < len(nums) {
     set_insert(seen, nums[i]);

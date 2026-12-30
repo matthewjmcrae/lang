@@ -430,10 +430,10 @@ fn main(sequence: Sequence<i32>, dictionary: Dictionary<i32, bool>, set: Set<i32
                                     noria::ImplementationTag::Arr),
            "Sequence parameter default comes from the container registry");
     expect(hasDefaultImplementation(defaultContainerFunction->parameters[1].type,
-                                    noria::ImplementationTag::Hashmap),
+                                    noria::ImplementationTag::FlatMap),
            "Dictionary parameter default comes from the container registry");
     expect(hasDefaultImplementation(defaultContainerFunction->parameters[2].type,
-                                    noria::ImplementationTag::Hashmap),
+                                    noria::ImplementationTag::FlatMap),
            "Set parameter default comes from the container registry");
   }
 

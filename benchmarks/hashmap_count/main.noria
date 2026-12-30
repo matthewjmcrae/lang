@@ -13,7 +13,7 @@ util lcg_bits(state: i32) -> i32 {
 fn main() -> i32 {
   let n: i32 = bench_size();
   let key_space: i32 = n / 8 + 1;
-  let counts: Dictionary<i32, i32, hashmap> = dictionary_new(0, 0);
+  let counts: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
   let state: i32 = 42;
 
   let i: i32 = 0;
