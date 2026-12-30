@@ -223,7 +223,7 @@ fn main() -> i32 {
 }
 )";
 
-  constexpr std::string_view missingMainSource = "helper missing_entry() -> i32 { return 0; }\n";
+  constexpr std::string_view missingMainSource = "fn missing_entry() -> i32 { return 0; }\n";
   constexpr std::string_view genericMainSource = "fn main<T>() -> i32 { return 0; }\n";
   constexpr std::string_view parameterizedMainSource =
       "fn main(argc: i32) -> i32 { return argc; }\n";

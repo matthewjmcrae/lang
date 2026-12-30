@@ -1,4 +1,4 @@
-helper constant_value() -> i32 {
+fn constant_value() -> i32 {
   return 7;
 }
 
