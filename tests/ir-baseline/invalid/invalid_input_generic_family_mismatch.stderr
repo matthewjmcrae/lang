@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_generic_family_mismatch.noria:11:1: typecheck: implementations of 'kind' must agree on whether they can return INVALID_INPUT
