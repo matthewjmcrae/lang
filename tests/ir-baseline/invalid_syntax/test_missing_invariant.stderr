@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/test_missing_invariant.noria:12:1: '@add' must be followed by a '/INV:' line stating the invariant the test covers

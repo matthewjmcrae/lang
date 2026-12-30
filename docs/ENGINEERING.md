@@ -138,7 +138,7 @@ All value returns must converge on the same type, bare and value returns cannot 
 
 ### Tests are ordinary functions until the last moment
 
-A `test` declaration (`@add test add_negative() { ... }`) parses into an `ast::Function` named `add_negative_test` with an `ast::TestDecl` (the test's name and its target), a void return, and no parameters. Monomorphization, AST clones, and codegen need no test-specific paths.
+A `test` declaration (`@add`, a `/INV: <invariant>` line, then `test add_negative() { ... }`) parses into an `ast::Function` named `add_negative_test` with an `ast::TestDecl` (the test's name and its target), a void return, and no parameters. Monomorphization, AST clones, and codegen need no test-specific paths. The lexer turns `/INV:` and the rest of its line into one `Invariant` token, so the parser can require exactly one between `@target` and `test`; ordinary `//` comments stay invisible to it.
 
 The type checker owns the test rules. It moves tests behind every other function (keeping source order), checks their declarations, and checks their bodies last. Inside a test body, a call must be to the target, written `@target(...)`, or to `assert`. Tests are not registered as callable signatures. With `TestMode::Strip`, the compiler's default, the checker then truncates the specialization requests recorded while checking tests and erases the tests. Moving tests to the end first means the erase never shifts the module index of a generic family. Truncating means a specialization needed only by a test is never materialized in a normal build.
 

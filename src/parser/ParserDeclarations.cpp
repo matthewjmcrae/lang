@@ -174,12 +174,34 @@ namespace noria {
     return function;
   }
 
-  // `@target test name() { ... }`. The test becomes a void, parameterless function named
+  // `@target`, a `/INV: <invariant>` line, then `test name() { ... }`. The test becomes a void, parameterless function named
   // `<name>_test`; the type checker enforces the rules that need the rest of the module.
   ast::Function Parser::parseTest() {
     expect(TokenKind::At, "expected '@' before test target");
     const Token& target = expect(TokenKind::Identifier, "expected test target name after '@'");
-    const Token& testToken = expect(TokenKind::Test, "expected 'test' after '@" + target.text + "'");
+
+    // Exactly one `/INV:` line, between `@target` and `test`, states the invariant the test covers.
+    if (peek().kind != TokenKind::Invariant) {
+      throw CompileError(formatDiagnostic(peek().location,
+                                          "'@" + target.text +
+                                              "' must be followed by a '/INV:' line stating the "
+                                              "invariant the test covers"));
+    }
+    const Token& invariant = advance();
+    if (invariant.location.line != target.location.line + 1) {
+      throw CompileError(formatDiagnostic(invariant.location, "'/INV:' must be on the line after '@" +
+                                                                  target.text + "'"));
+    }
+    if (peek().kind == TokenKind::Invariant) {
+      throw CompileError(formatDiagnostic(
+          peek().location,
+          "a test states exactly one invariant; expected 'test' after the '/INV:' line"));
+    }
+    const Token& testToken = expect(TokenKind::Test, "expected 'test' after the '/INV:' line");
+    if (testToken.location.line != invariant.location.line + 1) {
+      throw CompileError(
+          formatDiagnostic(testToken.location, "'test' must be on the line after '/INV:'"));
+    }
     const Token& name = expect(TokenKind::Identifier, "expected test name");
     if (peek().kind == TokenKind::Less) {
       throw CompileError(formatDiagnostic(

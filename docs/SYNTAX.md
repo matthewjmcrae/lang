@@ -377,8 +377,9 @@ A tagged generic family must provide an implementation for every tag used at cal
 ## Tests
 
 A `test` declaration tests one function. The `@name` line before it names the function under
-test (the target). Inside the test, call the target as `@name(...)` and check results with
-`assert`. A function may have several tests, each with its own name; a test may share its
+test (the target). The next line starts with `/INV:` and states, in plain English, the one
+invariant the test covers. Inside the test, call the target as `@name(...)` and check results
+with `assert`. A function may have several tests, each with its own name; a test may share its
 target's name:
 
 ```noria
@@ -387,11 +388,13 @@ fn add(a: i32, b: i32) -> i32 {
 }
 
 @add
+/INV: Adding two positive numbers gives their sum.
 test add() {
   assert(@add(1, 1) == 2);
 }
 
 @add
+/INV: Adding a negative number subtracts its magnitude.
 test add_negative() {
   assert(@add(-1, 1) == 0);
 }
@@ -399,6 +402,10 @@ test add_negative() {
 
 Rules:
 
+- Exactly one `/INV: <text>` line sits between the `@target` line and `test`, each on its own
+  line. It states the one invariant the test covers. `/INV:` is not an ordinary comment: a
+  missing, empty, or second `/INV:` line is a syntax error, as is an `/INV:` line anywhere else.
+  An ordinary `//` comment does not count as the invariant.
 - A test has no parameters, type parameters, or return type. A final `return;` is optional.
 - The target must be a function defined in, or imported into, the same file. It cannot be `main`
   or call `main` (directly or indirectly).
@@ -1005,7 +1012,8 @@ fn main() -> i32 {
 
 ## Comments
 
-Line comments start with `//`.
+Line comments start with `//`. A line starting with `/INV:` is not a comment: it states a test's
+invariant (see [Tests](#tests)).
 
 ```noria
 // this is a comment

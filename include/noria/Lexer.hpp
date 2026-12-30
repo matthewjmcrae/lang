@@ -25,6 +25,7 @@ namespace noria {
     Token lexIdentifierOrKeyword();
     Token lexNumber();
     Token lexString();
+    Token lexInvariant();
     std::optional<Token> tryLexTwoCharacterToken(SourceLocation start);
     std::optional<Token> tryLexSingleCharacterToken(SourceLocation start);
 

@@ -1,1 +1,1 @@
-noria: error: examples/invalid/test_calls_builtin.noria:11:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target and assert
+noria: error: examples/invalid/test_calls_builtin.noria:12:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target and assert

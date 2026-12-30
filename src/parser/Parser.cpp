@@ -46,6 +46,11 @@ namespace noria {
         continue;
       }
 
+      if (peek().kind == TokenKind::Invariant) {
+        throw CompileError(formatDiagnostic(
+            peek().location, "a '/INV:' line must sit between a test's '@target' line and 'test'"));
+      }
+
       if (peek().kind == TokenKind::Test) {
         throw CompileError(formatDiagnostic(
             peek().location, "expected '@<target>' line before test declaration"));

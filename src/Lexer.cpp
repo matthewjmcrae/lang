@@ -6,9 +6,15 @@
 #include <array>
 #include <cctype>
 #include <sstream>
+#include <stddef.h>
 #include <string_view>
 
 namespace noria {
+
+  namespace {
+    constexpr std::string_view invariantMarker = "/INV:";
+  } // namespace
+
 
   namespace {
 
@@ -33,6 +39,11 @@ namespace noria {
       const char current = peek();
       if (current == '/' && peek(1) == '/') {
         skipLineComment();
+        continue;
+      }
+
+      if (source_.substr(index_, invariantMarker.size()) == invariantMarker) {
+        tokens.push_back(lexInvariant());
         continue;
       }
 
@@ -220,6 +231,26 @@ namespace noria {
     return makeToken(TokenKind::String, std::move(value), start);
   }
 
+  // `/INV: <text>` runs to the end of the line, like a comment, but is a token so the parser can
+  // require one before each test. The text keeps its case, unlike identifiers.
+  Token Lexer::lexInvariant() {
+    const auto start = location_;
+    for (size_t index = 0; index < invariantMarker.size(); ++index) {
+      advance();
+    }
+
+    const size_t textStart = index_;
+    skipLineComment();
+    std::string_view text = source_.substr(textStart, index_ - textStart);
+    const size_t first = text.find_first_not_of(" \t\r");
+    if (first == std::string_view::npos) {
+      throw CompileError(formatDiagnostic(start, DiagnosticStage::Lexer,
+                                          "'/INV:' needs text stating the invariant the test covers"));
+    }
+    text = text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
+    return makeToken(TokenKind::Invariant, std::string(text), start);
+  }
+
   // helper functions
   char Lexer::peek(std::size_t offset) const {
     const auto position = index_ + offset;
@@ -266,7 +297,7 @@ namespace noria {
   }
 
   std::string_view tokenKindName(TokenKind kind) {
-    static constexpr std::array<std::pair<TokenKind, std::string_view>, 54> names{{
+    static constexpr std::array<std::pair<TokenKind, std::string_view>, 55> names{{
         {TokenKind::End, "end of file"}, {TokenKind::Identifier, "identifier"},
         {TokenKind::Integer, "integer"}, {TokenKind::Float, "float"},
         {TokenKind::String, "string"},   {TokenKind::Import, "import"},
@@ -294,6 +325,7 @@ namespace noria {
         {TokenKind::As, "as"},           {TokenKind::Impl, "impl"},
         {TokenKind::Private, "private"}, {TokenKind::Public, "public"},
         {TokenKind::Test, "test"},       {TokenKind::At, "@"},
+        {TokenKind::Invariant, "/INV:"},
     }};
 
     for (const auto& [candidate, name] : names) {
