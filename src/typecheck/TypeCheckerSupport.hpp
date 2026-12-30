@@ -18,6 +18,9 @@ namespace noria::typecheck_detail {
   bool structSpecializationsMatch(const Type& left, const Type& right);
   bool allTypeParamsSubstituted(const Type& type, const Substitution& substitution);
   bool sameGenericPublicApi(const ast::Function& left, const ast::Function& right);
+  // Rejects a function whose body breaks what its declaration keyword promises: a `recfn` must call
+  // itself and a `helper` must be called by a function with another name. The module is not changed.
+  void checkFunctionKeywordRules(ast::Module& module);
   void rejectStructArrayElement(const Type& elementType, SourceLocation location);
   const ast::Function* selectGenericImplementation(const ast::Module& module,
                                                    const std::vector<std::size_t>& family,

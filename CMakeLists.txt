@@ -46,6 +46,7 @@ set(NORIA_CORE_SOURCES
   src/parser/ParserExpressions.cpp
   src/parser/ParserStatements.cpp
   src/parser/ParserTypes.cpp
+  src/typecheck/FunctionKeywordRules.cpp
   src/typecheck/TypeChecker.cpp
   src/typecheck/TypeCheckerCalls.cpp
   src/typecheck/TypeCheckerContext.cpp

@@ -256,6 +256,10 @@ grep -q "typecheck: cannot infer element type of empty array literal" \
   "${TEST_OUT_DIR}/inferred_return_empty_array.stderr"
 grep -q "typecheck: cannot infer return type for function 'loop'; add an explicit '-> Type'" \
   "${TEST_OUT_DIR}/inferred_return_unanchored_recursion.stderr"
+grep -q "5:1: typecheck: function 'not_recursive' is declared 'recfn' but never calls itself" \
+  "${TEST_OUT_DIR}/recfn_without_self_call.stderr"
+grep -q "1:1: typecheck: function 'unused' is declared 'helper' but no other function calls it" \
+  "${TEST_OUT_DIR}/helper_never_called.stderr"
 for name in void_parameter void_local void_struct_field void_array void_generic_argument void_cast; do
   grep -q "typecheck: void is only valid as a function return type" \
     "${TEST_OUT_DIR}/${name}.stderr"

@@ -109,6 +109,7 @@ namespace noria {
     for (const auto& function : module.functions) {
       requireExplicitReturn(function);
     }
+    checkFunctionKeywordRules(module);
 
     structs_.collectStructDecls(module);
     inferFunctionReturnTypes(module);
