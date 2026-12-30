@@ -1,3 +1,4 @@
 test add ... ok
+test add_negative ... ok
 test identity ... ok
-2 passed; 0 failed
+3 passed; 0 failed

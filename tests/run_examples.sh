@@ -226,8 +226,12 @@ done
 
 grep -q "2:10: typecheck: unknown local variable 'missing'" \
   "${TEST_OUT_DIR}/unknown_variable.stderr"
-grep -q "17:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target and builtins" \
+grep -q "17:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target and assert" \
   "${TEST_OUT_DIR}/test_calls_other_function.stderr"
+grep -q "11:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target and assert" \
+  "${TEST_OUT_DIR}/test_calls_builtin.stderr"
+grep -q "15:6: typecheck: duplicate test 'square'" \
+  "${TEST_OUT_DIR}/test_duplicate_name.stderr"
 grep -q "2:3: typecheck: assert is only allowed inside a test" \
   "${TEST_OUT_DIR}/assert_outside_test.stderr"
 grep -q "typecheck: unknown test target 'missing'" \
@@ -454,10 +458,6 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
     generic_empty_type_params.noria)
       expect_compile_failure_contains "${source}" \
         "generic declaration requires at least one type parameter"
-      ;;
-    test_name_mismatch.noria)
-      expect_compile_failure_contains "${source}" \
-        "10:6: test name 'sub' must match its target '@add'"
       ;;
     test_with_parameters.noria)
       expect_compile_failure_contains "${source}" \

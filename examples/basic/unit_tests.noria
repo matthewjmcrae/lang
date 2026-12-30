@@ -19,7 +19,13 @@ fn main() -> i32 {
 @add
 test add() {
   assert(@add(1, 1) == 2);
+}
+
+// A function may have several tests; each needs its own name.
+@add
+test add_negative() {
   assert(@add(-1, 1) == 0);
+  assert(@add(-2, -3) == -4);
 }
 
 @identity
