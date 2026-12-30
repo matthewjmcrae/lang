@@ -25,12 +25,15 @@ namespace noria {
   namespace {
 
     // A map from an enum to a value, stored in a fixed-size array indexed by the enumerator's
-    // value: no heap allocation, no hashing and no chain of branches. Entries may be listed in
-    // any order; isComplete (checked by a static_assert) says each enumerator below KeyCount
-    // has exactly one entry.
-    template <typename Key, typename Value, size_t KeyCount>
+    // value: no heap allocation, no hashing and no chain of branches. The enum must end with a
+    // Count sentinel, which sizes the array. Entries may be listed in any order; isComplete
+    // (checked by a static_assert) says each enumerator before Count has exactly one entry.
+    template <typename Key, typename Value>
     class EnumIndexedMap {
       static_assert(std::is_enum_v<Key>);
+
+      static constexpr size_t keyCount =
+          static_cast<size_t>(static_cast<std::underlying_type_t<Key>>(Key::Count));
 
     public:
       struct Entry {
@@ -38,26 +41,31 @@ namespace noria {
         Value value{};
       };
 
-      constexpr explicit EnumIndexedMap(const std::array<Entry, KeyCount>& entries) {
-        std::array<bool, KeyCount> filled{};
+      template <size_t EntryCount>
+      constexpr explicit EnumIndexedMap(const std::array<Entry, EntryCount>& entries) {
+        std::array<bool, keyCount> filled{};
         for (const Entry& entry : entries) {
           const size_t index = indexOf(entry.key);
-          if (index >= KeyCount || filled[index]) {
+          if (index >= keyCount || filled[index]) {
             complete_ = false;
             continue;
           }
           filled[index] = true;
           values_[index] = entry.value;
         }
+        for (const bool isFilled : filled) {
+          if (!isFilled) {
+            complete_ = false;
+          }
+        }
       }
 
       constexpr bool isComplete() const { return complete_; }
 
-      // Returns the value for key, or nullptr if key is past the enumerators the map was
-      // built for.
+      // Returns the value for key, or nullptr if key is Count or past it.
       constexpr const Value* find(Key key) const {
         const size_t index = indexOf(key);
-        if (index >= KeyCount) [[unlikely]] {
+        if (index >= keyCount) [[unlikely]] {
           return nullptr;
         }
         return &values_[index];
@@ -68,7 +76,7 @@ namespace noria {
         return static_cast<size_t>(static_cast<std::underlying_type_t<Key>>(key));
       }
 
-      std::array<Value, KeyCount> values_{};
+      std::array<Value, keyCount> values_{};
       bool complete_ = true;
     };
 
@@ -148,7 +156,7 @@ namespace noria {
     }
 
     // Inside the method because the check methods are private.
-    using BinaryCheckMap = EnumIndexedMap<BinaryTypeCheckRule, BinaryCheck, 5>;
+    using BinaryCheckMap = EnumIndexedMap<BinaryTypeCheckRule, BinaryCheck>;
     static constexpr BinaryCheckMap checks(std::to_array<BinaryCheckMap::Entry>({
         {BinaryTypeCheckRule::Logical,
          applyBinaryCheck<&ExpressionChecker::checkLogicalBinaryExpression>},
@@ -364,7 +372,7 @@ namespace noria {
     }
 
     // Inside the method because the check methods are private.
-    using UnaryCheckMap = EnumIndexedMap<UnaryTypeCheckRule, UnaryCheck, 3>;
+    using UnaryCheckMap = EnumIndexedMap<UnaryTypeCheckRule, UnaryCheck>;
     static constexpr UnaryCheckMap checks(std::to_array<UnaryCheckMap::Entry>({
         {UnaryTypeCheckRule::Numeric, applyUnaryCheck<&ExpressionChecker::checkNumericUnaryExpression>},
         {UnaryTypeCheckRule::Boolean, applyUnaryCheck<&ExpressionChecker::checkBooleanUnaryExpression>},
