@@ -38,6 +38,7 @@ namespace noria {
     Integer,
     OrderedComparison,
     Equality,
+    Count, // Not a rule: keep last. Sizes the check dispatch table in TypeCheckerExpressions.cpp.
   };
 
   enum class IntegerSafetyRule {
@@ -50,6 +51,7 @@ namespace noria {
     Numeric,
     Boolean,
     Integer,
+    Count, // Not a rule: keep last. Sizes the check dispatch table in TypeCheckerExpressions.cpp.
   };
 
   enum class UnaryCodegenRule {
