@@ -4,11 +4,31 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 namespace noria {
+
+  namespace {
+
+    // The lexer gives every function keyword TokenKind::Fn and lowercases its text, so the spelling
+    // is the only record of which one was written.
+    ast::FunctionKeyword functionKeywordFromSpelling(std::string_view spelling) {
+      if (spelling == "util") {
+        return ast::FunctionKeyword::Util;
+      }
+      if (spelling == "helper") {
+        return ast::FunctionKeyword::Helper;
+      }
+      if (spelling == "recfn") {
+        return ast::FunctionKeyword::Recfn;
+      }
+      return ast::FunctionKeyword::Fn;
+    }
+
+  } // namespace
 
   ast::ImportDecl Parser::parseImportDecl() {
     const Token& importToken = expect(TokenKind::Import, "expected import declaration");
@@ -131,6 +151,7 @@ namespace noria {
     ast::Function function;
     function.name = name.text;
     function.location = fnToken.location;
+    function.keyword = functionKeywordFromSpelling(fnToken.text);
 
     if (peek().kind == TokenKind::Less) {
       function.typeParams = parseTypeParameterList();

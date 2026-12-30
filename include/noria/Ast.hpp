@@ -320,6 +320,15 @@ namespace noria::ast {
     SourceLocation location;
   };
 
+  // The keyword a function was declared with. `fn` carries no rule; the type checker enforces what
+  // the others promise about the function (see docs/SYNTAX.md, "Functions").
+  enum class FunctionKeyword : uint8_t {
+    Fn,
+    Util,
+    Helper,
+    Recfn,
+  };
+
   struct Function {
     std::string name;
     // Empty after parsing means the function's return type must be inferred during type checking.
@@ -329,6 +338,7 @@ namespace noria::ast {
     std::vector<Parameter> parameters;
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
+    FunctionKeyword keyword = FunctionKeyword::Fn;
   };
 
   struct ImportedName {
