@@ -354,17 +354,17 @@ namespace noria {
     bool thenReturns = false;
     {
       auto scope = state_.scopeFrame();
-      const std::string* checkedLocal = nullptr;
+      // The binding, not the name: the block may declare another local with the same name.
+      std::optional<ScopeStack::InvalidLocal> checkedLocal;
       if (invalidCheck != nullptr) {
-        checkedLocal =
-            &static_cast<const ast::IdentifierExpression&>(*invalidCheck->arguments[0]).name;
-        scopes.markInvalid(*checkedLocal);
+        checkedLocal = scopes.markInvalid(
+            static_cast<const ast::IdentifierExpression&>(*invalidCheck->arguments[0]).name);
       }
       thenReturns = state_.checkStatements(ifStatement.thenBranch, expectedReturnType_);
-      if (checkedLocal != nullptr && !thenReturns && scopes.isInvalid(*checkedLocal)) {
+      if (checkedLocal && !thenReturns && scopes.isInvalid(*checkedLocal)) {
         throw CompileError(formatDiagnostic(
             ifStatement.location, DiagnosticStage::TypeCheck,
-            "'" + *checkedLocal +
+            "'" + checkedLocal->name +
                 "' is still INVALID_INPUT at the end of this block; assign it or return"));
       }
     }

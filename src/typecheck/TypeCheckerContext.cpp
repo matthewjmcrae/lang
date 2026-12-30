@@ -30,17 +30,27 @@ namespace noria::typecheck_detail {
       return false;
     }
     const std::optional<size_t> scopeIndex = scopeIndexOf(name);
-    return scopeIndex &&
-           std::any_of(invalidLocals_.begin(), invalidLocals_.end(), [&](const InvalidLocal& local) {
-             return local.scopeIndex == *scopeIndex && local.name == name;
-           });
+    return scopeIndex && isInvalid(InvalidLocal{*scopeIndex, name});
   }
 
-  void ScopeStack::markInvalid(const std::string& name) {
+  bool ScopeStack::isInvalid(const InvalidLocal& local) const {
+    return std::any_of(invalidLocals_.begin(), invalidLocals_.end(),
+                       [&](const InvalidLocal& existing) {
+                         return existing.scopeIndex == local.scopeIndex &&
+                                existing.name == local.name;
+                       });
+  }
+
+  std::optional<ScopeStack::InvalidLocal> ScopeStack::markInvalid(const std::string& name) {
     const std::optional<size_t> scopeIndex = scopeIndexOf(name);
-    if (scopeIndex && !isInvalid(name)) {
-      invalidLocals_.push_back(InvalidLocal{*scopeIndex, name});
+    if (!scopeIndex) {
+      return std::nullopt;
     }
+    InvalidLocal local{*scopeIndex, name};
+    if (!isInvalid(local)) {
+      invalidLocals_.push_back(local);
+    }
+    return local;
   }
 
   void ScopeStack::clearInvalid(const std::string& name) {
@@ -58,11 +68,7 @@ namespace noria::typecheck_detail {
 
   void ScopeStack::addInvalidLocals(const std::vector<InvalidLocal>& locals) {
     for (const InvalidLocal& local : locals) {
-      const bool known =
-          std::any_of(invalidLocals_.begin(), invalidLocals_.end(), [&](const InvalidLocal& existing) {
-            return existing.scopeIndex == local.scopeIndex && existing.name == local.name;
-          });
-      if (!known) {
+      if (!isInvalid(local)) {
         invalidLocals_.push_back(local);
       }
     }

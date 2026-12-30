@@ -84,7 +84,9 @@ namespace noria::typecheck_detail {
 
     bool hasInvalidLocals() const { return !invalidLocals_.empty(); }
     bool isInvalid(const std::string&) const;
-    void markInvalid(const std::string&);
+    bool isInvalid(const InvalidLocal&) const;
+    // Returns the binding the name resolves to, or nothing if the name is not declared.
+    std::optional<InvalidLocal> markInvalid(const std::string&);
     void clearInvalid(const std::string&);
     const std::vector<InvalidLocal>& invalidLocals() const { return invalidLocals_; }
     void setInvalidLocals(std::vector<InvalidLocal> locals) { invalidLocals_ = std::move(locals); }
