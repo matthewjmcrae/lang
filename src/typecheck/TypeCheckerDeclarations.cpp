@@ -72,7 +72,7 @@ namespace noria {
     for (std::size_t index{}; index < module.functions.size(); ++index) {
       const ast::Function& function = module.functions[index];
       // A test is not callable by name; its body is checked separately (checkTest).
-      if (function.testTarget) {
+      if (function.test) {
         continue;
       }
       if (!function.typeParams.empty()) {

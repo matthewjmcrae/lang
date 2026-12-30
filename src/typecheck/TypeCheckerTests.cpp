@@ -140,33 +140,34 @@ namespace noria::typecheck_detail {
     // Tests go last so that dropping them later never shifts the index of another function.
     const auto firstTest = std::stable_partition(
         module.functions.begin(), module.functions.end(),
-        [](const ast::Function& function) { return !function.testTarget.has_value(); });
+        [](const ast::Function& function) { return !function.test.has_value(); });
     return static_cast<size_t>(firstTest - module.functions.begin());
   }
 
   void checkTestDeclarations(const ast::Module& module, size_t firstTest) {
     for (size_t index = firstTest; index < module.functions.size(); ++index) {
-      const ast::Function& test = module.functions[index];
-      const ast::TestTarget& target = *test.testTarget;
+      const ast::Function& function = module.functions[index];
+      const ast::TestDecl& test = *function.test;
 
-      if (!definesFunction(module, firstTest, target.name)) {
-        throwTestError(target.location, "unknown test target '" + target.name + "'");
+      if (!definesFunction(module, firstTest, test.target)) {
+        throwTestError(test.targetLocation, "unknown test target '" + test.target + "'");
       }
-      if (target.name == "main") {
-        throwTestError(target.location, "cannot test entry point 'main'");
+      if (test.target == "main") {
+        throwTestError(test.targetLocation, "cannot test entry point 'main'");
       }
       // `noria test` replaces `main` with the test runner, so a target must not call it.
-      if (callGraphReaches(module, firstTest, target.name, "main")) {
-        throwTestError(target.location, "test target '" + target.name +
-                                            "' calls entry point 'main', which a test cannot run");
+      if (callGraphReaches(module, firstTest, test.target, "main")) {
+        throwTestError(test.targetLocation, "test target '" + test.target +
+                                                "' calls entry point 'main', which a test cannot run");
       }
-      if (definesFunction(module, firstTest, test.name)) {
-        throwTestError(test.location, "test for '" + target.name + "' conflicts with function '" +
-                                          test.name + "'");
+      if (definesFunction(module, firstTest, function.name)) {
+        throwTestError(test.nameLocation, "test '" + test.name + "' conflicts with function '" +
+                                              function.name + "'");
       }
+      // Several tests may share a target, but each needs its own name.
       for (size_t earlier = firstTest; earlier < index; ++earlier) {
-        if (module.functions[earlier].testTarget->name == target.name) {
-          throwTestError(target.location, "duplicate test for '" + target.name + "'");
+        if (module.functions[earlier].test->name == test.name) {
+          throwTestError(test.nameLocation, "duplicate test '" + test.name + "'");
         }
       }
     }

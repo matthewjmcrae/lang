@@ -34,7 +34,7 @@ namespace noria::codegen_detail {
         continue;
       }
       // The test runner is the entry point; the type checker guarantees no test reaches `main`.
-      if (runTests && function.name == "main" && !function.testTarget) {
+      if (runTests && function.name == "main" && !function.test) {
         continue;
       }
       functions << generateFunction(function, context) << "\n";
@@ -61,11 +61,11 @@ namespace noria::codegen_detail {
     std::string failedCount = "0";
     uint32_t testCount = 0;
     for (const auto& function : module.functions) {
-      if (!function.testTarget) {
+      if (!function.test) {
         continue;
       }
       ++testCount;
-      const std::string& name = function.testTarget->name;
+      const std::string& name = function.test->name;
 
       emitter.line("store i1 false, ptr " + flag);
       emitter.line("call void @" + function.name + "()");

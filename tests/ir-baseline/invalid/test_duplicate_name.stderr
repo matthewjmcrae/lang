@@ -1,0 +1,1 @@
+noria: error: examples/invalid/test_duplicate_name.noria:15:6: typecheck: duplicate test 'square'

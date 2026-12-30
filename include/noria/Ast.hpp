@@ -322,10 +322,13 @@ namespace noria::ast {
     SourceLocation location;
   };
 
-  // The function a `test` declaration tests, from the `@name` line before it.
-  struct TestTarget {
+  // What a `test` declaration adds to its function: the test's own name, and the target named
+  // by the `@target` line before it. A target may have several tests; test names are unique.
+  struct TestDecl {
     std::string name;
-    SourceLocation location;
+    SourceLocation nameLocation;
+    std::string target;
+    SourceLocation targetLocation;
   };
 
   struct Function {
@@ -338,8 +341,8 @@ namespace noria::ast {
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
     // Set only for `test` declarations. A test is a void, parameterless function named
-    // `<target>_test`, so the later stages treat it like any other function.
-    std::optional<TestTarget> testTarget;
+    // `<test name>_test`, so the later stages treat it like any other function.
+    std::optional<TestDecl> test;
   };
 
   struct ImportedName {

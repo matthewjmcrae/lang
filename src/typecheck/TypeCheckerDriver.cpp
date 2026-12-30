@@ -106,7 +106,7 @@ namespace noria {
     specializations().clearRequests();
     scopes().clear();
     session().currentFunctionName.clear();
-    session().currentTestTarget = nullptr;
+    session().currentTest = nullptr;
     pendingReturnTypeFunctions_.clear();
     inferringReturnTypes_ = false;
     environment().symbolOrigins = symbolOrigins;
@@ -159,9 +159,9 @@ namespace noria {
   }
 
   void TypeCheckDriver::checkTest(const ast::Function& test) {
-    session().currentTestTarget = &*test.testTarget;
+    session().currentTest = &*test.test;
     checkFunction(test);
-    session().currentTestTarget = nullptr;
+    session().currentTest = nullptr;
   }
 
   void TypeCheckDriver::mergeInferredReturnType(ReturnInferenceResult& result, Type type,
@@ -273,7 +273,7 @@ namespace noria {
     // family become available to forward callers while keeping incomplete recursive families pending.
     for (std::size_t index{}; index < module.functions.size(); ++index) {
       const ast::Function& function = module.functions[index];
-      if (pendingReturnTypeFunctions_.contains(function.name) || function.testTarget) {
+      if (pendingReturnTypeFunctions_.contains(function.name) || function.test) {
         continue;
       }
       if (function.typeParams.empty()) {

@@ -101,8 +101,8 @@ namespace noria::typecheck_detail {
 
   struct TypeCheckSession {
     std::string currentFunctionName;
-    // The target of the test whose body is being checked, if any.
-    const ast::TestTarget* currentTestTarget = nullptr;
+    // The test whose body is being checked, if any.
+    const ast::TestDecl* currentTest = nullptr;
   };
 
   struct TypeCheckContext {
@@ -482,7 +482,8 @@ namespace noria::typecheck_detail {
   // Test declarations (TypeCheckerTests.cpp).
   // Moves tests behind every other function, keeping source order; returns the first test's index.
   size_t moveTestsToEnd(ast::Module&);
-  // Checks each test's target exists and neither is nor calls `main`, and that names do not clash.
+  // Checks each test's target exists and neither is nor calls `main`, and that test names are
+  // unique and do not clash with a function.
   void checkTestDeclarations(const ast::Module&, size_t firstTest);
 
   class TypeCheckDriver final : private TypeCheckComponent {

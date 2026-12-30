@@ -377,8 +377,9 @@ A tagged generic family must provide an implementation for every tag used at cal
 ## Tests
 
 A `test` declaration tests one function. The `@name` line before it names the function under
-test (the target), and the test must have the same name as its target. Inside the test, call the
-target as `@name(...)` and check results with `assert`:
+test (the target). Inside the test, call the target as `@name(...)` and check results with
+`assert`. A function may have several tests, each with its own name; a test may share its
+target's name:
 
 ```noria
 fn add(a: i32, b: i32) -> i32 {
@@ -388,6 +389,10 @@ fn add(a: i32, b: i32) -> i32 {
 @add
 test add() {
   assert(@add(1, 1) == 2);
+}
+
+@add
+test add_negative() {
   assert(@add(-1, 1) == 0);
 }
 ```
@@ -396,13 +401,13 @@ Rules:
 
 - A test has no parameters, type parameters, or return type. A final `return;` is optional.
 - The target must be a function defined in, or imported into, the same file. It cannot be `main`
-  or call `main` (directly or indirectly), and each target has at most one test.
-- A test may call only its target and the builtins, not other functions, even ones its target
-  calls. The target must be called with `@`; `@name(...)` is not allowed outside a test, or with a
-  name other than the test's target.
+  or call `main` (directly or indirectly).
+- A test may call only its target and `assert`: no other function or builtin, including ones its
+  target calls and `print`. The target must be called with `@`; `@name(...)` is not allowed
+  outside a test, or with a name other than the test's target.
 - `assert(cond)` is only allowed inside a test.
-- A test is compiled as a function named `<target>_test`, so no other function may have that name.
-  Tests cannot be called by name.
+- Test names are unique. A test is compiled as a function named `<test name>_test`, so no other
+  function may have that name. Tests cannot be called by name.
 
 Tests are built only by `noria test`. Ordinary `noria` and `noria build` compiles type-check the
 tests and then leave them out, along with any generic specializations that only tests use.

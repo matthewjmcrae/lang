@@ -174,18 +174,13 @@ namespace noria {
     return function;
   }
 
-  // `@target test target() { ... }`. The test becomes a void, parameterless function named
-  // `<target>_test`; the type checker enforces the rules that need the rest of the module.
+  // `@target test name() { ... }`. The test becomes a void, parameterless function named
+  // `<name>_test`; the type checker enforces the rules that need the rest of the module.
   ast::Function Parser::parseTest() {
     expect(TokenKind::At, "expected '@' before test target");
     const Token& target = expect(TokenKind::Identifier, "expected test target name after '@'");
     const Token& testToken = expect(TokenKind::Test, "expected 'test' after '@" + target.text + "'");
     const Token& name = expect(TokenKind::Identifier, "expected test name");
-    if (name.text != target.text) {
-      throw CompileError(formatDiagnostic(name.location, "test name '" + name.text +
-                                                             "' must match its target '@" +
-                                                             target.text + "'"));
-    }
     if (peek().kind == TokenKind::Less) {
       throw CompileError(formatDiagnostic(
           peek().location, "test '" + name.text + "' cannot declare type parameters"));
@@ -206,7 +201,7 @@ namespace noria {
     function.name = name.text + "_test";
     function.location = testToken.location;
     function.returnType = Type::voidType();
-    function.testTarget = ast::TestTarget{target.text, target.location};
+    function.test = ast::TestDecl{name.text, name.location, target.text, target.location};
 
     const std::unordered_set<std::string> savedTypeParams = std::move(typeParamsInScope_);
     typeParamsInScope_.clear();

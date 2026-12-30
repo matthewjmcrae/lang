@@ -297,8 +297,8 @@ namespace noria {
       if (function.implTag) {
         out << " impl " << implementationTagName(*function.implTag);
       }
-      if (function.testTarget) {
-        out << " test @" << function.testTarget->name;
+      if (function.test) {
+        out << " test " << function.test->name << " @" << function.test->target;
       }
       out << "\n";
       printBlock("Block", function.body, out, indent + 1);

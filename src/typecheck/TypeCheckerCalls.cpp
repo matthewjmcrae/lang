@@ -54,39 +54,40 @@ namespace noria {
       : TypeCheckComponent(context), relations_(relations), declarations_(declarations) {}
 
   void CallChecker::requireTestCallRules(const ast::CallExpression& call) const {
-    const ast::TestTarget* target = session().currentTestTarget;
+    const ast::TestDecl* test = session().currentTest;
     const auto fail = [&](const std::string& message) {
       throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, message));
     };
 
+    const std::string_view assertName =
+        builtinSignatures[static_cast<size_t>(BuiltinId::Assert)].name;
+
     // Runs for every call, so outside a test only cheap checks are made.
-    if (target == nullptr) {
+    if (test == nullptr) {
       if (call.callsTestTarget) [[unlikely]] {
         fail("'@" + call.callee + "(...)' is only allowed inside a test");
       }
-      if (call.callee == builtinSignatures[static_cast<size_t>(BuiltinId::Assert)].name)
-          [[unlikely]] {
+      if (call.callee == assertName) [[unlikely]] {
         fail("assert is only allowed inside a test");
       }
       return;
     }
 
     if (call.callsTestTarget) {
-      if (call.callee != target->name) {
-        fail("'@" + call.callee + "' is not the target of test '" + target->name + "'");
+      if (call.callee != test->target) {
+        fail("'@" + call.callee + "' is not the target of test '" + test->name + "'");
       }
       return;
     }
 
-    // Internal builtins are rejected for user code by the builtin check itself.
-    if (lookupBuiltin(call.callee) != nullptr) {
+    if (call.callee == assertName) {
       return;
     }
-    if (call.callee == target->name) {
-      fail("call the test target as '@" + target->name + "(...)'");
+    if (call.callee == test->target) {
+      fail("call the test target as '@" + test->target + "(...)'");
     }
-    fail("test '" + target->name + "' cannot call '" + call.callee +
-         "'; a test may call only its target and builtins");
+    fail("test '" + test->name + "' cannot call '" + call.callee +
+         "'; a test may call only its target and assert");
   }
 
   Type CallChecker::checkConcreteFunctionCall(ExpressionChecker& expressions,
