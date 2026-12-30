@@ -143,8 +143,8 @@ namespace noria {
     static const std::vector<StandardContainerInfo> table = {
         {StandardContainer::Sequence, "sequence", "std::sequence", 2, ImplementationTag::Arr},
         {StandardContainer::Dictionary, "dictionary", "std::dictionary", 3,
-         ImplementationTag::FlatMap},
-        {StandardContainer::Set, "set", "std::set", 2, ImplementationTag::FlatMap},
+         ImplementationTag::ChainMap},
+        {StandardContainer::Set, "set", "std::set", 2, ImplementationTag::ChainMap},
     };
     return table;
   }

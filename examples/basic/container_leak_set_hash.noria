@@ -1,7 +1,7 @@
 import std::set::{Set, set_contains, set_insert, set_len, set_new, set_remove};
 
 fn main() -> i32 {
-  let s: Set<i32, flat_map> = set_new(0);
+  let s: Set<i32, chain_set> = set_new(0);
   set_insert(s, 1);
   set_insert(s, 2);
   set_insert(s, 1);
@@ -10,7 +10,7 @@ fn main() -> i32 {
   if set_len(s) != 2 || !set_contains(s, 1) {
     return 1;
   }
-  let b: Set<bool, flat_map> = set_new(false);
+  let b: Set<bool, chain_set> = set_new(false);
   set_insert(b, true);
   set_insert(b, false);
   set_remove(b, true);

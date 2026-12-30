@@ -151,7 +151,7 @@ entry:
 }
 
 %sequence$s.i32$tag.arr = type { ptr }
-%set$s.i32$tag.flat_map = type { ptr }
+%set$s.i32$tag.chain_map = type { ptr }
 @.str.0 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 @.str.1 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 @.str.2 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
@@ -163,16 +163,6 @@ entry:
 @.str.8 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
 @.str.9 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
 @.str.10 = private unnamed_addr constant { i32, [35 x i8] } { i32 -1, [35 x i8] c"sequence_get: index out of bounds\0A\00" }
-@.str.11 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
-@.str.12 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.13 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-@.str.14 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.15 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-@.str.16 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
-@.str.17 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
-@.str.18 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
-@.str.19 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.20 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
 define i1 @has_pair(%sequence$s.i32$tag.arr %nums.param, i32 %target.param) {
 entry:
   %nums.owned = alloca i1
@@ -181,10 +171,10 @@ entry:
   store i1 false, ptr %nums.owned
   %target = alloca i32
   store i32 %target.param, ptr %target
-  %t0 = call %set$s.i32$tag.flat_map @set_new$s.i32$tag.flat_map(i32 0)
-  %seen.slot1 = alloca %set$s.i32$tag.flat_map
+  %t0 = call %set$s.i32$tag.chain_map @set_new$s.i32$tag.chain_map(i32 0)
+  %seen.slot1 = alloca %set$s.i32$tag.chain_map
   %seen.owned1 = alloca i1
-  store %set$s.i32$tag.flat_map %t0, ptr %seen.slot1
+  store %set$s.i32$tag.chain_map %t0, ptr %seen.slot1
   store i1 true, ptr %seen.owned1
   %i.slot2 = alloca i32
   store i32 0, ptr %i.slot2
@@ -203,16 +193,16 @@ while.body0:
   %t11 = sub i32 %t7, %t10
   %need.slot12 = alloca i32
   store i32 %t11, ptr %need.slot12
-  %t13 = load %set$s.i32$tag.flat_map, ptr %seen.slot1
+  %t13 = load %set$s.i32$tag.chain_map, ptr %seen.slot1
   %t14 = load i32, ptr %need.slot12
-  %t15 = call i1 @set_contains$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t13, i32 %t14)
+  %t15 = call i1 @set_contains$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t13, i32 %t14)
   br i1 %t15, label %if.then1, label %if.else1
 if.then1:
   %t16 = load i1, ptr %seen.owned1
   br i1 %t16, label %drop.local.body2, label %drop.local.end2
 drop.local.body2:
-  %t17 = load %set$s.i32$tag.flat_map, ptr %seen.slot1
-  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t17)
+  %t17 = load %set$s.i32$tag.chain_map, ptr %seen.slot1
+  call void @__noria_set_drop$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t17)
   br label %drop.local.end2
 drop.local.end2:
   %t18 = load i1, ptr %nums.owned
@@ -226,11 +216,11 @@ drop.local.end3:
 if.else1:
   br label %if.end1
 if.end1:
-  %t20 = load %set$s.i32$tag.flat_map, ptr %seen.slot1
+  %t20 = load %set$s.i32$tag.chain_map, ptr %seen.slot1
   %t21 = load %sequence$s.i32$tag.arr, ptr %nums
   %t22 = load i32, ptr %i.slot2
   %t23 = call i32 @sequence_get$s.i32$tag.arr(%sequence$s.i32$tag.arr %t21, i32 %t22)
-  call void @set_insert$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t20, i32 %t23)
+  call void @set_insert$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t20, i32 %t23)
   %t24 = load i32, ptr %i.slot2
   %t25 = add i32 %t24, 1
   store i32 %t25, ptr %i.slot2
@@ -239,8 +229,8 @@ while.end0:
   %t26 = load i1, ptr %seen.owned1
   br i1 %t26, label %drop.local.body4, label %drop.local.end4
 drop.local.body4:
-  %t27 = load %set$s.i32$tag.flat_map, ptr %seen.slot1
-  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t27)
+  %t27 = load %set$s.i32$tag.chain_map, ptr %seen.slot1
+  call void @__noria_set_drop$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t27)
   br label %drop.local.end4
 drop.local.end4:
   %t28 = load i1, ptr %nums.owned
@@ -1147,266 +1137,78 @@ drop.local.end1:
   ret void
 }
 
-define %set$s.i32$tag.flat_map @__noria_set_clone$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param) {
+define %set$s.i32$tag.chain_map @__noria_set_clone$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %s.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %s.param, ptr %s
   store i1 false, ptr %s.owned
-  %t0 = load %set$s.i32$tag.flat_map, ptr %s
-  %t1 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.chain_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = call i32 @load_i32_at(ptr %t3, i32 1)
-  %key_size.slot5 = alloca i32
-  store i32 %t4, ptr %key_size.slot5
-  %t6 = load %set$s.i32$tag.flat_map, ptr %s
-  %t7 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t6, ptr %t7
-  %t8 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t7, i32 0, i32 0
-  %t9 = load ptr, ptr %t8
-  %t10 = call i32 @load_i32_at(ptr %t9, i32 2)
-  %val_size.slot11 = alloca i32
-  store i32 %t10, ptr %val_size.slot11
-  %t12 = load %set$s.i32$tag.flat_map, ptr %s
-  %t13 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t12, ptr %t13
-  %t14 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
+  %t5 = load %set$s.i32$tag.chain_map, ptr %s
+  %t6 = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %t5, ptr %t6
+  %t7 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t6, i32 0, i32 0
+  %t8 = load ptr, ptr %t7
+  %t9 = call i32 @load_i32_at(ptr %t8, i32 2)
+  %t10 = call ptr @chain_new_header(i32 %t4, i32 %t9)
+  %header.slot11 = alloca ptr
+  store ptr %t10, ptr %header.slot11
+  %t12 = load %set$s.i32$tag.chain_map, ptr %s
+  %t13 = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %t12, ptr %t13
+  %t14 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t13, i32 0, i32 0
   %t15 = load ptr, ptr %t14
-  %t16 = call i32 @load_i32_at(ptr %t15, i32 3)
-  %cap.slot17 = alloca i32
-  store i32 %t16, ptr %cap.slot17
-  %t18 = load %set$s.i32$tag.flat_map, ptr %s
-  %t19 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t18, ptr %t19
-  %t20 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t19, i32 0, i32 0
-  %t21 = load ptr, ptr %t20
-  %t22 = call ptr @load_ptr_at(ptr %t21, i32 2)
-  %table.slot23 = alloca ptr
-  store ptr %t22, ptr %table.slot23
-  %t24 = load i32, ptr %key_size.slot5
-  %t25 = load i32, ptr %val_size.slot11
-  %t26 = call i32 @slot_bytes(i32 %t24, i32 %t25)
-  %stride.slot27 = alloca i32
-  store i32 %t26, ptr %stride.slot27
-  %t28 = call ptr @alloc_bytes(i32 32)
-  %header.slot29 = alloca ptr
-  store ptr %t28, ptr %header.slot29
-  %t30 = load ptr, ptr %header.slot29
-  %t31 = call i32 @store_i32_at(ptr %t30, i32 0, i32 0)
-  %init_len.slot32 = alloca i32
-  store i32 %t31, ptr %init_len.slot32
-  %t33 = load ptr, ptr %header.slot29
-  %t34 = load i32, ptr %key_size.slot5
-  %t35 = call i32 @store_i32_at(ptr %t33, i32 1, i32 %t34)
-  %init_key_size.slot36 = alloca i32
-  store i32 %t35, ptr %init_key_size.slot36
-  %t37 = load ptr, ptr %header.slot29
-  %t38 = load i32, ptr %val_size.slot11
-  %t39 = call i32 @store_i32_at(ptr %t37, i32 2, i32 %t38)
-  %init_val_size.slot40 = alloca i32
-  store i32 %t39, ptr %init_val_size.slot40
-  %init_cap.slot41 = alloca i32
-  store i32 8, ptr %init_cap.slot41
-  %t42 = load ptr, ptr %header.slot29
-  %t43 = load i32, ptr %init_cap.slot41
-  %t44 = call i32 @store_i32_at(ptr %t42, i32 3, i32 %t43)
-  %init_cap_store.slot45 = alloca i32
-  store i32 %t44, ptr %init_cap_store.slot45
-  %t46 = load i32, ptr %init_cap.slot41
-  %t47 = load i32, ptr %stride.slot27
-  %t48 = mul i32 %t46, %t47
-  %table_bytes.slot49 = alloca i32
-  store i32 %t48, ptr %table_bytes.slot49
-  %t50 = load i32, ptr %table_bytes.slot49
-  %t51 = call ptr @alloc_bytes(i32 %t50)
-  %new_table.slot52 = alloca ptr
-  store ptr %t51, ptr %new_table.slot52
-  %t53 = load ptr, ptr %new_table.slot52
-  %t54 = load i32, ptr %init_cap.slot41
-  %t55 = load i32, ptr %stride.slot27
-  %t56 = call i32 @flat_map_init_table(ptr %t53, i32 %t54, i32 %t55)
-  %init_table.slot57 = alloca i32
-  store i32 %t56, ptr %init_table.slot57
-  %t58 = load ptr, ptr %header.slot29
-  %t59 = load ptr, ptr %new_table.slot52
-  %t60 = call i32 @store_ptr_at(ptr %t58, i32 2, ptr %t59)
-  %init_table_ptr.slot61 = alloca i32
-  store i32 %t60, ptr %init_table_ptr.slot61
-  %t62 = alloca %set$s.i32$tag.flat_map
-  %t63 = load ptr, ptr %header.slot29
-  %t64 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t62, i32 0, i32 0
-  store ptr %t63, ptr %t64
-  %t65 = load %set$s.i32$tag.flat_map, ptr %t62
-  %result.slot66 = alloca %set$s.i32$tag.flat_map
-  %result.owned66 = alloca i1
-  store %set$s.i32$tag.flat_map %t65, ptr %result.slot66
-  store i1 true, ptr %result.owned66
-  %i.slot67 = alloca i32
-  store i32 0, ptr %i.slot67
-  br label %while.cond0
-while.cond0:
-  %t68 = load i32, ptr %i.slot67
-  %t69 = load i32, ptr %cap.slot17
-  %t70 = icmp slt i32 %t68, %t69
-  br i1 %t70, label %while.body0, label %while.end0
-while.body0:
-  %t71 = load ptr, ptr %table.slot23
-  %t72 = load i32, ptr %i.slot67
-  %t73 = load i32, ptr %stride.slot27
-  %t74 = call ptr @slot_at(ptr %t71, i32 %t72, i32 %t73)
-  %slot.slot75 = alloca ptr
-  store ptr %t74, ptr %slot.slot75
-  %t76 = load ptr, ptr %slot.slot75
-  %t77 = call i32 @slot_status(ptr %t76)
-  %t78 = call i32 @slot_occupied()
-  %t79 = icmp eq i32 %t77, %t78
-  br i1 %t79, label %if.then1, label %if.else1
-if.then1:
-  %t80 = load ptr, ptr %slot.slot75
-  %t81 = load i32, ptr %key_size.slot5
-  %t82 = call i32 @slot_key$s.i32(ptr %t80, i32 %t81)
-  %elem.slot83 = alloca i32
-  store i32 %t82, ptr %elem.slot83
-  %t84 = load %set$s.i32$tag.flat_map, ptr %result.slot66
-  %t85 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t84, ptr %t85
-  %t86 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t85, i32 0, i32 0
-  %t87 = load ptr, ptr %t86
-  %t88 = load i32, ptr %elem.slot83
-  %t89 = call i1 @flat_map_insert_slot$s.i32$s.i32(ptr %t87, i32 %t88, i32 0)
-  %had_key.slot90 = alloca i1
-  store i1 %t89, ptr %had_key.slot90
-  %t91 = load i1, ptr %had_key.slot90
-  %t92 = xor i1 %t91, true
-  br i1 %t92, label %if.then2, label %if.else2
-if.then2:
-  %t93 = load %set$s.i32$tag.flat_map, ptr %result.slot66
-  %t94 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t93, ptr %t94
-  %t95 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t94, i32 0, i32 0
-  %t96 = load ptr, ptr %t95
-  %t97 = call i32 @load_i32_at(ptr %t96, i32 0)
-  %cur_len.slot98 = alloca i32
-  store i32 %t97, ptr %cur_len.slot98
-  %t99 = load %set$s.i32$tag.flat_map, ptr %result.slot66
-  %t100 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t99, ptr %t100
-  %t101 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t100, i32 0, i32 0
-  %t102 = load ptr, ptr %t101
-  %t103 = load i32, ptr %cur_len.slot98
-  %t104 = add i32 %t103, 1
-  %t105 = call i32 @store_i32_at(ptr %t102, i32 0, i32 %t104)
-  %inc.slot106 = alloca i32
-  store i32 %t105, ptr %inc.slot106
-  br label %if.end2
-if.else2:
-  br label %if.end2
-if.end2:
-  br label %if.end1
-if.else1:
-  br label %if.end1
-if.end1:
-  %t107 = load i32, ptr %i.slot67
-  %t108 = add i32 %t107, 1
-  store i32 %t108, ptr %i.slot67
-  br label %while.cond0
-while.end0:
-  %t109 = load %set$s.i32$tag.flat_map, ptr %result.slot66
-  %t110 = load i1, ptr %result.owned66
-  %return.result3 = alloca %set$s.i32$tag.flat_map
-  br i1 %t110, label %return.move3, label %return.clone3
-return.move3:
-  store i1 false, ptr %result.owned66
-  store %set$s.i32$tag.flat_map %t109, ptr %return.result3
-  br label %return.ready3
-return.clone3:
-  %t111 = call %set$s.i32$tag.flat_map @__noria_set_clone$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t109)
-  store %set$s.i32$tag.flat_map %t111, ptr %return.result3
-  br label %return.ready3
-return.ready3:
-  %t112 = load %set$s.i32$tag.flat_map, ptr %return.result3
-  %t113 = load i1, ptr %result.owned66
-  br i1 %t113, label %drop.local.body4, label %drop.local.end4
-drop.local.body4:
-  %t114 = load %set$s.i32$tag.flat_map, ptr %result.slot66
-  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t114)
-  br label %drop.local.end4
-drop.local.end4:
-  %t115 = load i1, ptr %s.owned
-  br i1 %t115, label %drop.local.body5, label %drop.local.end5
-drop.local.body5:
-  %t116 = load %set$s.i32$tag.flat_map, ptr %s
-  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t116)
-  br label %drop.local.end5
-drop.local.end5:
-  ret %set$s.i32$tag.flat_map %t112
+  %t16 = load ptr, ptr %header.slot11
+  %t17 = call i32 @chain_copy_keys$s.i32(ptr %t15, ptr %t16)
+  %copy.slot18 = alloca i32
+  store i32 %t17, ptr %copy.slot18
+  %t19 = alloca %set$s.i32$tag.chain_map
+  %t20 = load ptr, ptr %header.slot11
+  %t21 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t19, i32 0, i32 0
+  store ptr %t20, ptr %t21
+  %t22 = load %set$s.i32$tag.chain_map, ptr %t19
+  %t23 = load i1, ptr %s.owned
+  br i1 %t23, label %drop.local.body0, label %drop.local.end0
+drop.local.body0:
+  %t24 = load %set$s.i32$tag.chain_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t24)
+  br label %drop.local.end0
+drop.local.end0:
+  ret %set$s.i32$tag.chain_map %t22
 }
 
-define void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param) {
+define void @__noria_set_drop$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %s.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %s.param, ptr %s
   store i1 false, ptr %s.owned
-  %t0 = load %set$s.i32$tag.flat_map, ptr %s
-  %t1 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.chain_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
-  %t4 = call i32 @load_i32_at(ptr %t3, i32 1)
-  %key_size.slot5 = alloca i32
-  store i32 %t4, ptr %key_size.slot5
-  %t6 = load %set$s.i32$tag.flat_map, ptr %s
-  %t7 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t6, ptr %t7
-  %t8 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t7, i32 0, i32 0
+  %t4 = call i32 @chain_drop_keys$s.i32(ptr %t3)
+  %drop_keys.slot5 = alloca i32
+  store i32 %t4, ptr %drop_keys.slot5
+  %t6 = load %set$s.i32$tag.chain_map, ptr %s
+  %t7 = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %t6, ptr %t7
+  %t8 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t7, i32 0, i32 0
   %t9 = load ptr, ptr %t8
-  %t10 = call i32 @load_i32_at(ptr %t9, i32 2)
-  %val_size.slot11 = alloca i32
-  store i32 %t10, ptr %val_size.slot11
-  %t12 = load %set$s.i32$tag.flat_map, ptr %s
-  %t13 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t12, ptr %t13
-  %t14 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
-  %t15 = load ptr, ptr %t14
-  %t16 = call i32 @load_i32_at(ptr %t15, i32 3)
-  %cap.slot17 = alloca i32
-  store i32 %t16, ptr %cap.slot17
-  %t18 = load %set$s.i32$tag.flat_map, ptr %s
-  %t19 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t18, ptr %t19
-  %t20 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t19, i32 0, i32 0
-  %t21 = load ptr, ptr %t20
-  %t22 = call ptr @load_ptr_at(ptr %t21, i32 2)
-  %table.slot23 = alloca ptr
-  store ptr %t22, ptr %table.slot23
-  %t24 = load i32, ptr %key_size.slot5
-  %t25 = load i32, ptr %val_size.slot11
-  %t26 = call i32 @slot_bytes(i32 %t24, i32 %t25)
-  %stride.slot27 = alloca i32
-  store i32 %t26, ptr %stride.slot27
-  %t28 = load ptr, ptr %table.slot23
-  %t29 = load i32, ptr %cap.slot17
-  %t30 = load i32, ptr %key_size.slot5
-  %t31 = load i32, ptr %stride.slot27
-  %t32 = call i32 @flat_map_drop_keys$s.i32(ptr %t28, i32 %t29, i32 %t30, i32 %t31)
-  %drop_table.slot33 = alloca i32
-  store i32 %t32, ptr %drop_table.slot33
-  %t34 = load %set$s.i32$tag.flat_map, ptr %s
-  %t35 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t34, ptr %t35
-  %t36 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t35, i32 0, i32 0
-  %t37 = load ptr, ptr %t36
-  %t38 = call i32 @release_bytes(ptr %t37)
-  %free_header.slot39 = alloca i32
-  store i32 %t38, ptr %free_header.slot39
-  %t40 = load i1, ptr %s.owned
-  br i1 %t40, label %drop.local.body0, label %drop.local.end0
+  %t10 = call i32 @release_bytes(ptr %t9)
+  %free_header.slot11 = alloca i32
+  store i32 %t10, ptr %free_header.slot11
+  %t12 = load i1, ptr %s.owned
+  br i1 %t12, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t41 = load %set$s.i32$tag.flat_map, ptr %s
-  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t41)
+  %t13 = load %set$s.i32$tag.chain_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t13)
   br label %drop.local.end0
 drop.local.end0:
   ret void
@@ -1640,270 +1442,279 @@ drop.local.end1:
   ret void
 }
 
-define i1 @set_contains$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param, i32 %elem.param) {
+define i1 @set_contains$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %s.param, i32 %elem.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %s.param, ptr %s
   store i1 false, ptr %s.owned
   %elem = alloca i32
   store i32 %elem.param, ptr %elem
-  %t0 = load %set$s.i32$tag.flat_map, ptr %s
-  %t1 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.chain_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %elem
-  %t5 = call i1 @flat_map_contains$s.i32(ptr %t3, i32 %t4)
-  %t6 = load i1, ptr %s.owned
-  br i1 %t6, label %drop.local.body0, label %drop.local.end0
+  %t5 = load i32, ptr %elem
+  %t6 = call i32 @chain_hash$s.i32(i32 %t5)
+  %t7 = call ptr @chain_find_node$s.i32(ptr %t3, i32 %t4, i32 %t6)
+  %t8 = call ptr @null_ptr()
+  %t9 = call i1 @ptr_eq(ptr %t7, ptr %t8)
+  %t10 = xor i1 %t9, true
+  %t11 = load i1, ptr %s.owned
+  br i1 %t11, label %drop.local.body0, label %drop.local.end0
 drop.local.body0:
-  %t7 = load %set$s.i32$tag.flat_map, ptr %s
-  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t7)
+  %t12 = load %set$s.i32$tag.chain_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t12)
   br label %drop.local.end0
 drop.local.end0:
-  ret i1 %t5
+  ret i1 %t10
 }
 
-define void @set_insert$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %s.param, i32 %elem.param) {
+define void @set_insert$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %s.param, i32 %elem.param) {
 entry:
   %s.owned = alloca i1
-  %s = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %s.param, ptr %s
+  %s = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %s.param, ptr %s
   store i1 false, ptr %s.owned
   %elem = alloca i32
   store i32 %elem.param, ptr %elem
-  %t0 = load %set$s.i32$tag.flat_map, ptr %s
-  %t1 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t0, ptr %t1
-  %t2 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
+  %t0 = load %set$s.i32$tag.chain_map, ptr %s
+  %t1 = alloca %set$s.i32$tag.chain_map
+  store %set$s.i32$tag.chain_map %t0, ptr %t1
+  %t2 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t1, i32 0, i32 0
   %t3 = load ptr, ptr %t2
   %t4 = load i32, ptr %elem
-  %t5 = call i1 @flat_map_insert_slot$s.i32$s.i32(ptr %t3, i32 %t4, i32 0)
-  %had_key.slot6 = alloca i1
-  store i1 %t5, ptr %had_key.slot6
-  %t7 = load i1, ptr %had_key.slot6
-  %t8 = xor i1 %t7, true
-  br i1 %t8, label %if.then0, label %if.else0
-if.then0:
-  %t9 = load %set$s.i32$tag.flat_map, ptr %s
-  %t10 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t9, ptr %t10
-  %t11 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t10, i32 0, i32 0
-  %t12 = load ptr, ptr %t11
-  %t13 = call i32 @load_i32_at(ptr %t12, i32 0)
-  %len.slot14 = alloca i32
-  store i32 %t13, ptr %len.slot14
-  %t15 = load %set$s.i32$tag.flat_map, ptr %s
-  %t16 = alloca %set$s.i32$tag.flat_map
-  store %set$s.i32$tag.flat_map %t15, ptr %t16
-  %t17 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t16, i32 0, i32 0
-  %t18 = load ptr, ptr %t17
-  %t19 = load i32, ptr %len.slot14
-  %t20 = add i32 %t19, 1
-  %t21 = call i32 @store_i32_at(ptr %t18, i32 0, i32 %t20)
-  %inc.slot22 = alloca i32
-  store i32 %t21, ptr %inc.slot22
-  br label %if.end0
-if.else0:
-  br label %if.end0
-if.end0:
-  %t23 = load i1, ptr %s.owned
-  br i1 %t23, label %drop.local.body1, label %drop.local.end1
-drop.local.body1:
-  %t24 = load %set$s.i32$tag.flat_map, ptr %s
-  call void @__noria_set_drop$s.i32$tag.flat_map(%set$s.i32$tag.flat_map %t24)
-  br label %drop.local.end1
-drop.local.end1:
+  %t5 = call i32 @chain_insert$s.i32$s.i32(ptr %t3, i32 %t4, i32 0)
+  %inserted.slot6 = alloca i32
+  store i32 %t5, ptr %inserted.slot6
+  %t7 = load i1, ptr %s.owned
+  br i1 %t7, label %drop.local.body0, label %drop.local.end0
+drop.local.body0:
+  %t8 = load %set$s.i32$tag.chain_map, ptr %s
+  call void @__noria_set_drop$s.i32$tag.chain_map(%set$s.i32$tag.chain_map %t8)
+  br label %drop.local.end0
+drop.local.end0:
   ret void
 }
 
-define %set$s.i32$tag.flat_map @set_new$s.i32$tag.flat_map(i32 %sample.param) {
+define %set$s.i32$tag.chain_map @set_new$s.i32$tag.chain_map(i32 %sample.param) {
 entry:
   %sample = alloca i32
   store i32 %sample.param, ptr %sample
-  %t0 = call ptr @alloc_bytes(i32 32)
-  %header.slot1 = alloca ptr
-  store ptr %t0, ptr %header.slot1
-  %t2 = load i32, ptr %sample
-  %t3 = call i32 @type_size$s.i32(i32 %t2)
-  %k_size.slot4 = alloca i32
-  store i32 %t3, ptr %k_size.slot4
-  %t5 = call i32 @type_size$s.i32(i32 0)
-  %v_size.slot6 = alloca i32
-  store i32 %t5, ptr %v_size.slot6
-  %t7 = load ptr, ptr %header.slot1
-  %t8 = call i32 @store_i32_at(ptr %t7, i32 0, i32 0)
-  %init_len.slot9 = alloca i32
-  store i32 %t8, ptr %init_len.slot9
-  %t10 = load ptr, ptr %header.slot1
-  %t11 = load i32, ptr %k_size.slot4
-  %t12 = call i32 @store_i32_at(ptr %t10, i32 1, i32 %t11)
-  %init_key_size.slot13 = alloca i32
-  store i32 %t12, ptr %init_key_size.slot13
-  %t14 = load ptr, ptr %header.slot1
-  %t15 = load i32, ptr %v_size.slot6
-  %t16 = call i32 @store_i32_at(ptr %t14, i32 2, i32 %t15)
-  %init_val_size.slot17 = alloca i32
-  store i32 %t16, ptr %init_val_size.slot17
-  %init_cap.slot18 = alloca i32
-  store i32 8, ptr %init_cap.slot18
-  %t19 = load ptr, ptr %header.slot1
-  %t20 = load i32, ptr %init_cap.slot18
-  %t21 = call i32 @store_i32_at(ptr %t19, i32 3, i32 %t20)
-  %init_cap_store.slot22 = alloca i32
-  store i32 %t21, ptr %init_cap_store.slot22
-  %t23 = load i32, ptr %k_size.slot4
-  %t24 = load i32, ptr %v_size.slot6
-  %t25 = call i32 @slot_bytes(i32 %t23, i32 %t24)
-  %stride.slot26 = alloca i32
-  store i32 %t25, ptr %stride.slot26
-  %t27 = load i32, ptr %init_cap.slot18
-  %t28 = load i32, ptr %stride.slot26
-  %t29 = mul i32 %t27, %t28
-  %table_bytes.slot30 = alloca i32
-  store i32 %t29, ptr %table_bytes.slot30
-  %t31 = load i32, ptr %table_bytes.slot30
-  %t32 = call ptr @alloc_bytes(i32 %t31)
-  %table.slot33 = alloca ptr
-  store ptr %t32, ptr %table.slot33
-  %t34 = load ptr, ptr %table.slot33
-  %t35 = load i32, ptr %init_cap.slot18
-  %t36 = load i32, ptr %stride.slot26
-  %t37 = call i32 @flat_map_init_table(ptr %t34, i32 %t35, i32 %t36)
-  %init_table.slot38 = alloca i32
-  store i32 %t37, ptr %init_table.slot38
-  %t39 = load ptr, ptr %header.slot1
-  %t40 = load ptr, ptr %table.slot33
-  %t41 = call i32 @store_ptr_at(ptr %t39, i32 2, ptr %t40)
-  %init_table_ptr.slot42 = alloca i32
-  store i32 %t41, ptr %init_table_ptr.slot42
-  %t43 = alloca %set$s.i32$tag.flat_map
-  %t44 = load ptr, ptr %header.slot1
-  %t45 = getelementptr inbounds %set$s.i32$tag.flat_map, ptr %t43, i32 0, i32 0
-  store ptr %t44, ptr %t45
-  %t46 = load %set$s.i32$tag.flat_map, ptr %t43
-  ret %set$s.i32$tag.flat_map %t46
+  %t0 = load i32, ptr %sample
+  %t1 = call i32 @type_size$s.i32(i32 %t0)
+  %t2 = call i32 @type_size$s.i32(i32 0)
+  %t3 = call ptr @chain_new_header(i32 %t1, i32 %t2)
+  %header.slot4 = alloca ptr
+  store ptr %t3, ptr %header.slot4
+  %t5 = alloca %set$s.i32$tag.chain_map
+  %t6 = load ptr, ptr %header.slot4
+  %t7 = getelementptr inbounds %set$s.i32$tag.chain_map, ptr %t5, i32 0, i32 0
+  store ptr %t6, ptr %t7
+  %t8 = load %set$s.i32$tag.chain_map, ptr %t5
+  ret %set$s.i32$tag.chain_map %t8
 }
 
-define i32 @drop_at$s.i32(ptr %p.param, i32 %index.param) {
+define i32 @chain_copy_keys$s.i32(ptr %source.param, ptr %dest.param) {
 entry:
-  %p = alloca ptr
-  store ptr %p.param, ptr %p
-  %index = alloca i32
-  store i32 %index.param, ptr %index
-  %t0 = load ptr, ptr %p
-  %t1 = load i32, ptr %index
-  %t2 = mul i32 %t1, 4
-  %t3 = getelementptr i8, ptr %t0, i32 %t2
+  %source = alloca ptr
+  store ptr %source.param, ptr %source
+  %dest = alloca ptr
+  store ptr %dest.param, ptr %dest
+  %t0 = load ptr, ptr %source
+  %t1 = call i32 @load_i32_at(ptr %t0, i32 3)
+  %bucket_count.slot2 = alloca i32
+  store i32 %t1, ptr %bucket_count.slot2
+  %t3 = load ptr, ptr %source
+  %t4 = call ptr @load_ptr_at(ptr %t3, i32 2)
+  %buckets.slot5 = alloca ptr
+  store ptr %t4, ptr %buckets.slot5
+  %bucket.slot6 = alloca i32
+  store i32 0, ptr %bucket.slot6
+  %t7 = call ptr @null_ptr()
+  %node.slot8 = alloca ptr
+  store ptr %t7, ptr %node.slot8
+  %ignored.slot9 = alloca i32
+  store i32 0, ptr %ignored.slot9
+  br label %while.cond0
+while.cond0:
+  %t10 = load i32, ptr %bucket.slot6
+  %t11 = load i32, ptr %bucket_count.slot2
+  %t12 = icmp slt i32 %t10, %t11
+  br i1 %t12, label %while.body0, label %while.end0
+while.body0:
+  %t13 = load ptr, ptr %buckets.slot5
+  %t14 = load i32, ptr %bucket.slot6
+  %t15 = call ptr @load_ptr_at(ptr %t13, i32 %t14)
+  store ptr %t15, ptr %node.slot8
+  br label %while.cond1
+while.cond1:
+  %t16 = load ptr, ptr %node.slot8
+  %t17 = call ptr @null_ptr()
+  %t18 = call i1 @ptr_eq(ptr %t16, ptr %t17)
+  %t19 = xor i1 %t18, true
+  br i1 %t19, label %while.body1, label %while.end1
+while.body1:
+  %t20 = load ptr, ptr %node.slot8
+  %t21 = load ptr, ptr %dest
+  %t22 = call i32 @chain_copy_key$s.i32(ptr %t20, ptr %t21)
+  store i32 %t22, ptr %ignored.slot9
+  %t23 = load ptr, ptr %node.slot8
+  %t24 = call ptr @chain_node_next(ptr %t23)
+  store ptr %t24, ptr %node.slot8
+  br label %while.cond1
+while.end1:
+  %t25 = load i32, ptr %bucket.slot6
+  %t26 = add i32 %t25, 1
+  store i32 %t26, ptr %bucket.slot6
+  br label %while.cond0
+while.end0:
   ret i32 0
 }
 
-define i1 @flat_map_contains$s.i32(ptr %header.param, i32 %key.param) {
+define i32 @chain_drop_keys$s.i32(ptr %header.param) {
+entry:
+  %header = alloca ptr
+  store ptr %header.param, ptr %header
+  %t0 = load ptr, ptr %header
+  %t1 = call i32 @load_i32_at(ptr %t0, i32 3)
+  %bucket_count.slot2 = alloca i32
+  store i32 %t1, ptr %bucket_count.slot2
+  %t3 = load ptr, ptr %header
+  %t4 = call ptr @load_ptr_at(ptr %t3, i32 2)
+  %buckets.slot5 = alloca ptr
+  store ptr %t4, ptr %buckets.slot5
+  %bucket.slot6 = alloca i32
+  store i32 0, ptr %bucket.slot6
+  %t7 = call ptr @null_ptr()
+  %node.slot8 = alloca ptr
+  store ptr %t7, ptr %node.slot8
+  %t9 = call ptr @null_ptr()
+  %next.slot10 = alloca ptr
+  store ptr %t9, ptr %next.slot10
+  %ignored.slot11 = alloca i32
+  store i32 0, ptr %ignored.slot11
+  br label %while.cond0
+while.cond0:
+  %t12 = load i32, ptr %bucket.slot6
+  %t13 = load i32, ptr %bucket_count.slot2
+  %t14 = icmp slt i32 %t12, %t13
+  br i1 %t14, label %while.body0, label %while.end0
+while.body0:
+  %t15 = load ptr, ptr %buckets.slot5
+  %t16 = load i32, ptr %bucket.slot6
+  %t17 = call ptr @load_ptr_at(ptr %t15, i32 %t16)
+  store ptr %t17, ptr %node.slot8
+  br label %while.cond1
+while.cond1:
+  %t18 = load ptr, ptr %node.slot8
+  %t19 = call ptr @null_ptr()
+  %t20 = call i1 @ptr_eq(ptr %t18, ptr %t19)
+  %t21 = xor i1 %t20, true
+  br i1 %t21, label %while.body1, label %while.end1
+while.body1:
+  %t22 = load ptr, ptr %node.slot8
+  %t23 = call ptr @chain_node_next(ptr %t22)
+  store ptr %t23, ptr %next.slot10
+  %t24 = load ptr, ptr %node.slot8
+  %t25 = call i32 @chain_drop_key_node$s.i32(ptr %t24)
+  store i32 %t25, ptr %ignored.slot11
+  %t26 = load ptr, ptr %next.slot10
+  store ptr %t26, ptr %node.slot8
+  br label %while.cond1
+while.end1:
+  %t27 = load i32, ptr %bucket.slot6
+  %t28 = add i32 %t27, 1
+  store i32 %t28, ptr %bucket.slot6
+  br label %while.cond0
+while.end0:
+  %t29 = load ptr, ptr %buckets.slot5
+  %t30 = call i32 @release_bytes(ptr %t29)
+  ret i32 %t30
+}
+
+define ptr @chain_find_node$s.i32(ptr %header.param, i32 %key.param, i32 %hash.param) {
 entry:
   %header = alloca ptr
   store ptr %header.param, ptr %header
   %key = alloca i32
   store i32 %key.param, ptr %key
+  %hash = alloca i32
+  store i32 %hash.param, ptr %hash
   %t0 = load ptr, ptr %header
-  %t1 = call i32 @load_i32_at(ptr %t0, i32 1)
-  %key_size.slot2 = alloca i32
-  store i32 %t1, ptr %key_size.slot2
-  %t3 = load ptr, ptr %header
-  %t4 = call i32 @load_i32_at(ptr %t3, i32 3)
-  %cap.slot5 = alloca i32
-  store i32 %t4, ptr %cap.slot5
-  %t6 = load ptr, ptr %header
-  %t7 = call ptr @load_ptr_at(ptr %t6, i32 2)
-  %table.slot8 = alloca ptr
-  store ptr %t7, ptr %table.slot8
-  %t9 = load i32, ptr %key_size.slot2
-  %t10 = load ptr, ptr %header
-  %t11 = call i32 @load_i32_at(ptr %t10, i32 2)
-  %t12 = call i32 @slot_bytes(i32 %t9, i32 %t11)
-  %stride.slot13 = alloca i32
-  store i32 %t12, ptr %stride.slot13
-  %t14 = load ptr, ptr %table.slot8
-  %t15 = load i32, ptr %cap.slot5
-  %t16 = load i32, ptr %key
-  %t17 = load i32, ptr %key_size.slot2
-  %t18 = load i32, ptr %stride.slot13
-  %t19 = call ptr @flat_map_find_slot$s.i32(ptr %t14, i32 %t15, i32 %t16, i32 %t17, i32 %t18)
-  %slot.slot20 = alloca ptr
-  store ptr %t19, ptr %slot.slot20
-  %t21 = load ptr, ptr %slot.slot20
-  %t22 = call ptr @null_ptr()
-  %t23 = call i1 @ptr_eq(ptr %t21, ptr %t22)
-  %t24 = xor i1 %t23, true
-  ret i1 %t24
-}
-
-define i32 @flat_map_drop_keys$s.i32(ptr %table.param, i32 %cap.param, i32 %key_size.param, i32 %stride.param) {
-entry:
-  %table = alloca ptr
-  store ptr %table.param, ptr %table
-  %cap = alloca i32
-  store i32 %cap.param, ptr %cap
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %stride = alloca i32
-  store i32 %stride.param, ptr %stride
-  %i.slot0 = alloca i32
-  store i32 0, ptr %i.slot0
+  %t1 = load i32, ptr %hash
+  %t2 = call ptr @chain_bucket_head(ptr %t0, i32 %t1)
+  %node.slot3 = alloca ptr
+  store ptr %t2, ptr %node.slot3
   br label %while.cond0
 while.cond0:
-  %t1 = load i32, ptr %i.slot0
-  %t2 = load i32, ptr %cap
-  %t3 = icmp slt i32 %t1, %t2
-  br i1 %t3, label %while.body0, label %while.end0
+  %t4 = load ptr, ptr %node.slot3
+  %t5 = call ptr @null_ptr()
+  %t6 = call i1 @ptr_eq(ptr %t4, ptr %t5)
+  %t7 = xor i1 %t6, true
+  br i1 %t7, label %while.body0, label %while.end0
 while.body0:
-  %t4 = load ptr, ptr %table
-  %t5 = load i32, ptr %i.slot0
-  %t6 = load i32, ptr %stride
-  %t7 = call ptr @slot_at(ptr %t4, i32 %t5, i32 %t6)
-  %slot.slot8 = alloca ptr
-  store ptr %t7, ptr %slot.slot8
-  %t9 = load ptr, ptr %slot.slot8
-  %t10 = call i32 @slot_status(ptr %t9)
-  %st.slot11 = alloca i32
-  store i32 %t10, ptr %st.slot11
-  %t12 = load i32, ptr %st.slot11
-  %t13 = call i32 @slot_occupied()
-  %t14 = icmp eq i32 %t12, %t13
-  br i1 %t14, label %if.then1, label %if.else1
+  %t8 = load ptr, ptr %node.slot3
+  %t9 = call i32 @chain_node_hash(ptr %t8)
+  %t10 = load i32, ptr %hash
+  %t11 = icmp eq i32 %t9, %t10
+  br i1 %t11, label %if.then1, label %if.else1
 if.then1:
-  %t15 = load ptr, ptr %slot.slot8
-  %t16 = load i32, ptr %key_size
-  %t17 = call i32 @slot_key$s.i32(ptr %t15, i32 %t16)
-  %key.slot18 = alloca i32
-  store i32 %t17, ptr %key.slot18
-  %t19 = load ptr, ptr %slot.slot8
-  %t20 = call i32 @slot_key_offset()
-  %t21 = call ptr @byte_offset(ptr %t19, i32 %t20)
-  %key_ptr.slot22 = alloca ptr
-  store ptr %t21, ptr %key_ptr.slot22
-  %t23 = load ptr, ptr %key_ptr.slot22
-  %t24 = load i32, ptr %key.slot18
-  %t25 = call i32 @drop_witness$s.i32(ptr %t23, i32 0, i32 %t24)
-  %drop_key.slot26 = alloca i32
-  store i32 %t25, ptr %drop_key.slot26
+  %t12 = load ptr, ptr %node.slot3
+  %t13 = call i32 @chain_node_key_offset()
+  %t14 = call ptr @byte_offset(ptr %t12, i32 %t13)
+  %t15 = call i32 @load_at$s.i32(ptr %t14, i32 0)
+  %node_key.slot16 = alloca i32
+  store i32 %t15, ptr %node_key.slot16
+  %t17 = load i32, ptr %node_key.slot16
+  %t18 = load i32, ptr %key
+  %t19 = icmp eq i32 %t17, %t18
+  br i1 %t19, label %if.then2, label %if.else2
+if.then2:
+  %t20 = load ptr, ptr %node.slot3
+  ret ptr %t20
+if.else2:
+  br label %if.end2
+if.end2:
   br label %if.end1
 if.else1:
   br label %if.end1
 if.end1:
-  %t27 = load i32, ptr %i.slot0
-  %t28 = add i32 %t27, 1
-  store i32 %t28, ptr %i.slot0
+  %t21 = load ptr, ptr %node.slot3
+  %t22 = call ptr @chain_node_next(ptr %t21)
+  store ptr %t22, ptr %node.slot3
   br label %while.cond0
 while.end0:
-  %t29 = load ptr, ptr %table
-  %t30 = call i32 @release_bytes(ptr %t29)
-  %free0.slot31 = alloca i32
-  store i32 %t30, ptr %free0.slot31
-  ret i32 0
+  %t23 = call ptr @null_ptr()
+  ret ptr %t23
 }
 
-define i1 @flat_map_insert_slot$s.i32$s.i32(ptr %header.param, i32 %key.param, i32 %value.param) {
+define i32 @chain_hash$s.i32(i32 %key.param) {
+entry:
+  %key = alloca i32
+  store i32 %key.param, ptr %key
+  %t0 = load i32, ptr %key
+  %t1 = call i32 @hash_of$s.i32(i32 %t0)
+  %h.slot2 = alloca i32
+  store i32 %t1, ptr %h.slot2
+  %t3 = load i32, ptr %h.slot2
+  %t4 = icmp slt i32 %t3, 0
+  br i1 %t4, label %if.then0, label %if.else0
+if.then0:
+  %t5 = load i32, ptr %h.slot2
+  %t6 = sub i32 0, %t5
+  store i32 %t6, ptr %h.slot2
+  br label %if.end0
+if.else0:
+  br label %if.end0
+if.end0:
+  %t7 = load i32, ptr %h.slot2
+  ret i32 %t7
+}
+
+define i32 @chain_insert$s.i32$s.i32(ptr %header.param, i32 %key.param, i32 %value.param) {
 entry:
   %header = alloca ptr
   store ptr %header.param, ptr %header
@@ -1919,111 +1730,124 @@ entry:
   %t4 = call i32 @load_i32_at(ptr %t3, i32 2)
   %val_size.slot5 = alloca i32
   store i32 %t4, ptr %val_size.slot5
-  %t6 = load i32, ptr %key_size.slot2
-  %t7 = load i32, ptr %val_size.slot5
-  %t8 = call i32 @slot_bytes(i32 %t6, i32 %t7)
-  %stride.slot9 = alloca i32
-  store i32 %t8, ptr %stride.slot9
-  %t10 = load ptr, ptr %header
-  %t11 = call i32 @flat_map_maybe_grow$s.i32$s.i32(ptr %t10)
-  %pregrow.slot12 = alloca i32
-  store i32 %t11, ptr %pregrow.slot12
-  %t13 = load ptr, ptr %header
-  %t14 = call i32 @load_i32_at(ptr %t13, i32 3)
-  %cap2.slot15 = alloca i32
-  store i32 %t14, ptr %cap2.slot15
-  %t16 = load ptr, ptr %header
-  %t17 = call ptr @load_ptr_at(ptr %t16, i32 2)
-  %table2.slot18 = alloca ptr
-  store ptr %t17, ptr %table2.slot18
-  %t19 = load ptr, ptr %table2.slot18
-  %t20 = load i32, ptr %cap2.slot15
-  %t21 = load i32, ptr %key
-  %t22 = load i32, ptr %key_size.slot2
-  %t23 = load i32, ptr %stride.slot9
-  %t24 = call ptr @flat_map_find_insert_slot$s.i32(ptr %t19, i32 %t20, i32 %t21, i32 %t22, i32 %t23)
-  %slot.slot25 = alloca ptr
-  store ptr %t24, ptr %slot.slot25
-  %t26 = load ptr, ptr %slot.slot25
-  %t27 = call ptr @null_ptr()
-  %t28 = call i1 @ptr_eq(ptr %t26, ptr %t27)
-  br i1 %t28, label %if.then0, label %if.else0
+  %t6 = load i32, ptr %key
+  %t7 = call i32 @chain_hash$s.i32(i32 %t6)
+  %hash.slot8 = alloca i32
+  store i32 %t7, ptr %hash.slot8
+  %t9 = load ptr, ptr %header
+  %t10 = load i32, ptr %key
+  %t11 = load i32, ptr %hash.slot8
+  %t12 = call ptr @chain_find_node$s.i32(ptr %t9, i32 %t10, i32 %t11)
+  %existing.slot13 = alloca ptr
+  store ptr %t12, ptr %existing.slot13
+  %t14 = load ptr, ptr %existing.slot13
+  %t15 = call ptr @null_ptr()
+  %t16 = call i1 @ptr_eq(ptr %t14, ptr %t15)
+  %t17 = xor i1 %t16, true
+  br i1 %t17, label %if.then0, label %if.else0
 if.then0:
-  %t29 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.11, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t29)
-  br label %if.end0
+  %t18 = load ptr, ptr %existing.slot13
+  %t19 = load i32, ptr %key_size.slot2
+  %t20 = load i32, ptr %val_size.slot5
+  %t21 = call i32 @chain_node_value_offset(i32 %t19, i32 %t20)
+  %t22 = call ptr @byte_offset(ptr %t18, i32 %t21)
+  %value_ptr.slot23 = alloca ptr
+  store ptr %t22, ptr %value_ptr.slot23
+  %t24 = load ptr, ptr %value_ptr.slot23
+  %t25 = call i32 @load_at$s.i32(ptr %t24, i32 0)
+  %old_value.slot26 = alloca i32
+  store i32 %t25, ptr %old_value.slot26
+  %t27 = load ptr, ptr %value_ptr.slot23
+  %t28 = load i32, ptr %old_value.slot26
+  %t29 = call i32 @drop_witness$s.i32(ptr %t27, i32 0, i32 %t28)
+  %drop_old.slot30 = alloca i32
+  store i32 %t29, ptr %drop_old.slot30
+  %t31 = load ptr, ptr %value_ptr.slot23
+  %t32 = load i32, ptr %value
+  %t33 = call i32 @store_at$s.i32(ptr %t31, i32 0, i32 %t32)
+  ret i32 %t33
 if.else0:
   br label %if.end0
 if.end0:
-  %t30 = load ptr, ptr %slot.slot25
-  %t31 = call i32 @slot_status(ptr %t30)
-  %st.slot32 = alloca i32
-  store i32 %t31, ptr %st.slot32
-  %t33 = load i32, ptr %st.slot32
-  %t34 = call i32 @slot_occupied()
-  %t35 = icmp eq i32 %t33, %t34
-  %had_key.slot36 = alloca i1
-  store i1 %t35, ptr %had_key.slot36
-  %t37 = load i1, ptr %had_key.slot36
-  br i1 %t37, label %if.then1, label %if.else1
+  %t34 = load ptr, ptr %header
+  %t35 = call i32 @load_i32_at(ptr %t34, i32 0)
+  %len.slot36 = alloca i32
+  store i32 %t35, ptr %len.slot36
+  %t37 = load i32, ptr %len.slot36
+  %t38 = load ptr, ptr %header
+  %t39 = call i32 @load_i32_at(ptr %t38, i32 3)
+  %t40 = icmp sge i32 %t37, %t39
+  br i1 %t40, label %if.then1, label %if.else1
 if.then1:
-  %t38 = load ptr, ptr %slot.slot25
-  %t39 = load i32, ptr %key_size.slot2
-  %t40 = call i32 @slot_key$s.i32(ptr %t38, i32 %t39)
-  %old_key.slot41 = alloca i32
-  store i32 %t40, ptr %old_key.slot41
-  %t42 = load ptr, ptr %slot.slot25
-  %t43 = call i32 @slot_key_offset()
-  %t44 = call ptr @byte_offset(ptr %t42, i32 %t43)
-  %key_ptr.slot45 = alloca ptr
-  store ptr %t44, ptr %key_ptr.slot45
-  %t46 = load ptr, ptr %key_ptr.slot45
-  %t47 = load i32, ptr %old_key.slot41
-  %t48 = call i32 @drop_witness$s.i32(ptr %t46, i32 0, i32 %t47)
-  %drop_key.slot49 = alloca i32
-  store i32 %t48, ptr %drop_key.slot49
-  %t50 = load ptr, ptr %slot.slot25
-  %t51 = load i32, ptr %key_size.slot2
-  %t52 = load i32, ptr %val_size.slot5
-  %t53 = call i32 @slot_value$s.i32(ptr %t50, i32 %t51, i32 %t52)
-  %old_value.slot54 = alloca i32
-  store i32 %t53, ptr %old_value.slot54
-  %t55 = load ptr, ptr %slot.slot25
-  %t56 = load i32, ptr %key_size.slot2
-  %t57 = load i32, ptr %val_size.slot5
-  %t58 = call i32 @slot_value_offset(i32 %t56, i32 %t57)
-  %t59 = call ptr @byte_offset(ptr %t55, i32 %t58)
-  %val_ptr.slot60 = alloca ptr
-  store ptr %t59, ptr %val_ptr.slot60
-  %t61 = load ptr, ptr %val_ptr.slot60
-  %t62 = load i32, ptr %old_value.slot54
-  %t63 = call i32 @drop_witness$s.i32(ptr %t61, i32 0, i32 %t62)
-  %drop_val.slot64 = alloca i32
-  store i32 %t63, ptr %drop_val.slot64
+  %t41 = load ptr, ptr %header
+  %t42 = load ptr, ptr %header
+  %t43 = call i32 @load_i32_at(ptr %t42, i32 3)
+  %t44 = mul i32 %t43, 2
+  %t45 = call i32 @chain_rehash(ptr %t41, i32 %t44)
+  %grow.slot46 = alloca i32
+  store i32 %t45, ptr %grow.slot46
   br label %if.end1
 if.else1:
   br label %if.end1
 if.end1:
-  %t65 = load ptr, ptr %slot.slot25
-  %t66 = call i32 @slot_occupied()
-  %t67 = call i32 @set_slot_status(ptr %t65, i32 %t66)
-  %mark.slot68 = alloca i32
-  store i32 %t67, ptr %mark.slot68
-  %t69 = load ptr, ptr %slot.slot25
-  %t70 = load i32, ptr %key_size.slot2
-  %t71 = load i32, ptr %key
-  %t72 = call i32 @set_slot_key$s.i32(ptr %t69, i32 %t70, i32 %t71)
-  %sk.slot73 = alloca i32
-  store i32 %t72, ptr %sk.slot73
-  %t74 = load ptr, ptr %slot.slot25
-  %t75 = load i32, ptr %key_size.slot2
-  %t76 = load i32, ptr %val_size.slot5
-  %t77 = load i32, ptr %value
-  %t78 = call i32 @set_slot_value$s.i32(ptr %t74, i32 %t75, i32 %t76, i32 %t77)
-  %sv.slot79 = alloca i32
-  store i32 %t78, ptr %sv.slot79
-  %t80 = load i1, ptr %had_key.slot36
-  ret i1 %t80
+  %t47 = load i32, ptr %key_size.slot2
+  %t48 = load i32, ptr %val_size.slot5
+  %t49 = call i32 @chain_node_bytes(i32 %t47, i32 %t48)
+  %t50 = call ptr @alloc_bytes(i32 %t49)
+  %node.slot51 = alloca ptr
+  store ptr %t50, ptr %node.slot51
+  %t52 = load ptr, ptr %node.slot51
+  %t53 = load ptr, ptr %header
+  %t54 = load i32, ptr %hash.slot8
+  %t55 = call ptr @chain_bucket_head(ptr %t53, i32 %t54)
+  %t56 = call i32 @store_ptr_at(ptr %t52, i32 0, ptr %t55)
+  %link.slot57 = alloca i32
+  store i32 %t56, ptr %link.slot57
+  %t58 = load ptr, ptr %node.slot51
+  %t59 = load i32, ptr %hash.slot8
+  %t60 = call i32 @store_i32_at(ptr %t58, i32 2, i32 %t59)
+  %store_hash.slot61 = alloca i32
+  store i32 %t60, ptr %store_hash.slot61
+  %t62 = load ptr, ptr %node.slot51
+  %t63 = call i32 @chain_node_key_offset()
+  %t64 = call ptr @byte_offset(ptr %t62, i32 %t63)
+  %t65 = load i32, ptr %key
+  %t66 = call i32 @store_at$s.i32(ptr %t64, i32 0, i32 %t65)
+  %store_key.slot67 = alloca i32
+  store i32 %t66, ptr %store_key.slot67
+  %t68 = load ptr, ptr %node.slot51
+  %t69 = load i32, ptr %key_size.slot2
+  %t70 = load i32, ptr %val_size.slot5
+  %t71 = call i32 @chain_node_value_offset(i32 %t69, i32 %t70)
+  %t72 = call ptr @byte_offset(ptr %t68, i32 %t71)
+  %t73 = load i32, ptr %value
+  %t74 = call i32 @store_at$s.i32(ptr %t72, i32 0, i32 %t73)
+  %store_value.slot75 = alloca i32
+  store i32 %t74, ptr %store_value.slot75
+  %t76 = load ptr, ptr %header
+  %t77 = load i32, ptr %hash.slot8
+  %t78 = load ptr, ptr %node.slot51
+  %t79 = call i32 @chain_set_bucket_head(ptr %t76, i32 %t77, ptr %t78)
+  %publish.slot80 = alloca i32
+  store i32 %t79, ptr %publish.slot80
+  %t81 = load ptr, ptr %header
+  %t82 = load i32, ptr %len.slot36
+  %t83 = add i32 %t82, 1
+  %t84 = call i32 @store_i32_at(ptr %t81, i32 0, i32 %t83)
+  ret i32 %t84
+}
+
+define i32 @drop_at$s.i32(ptr %p.param, i32 %index.param) {
+entry:
+  %p = alloca ptr
+  store ptr %p.param, ptr %p
+  %index = alloca i32
+  store i32 %index.param, ptr %index
+  %t0 = load ptr, ptr %p
+  %t1 = load i32, ptr %index
+  %t2 = mul i32 %t1, 4
+  %t3 = getelementptr i8, ptr %t0, i32 %t2
+  ret i32 0
 }
 
 define i32 @load_at$s.i32(ptr %p.param, i32 %index.param) {
@@ -2044,19 +1868,6 @@ define i32 @size_of$s.i32() {
 entry:
   %t0 = add i32 0, 4
   ret i32 %t0
-}
-
-define i32 @slot_key$s.i32(ptr %slot.param, i32 %key_size.param) {
-entry:
-  %slot = alloca ptr
-  store ptr %slot.param, ptr %slot
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %t0 = load ptr, ptr %slot
-  %t1 = call i32 @slot_key_offset()
-  %t2 = call ptr @byte_offset(ptr %t0, i32 %t1)
-  %t3 = call i32 @load_at$s.i32(ptr %t2, i32 0)
-  ret i32 %t3
 }
 
 define i32 @store_at$s.i32(ptr %p.param, i32 %index.param, i32 %value.param) {
@@ -2084,6 +1895,47 @@ entry:
   ret i32 %t0
 }
 
+define i32 @chain_copy_key$s.i32(ptr %node.param, ptr %dest.param) {
+entry:
+  %node = alloca ptr
+  store ptr %node.param, ptr %node
+  %dest = alloca ptr
+  store ptr %dest.param, ptr %dest
+  %t0 = load ptr, ptr %node
+  %t1 = call i32 @chain_node_key_offset()
+  %t2 = call ptr @byte_offset(ptr %t0, i32 %t1)
+  %t3 = call i32 @load_at$s.i32(ptr %t2, i32 0)
+  %key.slot4 = alloca i32
+  store i32 %t3, ptr %key.slot4
+  %t5 = load ptr, ptr %dest
+  %t6 = load i32, ptr %key.slot4
+  %t7 = call i32 @chain_insert$s.i32$s.i32(ptr %t5, i32 %t6, i32 0)
+  ret i32 %t7
+}
+
+define i32 @chain_drop_key_node$s.i32(ptr %node.param) {
+entry:
+  %node = alloca ptr
+  store ptr %node.param, ptr %node
+  %t0 = load ptr, ptr %node
+  %t1 = call i32 @chain_node_key_offset()
+  %t2 = call ptr @byte_offset(ptr %t0, i32 %t1)
+  %key_ptr.slot3 = alloca ptr
+  store ptr %t2, ptr %key_ptr.slot3
+  %t4 = load ptr, ptr %key_ptr.slot3
+  %t5 = call i32 @load_at$s.i32(ptr %t4, i32 0)
+  %key.slot6 = alloca i32
+  store i32 %t5, ptr %key.slot6
+  %t7 = load ptr, ptr %key_ptr.slot3
+  %t8 = load i32, ptr %key.slot6
+  %t9 = call i32 @drop_witness$s.i32(ptr %t7, i32 0, i32 %t8)
+  %drop_key.slot10 = alloca i32
+  store i32 %t9, ptr %drop_key.slot10
+  %t11 = load ptr, ptr %node
+  %t12 = call i32 @release_bytes(ptr %t11)
+  ret i32 %t12
+}
+
 define i32 @drop_witness$s.i32(ptr %p.param, i32 %index.param, i32 %witness.param) {
 entry:
   %p = alloca ptr
@@ -2096,638 +1948,6 @@ entry:
   %t1 = load i32, ptr %index
   %t2 = call i32 @drop_at$s.i32(ptr %t0, i32 %t1)
   ret i32 %t2
-}
-
-define ptr @flat_map_find_insert_slot$s.i32(ptr %table.param, i32 %cap.param, i32 %key.param, i32 %key_size.param, i32 %stride.param) {
-entry:
-  %table = alloca ptr
-  store ptr %table.param, ptr %table
-  %cap = alloca i32
-  store i32 %cap.param, ptr %cap
-  %key = alloca i32
-  store i32 %key.param, ptr %key
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %stride = alloca i32
-  store i32 %stride.param, ptr %stride
-  %t0 = load i32, ptr %key
-  %t1 = load i32, ptr %cap
-  %t2 = call i32 @probe_index$s.i32(i32 %t0, i32 %t1)
-  %start.slot3 = alloca i32
-  store i32 %t2, ptr %start.slot3
-  %i.slot4 = alloca i32
-  store i32 0, ptr %i.slot4
-  %t5 = call ptr @null_ptr()
-  %tomb.slot6 = alloca ptr
-  store ptr %t5, ptr %tomb.slot6
-  br label %while.cond0
-while.cond0:
-  %t7 = load i32, ptr %i.slot4
-  %t8 = load i32, ptr %cap
-  %t9 = icmp slt i32 %t7, %t8
-  br i1 %t9, label %while.body0, label %while.end0
-while.body0:
-  %t10 = load i32, ptr %start.slot3
-  %t11 = load i32, ptr %i.slot4
-  %t12 = add i32 %t10, %t11
-  %t13 = load i32, ptr %cap
-  %t15 = icmp ne i32 %t13, 0
-  br i1 %t15, label %integer.divisor.ok1, label %integer.divisor.fail1
-integer.divisor.fail1:
-  %t16 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.12, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t16)
-  unreachable
-integer.divisor.ok1:
-  %t17 = icmp eq i32 %t12, -2147483648
-  %t18 = icmp eq i32 %t13, -1
-  %t19 = and i1 %t17, %t18
-  %t20 = xor i1 %t19, true
-  br i1 %t20, label %integer.overflow.ok2, label %integer.overflow.fail2
-integer.overflow.fail2:
-  %t21 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.13, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t21)
-  unreachable
-integer.overflow.ok2:
-  %t14 = srem i32 %t12, %t13
-  %idx.slot22 = alloca i32
-  store i32 %t14, ptr %idx.slot22
-  %t23 = load ptr, ptr %table
-  %t24 = load i32, ptr %idx.slot22
-  %t25 = load i32, ptr %stride
-  %t26 = call ptr @slot_at(ptr %t23, i32 %t24, i32 %t25)
-  %slot.slot27 = alloca ptr
-  store ptr %t26, ptr %slot.slot27
-  %t28 = load ptr, ptr %slot.slot27
-  %t29 = call i32 @slot_status(ptr %t28)
-  %st.slot30 = alloca i32
-  store i32 %t29, ptr %st.slot30
-  %t31 = load i32, ptr %st.slot30
-  %t32 = call i32 @slot_empty()
-  %t33 = icmp eq i32 %t31, %t32
-  br i1 %t33, label %if.then3, label %if.else3
-if.then3:
-  %t34 = load ptr, ptr %tomb.slot6
-  %t35 = call ptr @null_ptr()
-  %t36 = call i1 @ptr_eq(ptr %t34, ptr %t35)
-  %t37 = xor i1 %t36, true
-  br i1 %t37, label %if.then4, label %if.else4
-if.then4:
-  %t38 = load ptr, ptr %tomb.slot6
-  ret ptr %t38
-if.else4:
-  br label %if.end4
-if.end4:
-  %t39 = load ptr, ptr %slot.slot27
-  ret ptr %t39
-if.else3:
-  br label %if.end3
-if.end3:
-  %t40 = load i32, ptr %st.slot30
-  %t41 = call i32 @slot_tombstone()
-  %t42 = icmp eq i32 %t40, %t41
-  br i1 %t42, label %if.then5, label %if.else5
-if.then5:
-  %t43 = load ptr, ptr %tomb.slot6
-  %t44 = call ptr @null_ptr()
-  %t45 = call i1 @ptr_eq(ptr %t43, ptr %t44)
-  br i1 %t45, label %if.then6, label %if.else6
-if.then6:
-  %t46 = load ptr, ptr %slot.slot27
-  store ptr %t46, ptr %tomb.slot6
-  br label %if.end6
-if.else6:
-  br label %if.end6
-if.end6:
-  br label %if.end5
-if.else5:
-  br label %if.end5
-if.end5:
-  %t47 = load i32, ptr %st.slot30
-  %t48 = call i32 @slot_occupied()
-  %t49 = icmp eq i32 %t47, %t48
-  br i1 %t49, label %if.then7, label %if.else7
-if.then7:
-  %t50 = load ptr, ptr %slot.slot27
-  %t51 = load i32, ptr %key_size
-  %t52 = call i32 @slot_key$s.i32(ptr %t50, i32 %t51)
-  %sk.slot53 = alloca i32
-  store i32 %t52, ptr %sk.slot53
-  %t54 = load i32, ptr %sk.slot53
-  %t55 = load i32, ptr %key
-  %t56 = icmp eq i32 %t54, %t55
-  br i1 %t56, label %if.then8, label %if.else8
-if.then8:
-  %t57 = load ptr, ptr %slot.slot27
-  ret ptr %t57
-if.else8:
-  br label %if.end8
-if.end8:
-  br label %if.end7
-if.else7:
-  br label %if.end7
-if.end7:
-  %t58 = load i32, ptr %i.slot4
-  %t59 = add i32 %t58, 1
-  store i32 %t59, ptr %i.slot4
-  br label %while.cond0
-while.end0:
-  %t60 = load ptr, ptr %tomb.slot6
-  %t61 = call ptr @null_ptr()
-  %t62 = call i1 @ptr_eq(ptr %t60, ptr %t61)
-  %t63 = xor i1 %t62, true
-  br i1 %t63, label %if.then9, label %if.else9
-if.then9:
-  %t64 = load ptr, ptr %tomb.slot6
-  ret ptr %t64
-if.else9:
-  br label %if.end9
-if.end9:
-  %t65 = call ptr @null_ptr()
-  ret ptr %t65
-}
-
-define ptr @flat_map_find_slot$s.i32(ptr %table.param, i32 %cap.param, i32 %key.param, i32 %key_size.param, i32 %stride.param) {
-entry:
-  %table = alloca ptr
-  store ptr %table.param, ptr %table
-  %cap = alloca i32
-  store i32 %cap.param, ptr %cap
-  %key = alloca i32
-  store i32 %key.param, ptr %key
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %stride = alloca i32
-  store i32 %stride.param, ptr %stride
-  %t0 = load i32, ptr %key
-  %t1 = load i32, ptr %cap
-  %t2 = call i32 @probe_index$s.i32(i32 %t0, i32 %t1)
-  %start.slot3 = alloca i32
-  store i32 %t2, ptr %start.slot3
-  %i.slot4 = alloca i32
-  store i32 0, ptr %i.slot4
-  br label %while.cond0
-while.cond0:
-  %t5 = load i32, ptr %i.slot4
-  %t6 = load i32, ptr %cap
-  %t7 = icmp slt i32 %t5, %t6
-  br i1 %t7, label %while.body0, label %while.end0
-while.body0:
-  %t8 = load i32, ptr %start.slot3
-  %t9 = load i32, ptr %i.slot4
-  %t10 = add i32 %t8, %t9
-  %t11 = load i32, ptr %cap
-  %t13 = icmp ne i32 %t11, 0
-  br i1 %t13, label %integer.divisor.ok1, label %integer.divisor.fail1
-integer.divisor.fail1:
-  %t14 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.14, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t14)
-  unreachable
-integer.divisor.ok1:
-  %t15 = icmp eq i32 %t10, -2147483648
-  %t16 = icmp eq i32 %t11, -1
-  %t17 = and i1 %t15, %t16
-  %t18 = xor i1 %t17, true
-  br i1 %t18, label %integer.overflow.ok2, label %integer.overflow.fail2
-integer.overflow.fail2:
-  %t19 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.15, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t19)
-  unreachable
-integer.overflow.ok2:
-  %t12 = srem i32 %t10, %t11
-  %idx.slot20 = alloca i32
-  store i32 %t12, ptr %idx.slot20
-  %t21 = load ptr, ptr %table
-  %t22 = load i32, ptr %idx.slot20
-  %t23 = load i32, ptr %stride
-  %t24 = call ptr @slot_at(ptr %t21, i32 %t22, i32 %t23)
-  %slot.slot25 = alloca ptr
-  store ptr %t24, ptr %slot.slot25
-  %t26 = load ptr, ptr %slot.slot25
-  %t27 = call i32 @slot_status(ptr %t26)
-  %st.slot28 = alloca i32
-  store i32 %t27, ptr %st.slot28
-  %t29 = load i32, ptr %st.slot28
-  %t30 = call i32 @slot_empty()
-  %t31 = icmp eq i32 %t29, %t30
-  br i1 %t31, label %if.then3, label %if.else3
-if.then3:
-  %t32 = call ptr @null_ptr()
-  ret ptr %t32
-if.else3:
-  br label %if.end3
-if.end3:
-  %t33 = load i32, ptr %st.slot28
-  %t34 = call i32 @slot_occupied()
-  %t35 = icmp eq i32 %t33, %t34
-  br i1 %t35, label %if.then4, label %if.else4
-if.then4:
-  %t36 = load ptr, ptr %slot.slot25
-  %t37 = load i32, ptr %key_size
-  %t38 = call i32 @slot_key$s.i32(ptr %t36, i32 %t37)
-  %sk.slot39 = alloca i32
-  store i32 %t38, ptr %sk.slot39
-  %t40 = load i32, ptr %sk.slot39
-  %t41 = load i32, ptr %key
-  %t42 = icmp eq i32 %t40, %t41
-  br i1 %t42, label %if.then5, label %if.else5
-if.then5:
-  %t43 = load ptr, ptr %slot.slot25
-  ret ptr %t43
-if.else5:
-  br label %if.end5
-if.end5:
-  br label %if.end4
-if.else4:
-  br label %if.end4
-if.end4:
-  %t44 = load i32, ptr %i.slot4
-  %t45 = add i32 %t44, 1
-  store i32 %t45, ptr %i.slot4
-  br label %while.cond0
-while.end0:
-  %t46 = call ptr @null_ptr()
-  ret ptr %t46
-}
-
-define i32 @flat_map_maybe_grow$s.i32$s.i32(ptr %header.param) {
-entry:
-  %header = alloca ptr
-  store ptr %header.param, ptr %header
-  %t0 = load ptr, ptr %header
-  %t1 = call i32 @load_i32_at(ptr %t0, i32 0)
-  %len.slot2 = alloca i32
-  store i32 %t1, ptr %len.slot2
-  %t3 = load ptr, ptr %header
-  %t4 = call i32 @load_i32_at(ptr %t3, i32 3)
-  %cap.slot5 = alloca i32
-  store i32 %t4, ptr %cap.slot5
-  %t6 = load i32, ptr %cap.slot5
-  %t7 = mul i32 %t6, 3
-  %t9 = icmp ne i32 4, 0
-  br i1 %t9, label %integer.divisor.ok0, label %integer.divisor.fail0
-integer.divisor.fail0:
-  %t10 = getelementptr inbounds { i32, [26 x i8] }, ptr @.str.16, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t10)
-  unreachable
-integer.divisor.ok0:
-  %t11 = icmp eq i32 %t7, -2147483648
-  %t12 = icmp eq i32 4, -1
-  %t13 = and i1 %t11, %t12
-  %t14 = xor i1 %t13, true
-  br i1 %t14, label %integer.overflow.ok1, label %integer.overflow.fail1
-integer.overflow.fail1:
-  %t15 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.17, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t15)
-  unreachable
-integer.overflow.ok1:
-  %t8 = sdiv i32 %t7, 4
-  %threshold.slot16 = alloca i32
-  store i32 %t8, ptr %threshold.slot16
-  %t17 = load i32, ptr %len.slot2
-  %t18 = load i32, ptr %threshold.slot16
-  %t19 = icmp sge i32 %t17, %t18
-  br i1 %t19, label %if.then2, label %if.else2
-if.then2:
-  %t20 = load i32, ptr %cap.slot5
-  %t21 = mul i32 %t20, 2
-  %new_cap.slot22 = alloca i32
-  store i32 %t21, ptr %new_cap.slot22
-  %t23 = load ptr, ptr %header
-  %t24 = load i32, ptr %new_cap.slot22
-  %t25 = call i32 @flat_map_rehash$s.i32$s.i32(ptr %t23, i32 %t24)
-  %grow.slot26 = alloca i32
-  store i32 %t25, ptr %grow.slot26
-  br label %if.end2
-if.else2:
-  br label %if.end2
-if.end2:
-  ret i32 0
-}
-
-define i32 @set_slot_key$s.i32(ptr %slot.param, i32 %key_size.param, i32 %key.param) {
-entry:
-  %slot = alloca ptr
-  store ptr %slot.param, ptr %slot
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %key = alloca i32
-  store i32 %key.param, ptr %key
-  %t0 = load ptr, ptr %slot
-  %t1 = call i32 @slot_key_offset()
-  %t2 = call ptr @byte_offset(ptr %t0, i32 %t1)
-  %t3 = load i32, ptr %key
-  %t4 = call i32 @store_at$s.i32(ptr %t2, i32 0, i32 %t3)
-  ret i32 %t4
-}
-
-define i32 @set_slot_value$s.i32(ptr %slot.param, i32 %key_size.param, i32 %val_size.param, i32 %value.param) {
-entry:
-  %slot = alloca ptr
-  store ptr %slot.param, ptr %slot
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %val_size = alloca i32
-  store i32 %val_size.param, ptr %val_size
-  %value = alloca i32
-  store i32 %value.param, ptr %value
-  %t0 = load ptr, ptr %slot
-  %t1 = load i32, ptr %key_size
-  %t2 = load i32, ptr %val_size
-  %t3 = call i32 @slot_value_offset(i32 %t1, i32 %t2)
-  %t4 = call ptr @byte_offset(ptr %t0, i32 %t3)
-  %t5 = load i32, ptr %value
-  %t6 = call i32 @store_at$s.i32(ptr %t4, i32 0, i32 %t5)
-  ret i32 %t6
-}
-
-define i32 @slot_value$s.i32(ptr %slot.param, i32 %key_size.param, i32 %val_size.param) {
-entry:
-  %slot = alloca ptr
-  store ptr %slot.param, ptr %slot
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %val_size = alloca i32
-  store i32 %val_size.param, ptr %val_size
-  %t0 = load ptr, ptr %slot
-  %t1 = load i32, ptr %key_size
-  %t2 = load i32, ptr %val_size
-  %t3 = call i32 @slot_value_offset(i32 %t1, i32 %t2)
-  %t4 = call ptr @byte_offset(ptr %t0, i32 %t3)
-  %t5 = call i32 @load_at$s.i32(ptr %t4, i32 0)
-  ret i32 %t5
-}
-
-define i32 @flat_map_rehash$s.i32$s.i32(ptr %header.param, i32 %new_cap.param) {
-entry:
-  %header = alloca ptr
-  store ptr %header.param, ptr %header
-  %new_cap = alloca i32
-  store i32 %new_cap.param, ptr %new_cap
-  %t0 = load ptr, ptr %header
-  %t1 = call i32 @load_i32_at(ptr %t0, i32 1)
-  %key_size.slot2 = alloca i32
-  store i32 %t1, ptr %key_size.slot2
-  %t3 = load ptr, ptr %header
-  %t4 = call i32 @load_i32_at(ptr %t3, i32 2)
-  %val_size.slot5 = alloca i32
-  store i32 %t4, ptr %val_size.slot5
-  %t6 = load ptr, ptr %header
-  %t7 = call i32 @load_i32_at(ptr %t6, i32 3)
-  %old_cap.slot8 = alloca i32
-  store i32 %t7, ptr %old_cap.slot8
-  %t9 = load ptr, ptr %header
-  %t10 = call ptr @load_ptr_at(ptr %t9, i32 2)
-  %old_table.slot11 = alloca ptr
-  store ptr %t10, ptr %old_table.slot11
-  %t12 = load i32, ptr %key_size.slot2
-  %t13 = load i32, ptr %val_size.slot5
-  %t14 = call i32 @slot_bytes(i32 %t12, i32 %t13)
-  %stride.slot15 = alloca i32
-  store i32 %t14, ptr %stride.slot15
-  %t16 = load i32, ptr %new_cap
-  %t17 = load i32, ptr %stride.slot15
-  %t18 = mul i32 %t16, %t17
-  %new_bytes.slot19 = alloca i32
-  store i32 %t18, ptr %new_bytes.slot19
-  %t20 = load i32, ptr %new_bytes.slot19
-  %t21 = call ptr @alloc_bytes(i32 %t20)
-  %new_table.slot22 = alloca ptr
-  store ptr %t21, ptr %new_table.slot22
-  %t23 = load ptr, ptr %new_table.slot22
-  %t24 = load i32, ptr %new_cap
-  %t25 = load i32, ptr %stride.slot15
-  %t26 = call i32 @flat_map_init_table(ptr %t23, i32 %t24, i32 %t25)
-  %init0.slot27 = alloca i32
-  store i32 %t26, ptr %init0.slot27
-  %i.slot28 = alloca i32
-  store i32 0, ptr %i.slot28
-  br label %while.cond0
-while.cond0:
-  %t29 = load i32, ptr %i.slot28
-  %t30 = load i32, ptr %old_cap.slot8
-  %t31 = icmp slt i32 %t29, %t30
-  br i1 %t31, label %while.body0, label %while.end0
-while.body0:
-  %t32 = load ptr, ptr %old_table.slot11
-  %t33 = load i32, ptr %i.slot28
-  %t34 = load i32, ptr %stride.slot15
-  %t35 = call ptr @slot_at(ptr %t32, i32 %t33, i32 %t34)
-  %old_slot.slot36 = alloca ptr
-  store ptr %t35, ptr %old_slot.slot36
-  %t37 = load ptr, ptr %old_slot.slot36
-  %t38 = call i32 @slot_status(ptr %t37)
-  %st.slot39 = alloca i32
-  store i32 %t38, ptr %st.slot39
-  %t40 = load i32, ptr %st.slot39
-  %t41 = call i32 @slot_occupied()
-  %t42 = icmp eq i32 %t40, %t41
-  br i1 %t42, label %if.then1, label %if.else1
-if.then1:
-  %t43 = load ptr, ptr %old_slot.slot36
-  %t44 = load i32, ptr %key_size.slot2
-  %t45 = call i32 @slot_key$s.i32(ptr %t43, i32 %t44)
-  %key.slot46 = alloca i32
-  store i32 %t45, ptr %key.slot46
-  %t47 = load ptr, ptr %old_slot.slot36
-  %t48 = load i32, ptr %key_size.slot2
-  %t49 = load i32, ptr %val_size.slot5
-  %t50 = call i32 @slot_value$s.i32(ptr %t47, i32 %t48, i32 %t49)
-  %value.slot51 = alloca i32
-  store i32 %t50, ptr %value.slot51
-  %t52 = load ptr, ptr %new_table.slot22
-  %t53 = load i32, ptr %new_cap
-  %t54 = load i32, ptr %key.slot46
-  %t55 = load i32, ptr %key_size.slot2
-  %t56 = load i32, ptr %stride.slot15
-  %t57 = call ptr @flat_map_find_insert_slot$s.i32(ptr %t52, i32 %t53, i32 %t54, i32 %t55, i32 %t56)
-  %target.slot58 = alloca ptr
-  store ptr %t57, ptr %target.slot58
-  %t59 = load ptr, ptr %target.slot58
-  %t60 = call ptr @null_ptr()
-  %t61 = call i1 @ptr_eq(ptr %t59, ptr %t60)
-  br i1 %t61, label %if.then2, label %if.else2
-if.then2:
-  %t62 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.18, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t62)
-  br label %if.end2
-if.else2:
-  br label %if.end2
-if.end2:
-  %t63 = load ptr, ptr %target.slot58
-  %t64 = call i32 @slot_occupied()
-  %t65 = call i32 @set_slot_status(ptr %t63, i32 %t64)
-  %mark.slot66 = alloca i32
-  store i32 %t65, ptr %mark.slot66
-  %t67 = load ptr, ptr %target.slot58
-  %t68 = load i32, ptr %key_size.slot2
-  %t69 = load i32, ptr %key.slot46
-  %t70 = call i32 @set_slot_key$s.i32(ptr %t67, i32 %t68, i32 %t69)
-  %sk.slot71 = alloca i32
-  store i32 %t70, ptr %sk.slot71
-  %t72 = load ptr, ptr %target.slot58
-  %t73 = load i32, ptr %key_size.slot2
-  %t74 = load i32, ptr %val_size.slot5
-  %t75 = load i32, ptr %value.slot51
-  %t76 = call i32 @set_slot_value$s.i32(ptr %t72, i32 %t73, i32 %t74, i32 %t75)
-  %sv.slot77 = alloca i32
-  store i32 %t76, ptr %sv.slot77
-  br label %if.end1
-if.else1:
-  br label %if.end1
-if.end1:
-  %t78 = load i32, ptr %i.slot28
-  %t79 = add i32 %t78, 1
-  store i32 %t79, ptr %i.slot28
-  br label %while.cond0
-while.end0:
-  %t80 = load ptr, ptr %old_table.slot11
-  %t81 = load i32, ptr %old_cap.slot8
-  %t82 = load i32, ptr %key_size.slot2
-  %t83 = load i32, ptr %val_size.slot5
-  %t84 = load i32, ptr %stride.slot15
-  %t85 = call i32 @flat_map_drop_table$s.i32$s.i32(ptr %t80, i32 %t81, i32 %t82, i32 %t83, i32 %t84)
-  %free0.slot86 = alloca i32
-  store i32 %t85, ptr %free0.slot86
-  %t87 = load ptr, ptr %header
-  %t88 = load ptr, ptr %new_table.slot22
-  %t89 = call i32 @store_ptr_at(ptr %t87, i32 2, ptr %t88)
-  %patch_table.slot90 = alloca i32
-  store i32 %t89, ptr %patch_table.slot90
-  %t91 = load ptr, ptr %header
-  %t92 = load i32, ptr %new_cap
-  %t93 = call i32 @store_i32_at(ptr %t91, i32 3, i32 %t92)
-  %patch_cap.slot94 = alloca i32
-  store i32 %t93, ptr %patch_cap.slot94
-  ret i32 0
-}
-
-define i32 @probe_index$s.i32(i32 %key.param, i32 %cap.param) {
-entry:
-  %key = alloca i32
-  store i32 %key.param, ptr %key
-  %cap = alloca i32
-  store i32 %cap.param, ptr %cap
-  %t0 = load i32, ptr %key
-  %t1 = call i32 @hash_of$s.i32(i32 %t0)
-  %h.slot2 = alloca i32
-  store i32 %t1, ptr %h.slot2
-  %t3 = load i32, ptr %h.slot2
-  %t4 = icmp slt i32 %t3, 0
-  br i1 %t4, label %if.then0, label %if.else0
-if.then0:
-  %t5 = load i32, ptr %h.slot2
-  %t6 = sub i32 0, %t5
-  store i32 %t6, ptr %h.slot2
-  br label %if.end0
-if.else0:
-  br label %if.end0
-if.end0:
-  %t7 = load i32, ptr %h.slot2
-  %t8 = load i32, ptr %cap
-  %t10 = icmp ne i32 %t8, 0
-  br i1 %t10, label %integer.divisor.ok1, label %integer.divisor.fail1
-integer.divisor.fail1:
-  %t11 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.19, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t11)
-  unreachable
-integer.divisor.ok1:
-  %t12 = icmp eq i32 %t7, -2147483648
-  %t13 = icmp eq i32 %t8, -1
-  %t14 = and i1 %t12, %t13
-  %t15 = xor i1 %t14, true
-  br i1 %t15, label %integer.overflow.ok2, label %integer.overflow.fail2
-integer.overflow.fail2:
-  %t16 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.20, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t16)
-  unreachable
-integer.overflow.ok2:
-  %t9 = srem i32 %t7, %t8
-  ret i32 %t9
-}
-
-define i32 @flat_map_drop_table$s.i32$s.i32(ptr %table.param, i32 %cap.param, i32 %key_size.param, i32 %val_size.param, i32 %stride.param) {
-entry:
-  %table = alloca ptr
-  store ptr %table.param, ptr %table
-  %cap = alloca i32
-  store i32 %cap.param, ptr %cap
-  %key_size = alloca i32
-  store i32 %key_size.param, ptr %key_size
-  %val_size = alloca i32
-  store i32 %val_size.param, ptr %val_size
-  %stride = alloca i32
-  store i32 %stride.param, ptr %stride
-  %i.slot0 = alloca i32
-  store i32 0, ptr %i.slot0
-  br label %while.cond0
-while.cond0:
-  %t1 = load i32, ptr %i.slot0
-  %t2 = load i32, ptr %cap
-  %t3 = icmp slt i32 %t1, %t2
-  br i1 %t3, label %while.body0, label %while.end0
-while.body0:
-  %t4 = load ptr, ptr %table
-  %t5 = load i32, ptr %i.slot0
-  %t6 = load i32, ptr %stride
-  %t7 = call ptr @slot_at(ptr %t4, i32 %t5, i32 %t6)
-  %slot.slot8 = alloca ptr
-  store ptr %t7, ptr %slot.slot8
-  %t9 = load ptr, ptr %slot.slot8
-  %t10 = call i32 @slot_status(ptr %t9)
-  %st.slot11 = alloca i32
-  store i32 %t10, ptr %st.slot11
-  %t12 = load i32, ptr %st.slot11
-  %t13 = call i32 @slot_occupied()
-  %t14 = icmp eq i32 %t12, %t13
-  br i1 %t14, label %if.then1, label %if.else1
-if.then1:
-  %t15 = load ptr, ptr %slot.slot8
-  %t16 = load i32, ptr %key_size
-  %t17 = call i32 @slot_key$s.i32(ptr %t15, i32 %t16)
-  %key.slot18 = alloca i32
-  store i32 %t17, ptr %key.slot18
-  %t19 = load ptr, ptr %slot.slot8
-  %t20 = call i32 @slot_key_offset()
-  %t21 = call ptr @byte_offset(ptr %t19, i32 %t20)
-  %key_ptr.slot22 = alloca ptr
-  store ptr %t21, ptr %key_ptr.slot22
-  %t23 = load ptr, ptr %key_ptr.slot22
-  %t24 = load i32, ptr %key.slot18
-  %t25 = call i32 @drop_witness$s.i32(ptr %t23, i32 0, i32 %t24)
-  %drop_key.slot26 = alloca i32
-  store i32 %t25, ptr %drop_key.slot26
-  %t27 = load ptr, ptr %slot.slot8
-  %t28 = load i32, ptr %key_size
-  %t29 = load i32, ptr %val_size
-  %t30 = call i32 @slot_value$s.i32(ptr %t27, i32 %t28, i32 %t29)
-  %value.slot31 = alloca i32
-  store i32 %t30, ptr %value.slot31
-  %t32 = load ptr, ptr %slot.slot8
-  %t33 = load i32, ptr %key_size
-  %t34 = load i32, ptr %val_size
-  %t35 = call i32 @slot_value_offset(i32 %t33, i32 %t34)
-  %t36 = call ptr @byte_offset(ptr %t32, i32 %t35)
-  %val_ptr.slot37 = alloca ptr
-  store ptr %t36, ptr %val_ptr.slot37
-  %t38 = load ptr, ptr %val_ptr.slot37
-  %t39 = load i32, ptr %value.slot31
-  %t40 = call i32 @drop_witness$s.i32(ptr %t38, i32 0, i32 %t39)
-  %drop_val.slot41 = alloca i32
-  store i32 %t40, ptr %drop_val.slot41
-  br label %if.end1
-if.else1:
-  br label %if.end1
-if.end1:
-  %t42 = load i32, ptr %i.slot0
-  %t43 = add i32 %t42, 1
-  store i32 %t43, ptr %i.slot0
-  br label %while.cond0
-while.end0:
-  %t44 = load ptr, ptr %table
-  %t45 = call i32 @release_bytes(ptr %t44)
-  %free0.slot46 = alloca i32
-  store i32 %t45, ptr %free0.slot46
-  ret i32 0
 }
 
 define i32 @hash_of$s.i32(i32 %key.param) {
