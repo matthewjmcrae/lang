@@ -103,6 +103,9 @@ namespace noria::typecheck_detail {
     std::string currentFunctionName;
     // The test whose body is being checked, if any.
     const ast::TestDecl* currentTest = nullptr;
+    // The function whose body is being checked. Null during return inference, which only
+    // needs types: the INVALID_INPUT rules are applied when the body is checked.
+    const ast::Function* currentFunction = nullptr;
   };
 
   struct TypeCheckContext {
@@ -471,6 +474,7 @@ namespace noria::typecheck_detail {
       relations_.requireContainerOwnershipOps(type, location);
     }
     PlaceInfo checkPlace(const ast::Expression& expression) { return places_.checkPlace(expression); }
+    void requireMayReturnInvalidInput(SourceLocation) const;
   };
 
   struct ReturnInferenceResult {

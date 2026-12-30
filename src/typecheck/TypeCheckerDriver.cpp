@@ -46,6 +46,10 @@ namespace noria {
     }
 
     void requireReturnForm(const ast::ReturnStatement& returnStatement, const Type& returnType) {
+      // `return INVALID_INPUT;` has no expression but fits every return type.
+      if (returnStatement.invalidInput) {
+        return;
+      }
       if (returnStatement.expression && returnType == Type::voidType()) {
         throw CompileError(formatDiagnostic(returnStatement.location, DiagnosticStage::TypeCheck,
                                             "void function cannot return a value"));
@@ -107,6 +111,7 @@ namespace noria {
     scopes().clear();
     session().currentFunctionName.clear();
     session().currentTest = nullptr;
+    session().currentFunction = nullptr;
     pendingReturnTypeFunctions_.clear();
     inferringReturnTypes_ = false;
     environment().symbolOrigins = symbolOrigins;
@@ -192,6 +197,10 @@ namespace noria {
       ReturnInferenceResult& result) {
     for (const auto& statement : statements) {
       if (const auto* returnStatement = dynamic_cast<const ast::ReturnStatement*>(statement.get())) {
+        // `return INVALID_INPUT;` says nothing about the return type.
+        if (returnStatement->invalidInput) {
+          continue;
+        }
         if (!returnStatement->expression) {
           mergeInferredReturnType(result, Type::voidType(), returnStatement->location);
           continue;
@@ -411,6 +420,7 @@ namespace noria {
     auto scope = scopes().frame();
 
     session().currentFunctionName = function.name;
+    session().currentFunction = &function;
 
     if (!function.returnType) {
       throw CompileError("typecheck: internal error: function '" + function.name +
@@ -439,6 +449,7 @@ namespace noria {
     }
 
     statements_.checkStatements(function.body, expectedReturnType);
+    session().currentFunction = nullptr;
   }
 
   bool

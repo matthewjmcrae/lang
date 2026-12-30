@@ -179,6 +179,7 @@ namespace noria {
                                   allowInternal);
       signature.parameterTypes.push_back(parameter.type);
     }
+    signature.canReturnInvalidInput = function.canReturnInvalidInput;
 
     environment().functions.emplace(function.name, std::move(signature));
   }
@@ -196,6 +197,13 @@ namespace noria {
         throw CompileError(formatDiagnostic(candidate.location, DiagnosticStage::TypeCheck,
                                             "implementation signature of '" + std::string(name) +
                                                 "' does not match other implementations"));
+      }
+      // A call is checked against the first implementation, before one is chosen.
+      if (candidate.canReturnInvalidInput != reference.canReturnInvalidInput) {
+        throw CompileError(formatDiagnostic(
+            candidate.location, DiagnosticStage::TypeCheck,
+            "implementations of '" + std::string(name) +
+                "' must agree on whether they can return INVALID_INPUT"));
       }
     }
   }

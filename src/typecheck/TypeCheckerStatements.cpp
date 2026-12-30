@@ -96,6 +96,12 @@ namespace noria {
   }
 
   void StatementChecker::StatementVisitor::visit(const ast::ReturnStatement& returnStatement) {
+    if (returnStatement.invalidInput) {
+      state_.requireMayReturnInvalidInput(returnStatement.location);
+      returned_ = true;
+      return;
+    }
+
     if (!returnStatement.expression) {
       if (expectedReturnType_ != Type::voidType()) {
         throw CompileError(formatDiagnostic(returnStatement.location, DiagnosticStage::TypeCheck,
@@ -120,6 +126,27 @@ namespace noria {
     }
 
     returned_ = true;
+  }
+
+  // `return INVALID_INPUT;` fits any return type, but nothing could check it from `main` or a
+  // test, and `[allvalid]` promises it never happens.
+  void StatementChecker::requireMayReturnInvalidInput(SourceLocation location) const {
+    const ast::Function* function = session().currentFunction;
+    if (function == nullptr) {
+      throw CompileError("typecheck: internal error: return checked outside a function");
+    }
+
+    std::string message;
+    if (function->test) {
+      message = "test '" + function->test->name + "' cannot return INVALID_INPUT";
+    } else if (function->name == "main") {
+      message = "entry point 'main' cannot return INVALID_INPUT";
+    } else if (function->allValid) {
+      message = "'[allvalid]' function '" + function->name + "' cannot return INVALID_INPUT";
+    } else {
+      return;
+    }
+    throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck, message));
   }
 
   void StatementChecker::StatementVisitor::visit(const ast::IfStatement& ifStatement) {

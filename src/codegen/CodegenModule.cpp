@@ -246,6 +246,10 @@ namespace noria::codegen_detail {
       throw CompileError("codegen: function '" + function.name + "' has an unresolved return type");
     }
     const Type returnType = *function.returnType;
+    if (function.canReturnInvalidInput) {
+      throw CompileError("codegen: function '" + function.name +
+                         "' can return INVALID_INPUT, which codegen does not support yet");
+    }
 
     std::ostringstream out;
     IREmitter emitter(out);
