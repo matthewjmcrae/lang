@@ -248,6 +248,8 @@ grep -q "12:15: typecheck: 'result' is INVALID_INPUT here; assign it before read
   "${TEST_OUT_DIR}/invalid_input_read_in_block.stderr"
 grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[allvalid\]'" \
   "${TEST_OUT_DIR}/invalid_input_missing_marker.stderr"
+grep -q "11:1: typecheck: implementations of 'kind' must agree on whether they can return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_generic_family_mismatch.stderr"
 grep -q "4:5: typecheck: '\[allvalid\]' function 'half' cannot return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_allvalid_returns.stderr"
 grep -q "3:3: typecheck: entry point 'main' cannot return INVALID_INPUT" \
