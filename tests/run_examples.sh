@@ -238,7 +238,7 @@ grep -q "typecheck: unknown test target 'missing'" \
   "${TEST_OUT_DIR}/test_unknown_target.stderr"
 grep -q "typecheck: call the test target as '@square(...)'" \
   "${TEST_OUT_DIR}/test_target_without_at.stderr"
-grep -q "10:10: typecheck: result of 'half' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)', or propagate it with '?'" \
+grep -q "10:10: typecheck: result of 'half' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)'\$" \
   "${TEST_OUT_DIR}/invalid_input_unchecked_call.stderr"
 grep -q "10:3: typecheck: 'result' may be INVALID_INPUT; the next statement must be 'if INVALID(result)'" \
   "${TEST_OUT_DIR}/invalid_input_missing_check.stderr"

@@ -2,9 +2,71 @@
 
 #include "noria/Diagnostic.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace noria::typecheck_detail {
+
+  void ScopeStack::pop() {
+    scopes_.pop_back();
+    if (!invalidLocals_.empty()) {
+      std::erase_if(invalidLocals_, [&](const InvalidLocal& local) {
+        return local.scopeIndex >= scopes_.size();
+      });
+    }
+  }
+
+  std::optional<size_t> ScopeStack::scopeIndexOf(const std::string& name) const {
+    for (size_t index = scopes_.size(); index > 0; --index) {
+      if (scopes_[index - 1].contains(name)) {
+        return index - 1;
+      }
+    }
+    return std::nullopt;
+  }
+
+  bool ScopeStack::isInvalid(const std::string& name) const {
+    if (invalidLocals_.empty()) {
+      return false;
+    }
+    const std::optional<size_t> scopeIndex = scopeIndexOf(name);
+    return scopeIndex &&
+           std::any_of(invalidLocals_.begin(), invalidLocals_.end(), [&](const InvalidLocal& local) {
+             return local.scopeIndex == *scopeIndex && local.name == name;
+           });
+  }
+
+  void ScopeStack::markInvalid(const std::string& name) {
+    const std::optional<size_t> scopeIndex = scopeIndexOf(name);
+    if (scopeIndex && !isInvalid(name)) {
+      invalidLocals_.push_back(InvalidLocal{*scopeIndex, name});
+    }
+  }
+
+  void ScopeStack::clearInvalid(const std::string& name) {
+    if (invalidLocals_.empty()) {
+      return;
+    }
+    const std::optional<size_t> scopeIndex = scopeIndexOf(name);
+    if (!scopeIndex) {
+      return;
+    }
+    std::erase_if(invalidLocals_, [&](const InvalidLocal& local) {
+      return local.scopeIndex == *scopeIndex && local.name == name;
+    });
+  }
+
+  void ScopeStack::addInvalidLocals(const std::vector<InvalidLocal>& locals) {
+    for (const InvalidLocal& local : locals) {
+      const bool known =
+          std::any_of(invalidLocals_.begin(), invalidLocals_.end(), [&](const InvalidLocal& existing) {
+            return existing.scopeIndex == local.scopeIndex && existing.name == local.name;
+          });
+      if (!known) {
+        invalidLocals_.push_back(local);
+      }
+    }
+  }
 
   bool ScopeStack::declare(const std::string& name, Type type) {
     if (scopes_.empty()) {

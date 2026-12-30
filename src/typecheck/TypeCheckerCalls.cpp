@@ -22,6 +22,7 @@ namespace noria {
     state_.calls_.requireTestCallRules(call);
 
     if (const BuiltinSignature* descriptor = lookupBuiltin(call.callee)) {
+      state_.calls_.requireInvalidInputHandled(call, false);
       result_ = state_.calls_.checkBuiltinCall(state_, call, *descriptor);
       return;
     }
@@ -35,6 +36,8 @@ namespace noria {
 
     const auto concreteFunction = state_.environment().functions.find(call.callee);
     if (concreteFunction != state_.environment().functions.end()) {
+      state_.calls_.requireInvalidInputHandled(call,
+                                               concreteFunction->second.canReturnInvalidInput);
       result_ = state_.calls_.checkConcreteFunctionCall(state_, call, concreteFunction->second);
       return;
     }
@@ -45,6 +48,10 @@ namespace noria {
                                           "unknown function '" + call.callee + "'"));
     }
 
+    // Every implementation of a family agrees on this (validateGenericFunctionFamily).
+    state_.calls_.requireInvalidInputHandled(
+        call, state_.declarations_.genericFunctionAt(genericFunction->second.front())
+                  .canReturnInvalidInput);
     result_ = state_.calls_.checkGenericFunctionCall(state_, call, genericFunction->second,
                                                      expectedType_);
   }
@@ -80,7 +87,8 @@ namespace noria {
       return;
     }
 
-    if (call.callee == assertName) {
+    if (call.callee == assertName ||
+        call.callee == builtinSignatures[static_cast<size_t>(BuiltinId::Invalid)].name) {
       return;
     }
     if (call.callee == test->target) {
@@ -88,6 +96,56 @@ namespace noria {
     }
     fail("test '" + test->name + "' cannot call '" + call.callee +
          "'; a test may call only its target and assert");
+  }
+
+  // A call that can return INVALID_INPUT must be acknowledged: stored and then checked with
+  // `if INVALID(local)`, checked directly with `INVALID(call)`, or propagated with `?`. A test
+  // may also use its target unchecked inside `assert`, which then fails on INVALID_INPUT.
+  void CallChecker::requireInvalidInputHandled(const ast::CallExpression& call,
+                                               bool calleeCanReturnInvalidInput) {
+    const ast::Function* function = session().currentFunction;
+    if (function == nullptr) {
+      return;
+    }
+    const auto fail = [&](const std::string& message) {
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, message));
+    };
+    // `?` would make the current function return INVALID_INPUT, so these cannot use it.
+    const bool cannotPropagate =
+        function->allValid || function->test.has_value() || function->name == "main";
+
+    if (call.propagatesInvalidInput) [[unlikely]] {
+      if (!calleeCanReturnInvalidInput) {
+        fail("'?' used on '" + call.callee + "', which cannot return INVALID_INPUT");
+      }
+      if (function->test) {
+        fail("test '" + function->test->name + "' cannot propagate INVALID_INPUT with '?'");
+      }
+      if (function->name == "main") {
+        fail("entry point 'main' cannot propagate INVALID_INPUT with '?'");
+      }
+      if (function->allValid) {
+        fail("'[allvalid]' function '" + function->name +
+             "' cannot propagate INVALID_INPUT with '?'");
+      }
+      return;
+    }
+
+    if (!calleeCanReturnInvalidInput) {
+      return;
+    }
+
+    TypeCheckSession::InvalidInputRules& rules = session().invalidInput;
+    if (&call == rules.acknowledgedCall) {
+      rules.acknowledgedCallCanReturnInvalidInput = true;
+      return;
+    }
+    if (rules.insideAssert && call.callsTestTarget) {
+      return;
+    }
+    fail("result of '" + call.callee +
+         "' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)'" +
+         (cannotPropagate ? "" : ", or propagate it with '?'"));
   }
 
   Type CallChecker::checkConcreteFunctionCall(ExpressionChecker& expressions,
@@ -205,6 +263,14 @@ namespace noria {
                                      const BuiltinSignature& descriptor) {
     requireBuiltinCallable(call, descriptor);
 
+    if (descriptor.id == BuiltinId::Invalid) {
+      return checkInvalidBuiltin(expressions, call);
+    }
+
+    if (descriptor.id == BuiltinId::Assert) {
+      return checkAssertBuiltin(expressions, call, descriptor);
+    }
+
     if (descriptor.id == BuiltinId::Len) {
       return checkLenBuiltin(expressions, call);
     }
@@ -249,6 +315,61 @@ namespace noria {
       throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
                                           formatBuiltinArityError(descriptor)));
     }
+  }
+
+  // `INVALID(local)` is the condition of the `if` that must follow a stored call.
+  // `INVALID(call)` checks a call directly and discards its value.
+  Type CallChecker::checkInvalidBuiltin(ExpressionChecker& expressions,
+                                        const ast::CallExpression& call) {
+    const ast::Expression& operand = *call.arguments[0];
+    TypeCheckSession::InvalidInputRules& rules = session().invalidInput;
+    const auto fail = [&](SourceLocation location, const std::string& message) {
+      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck, message));
+    };
+
+    if (const auto* local = dynamic_cast<const ast::IdentifierExpression*>(&operand)) {
+      scopes().lookup(local->name, local->location);
+      // Return inference only needs the type.
+      if (session().currentFunction != nullptr && rules.expectedCheck != &call) {
+        fail(call.location, "'INVALID(" + local->name +
+                                ")' is only allowed as the condition of the 'if' directly after '" +
+                                local->name +
+                                "' is assigned from a call that can return INVALID_INPUT");
+      }
+      rules.expectedCheck = nullptr;
+      return Type::boolean();
+    }
+
+    const auto* checkedCall = dynamic_cast<const ast::CallExpression*>(&operand);
+    if (checkedCall == nullptr || checkedCall->propagatesInvalidInput) {
+      fail(operand.location,
+           "INVALID(...) expects a local or a call that can return INVALID_INPUT");
+    }
+
+    // The enclosing statement may itself be waiting on an acknowledged call.
+    const ast::CallExpression* outerCall = rules.acknowledgedCall;
+    const bool outerResult = rules.acknowledgedCallCanReturnInvalidInput;
+    rules.acknowledgedCall = checkedCall;
+    rules.acknowledgedCallCanReturnInvalidInput = false;
+    expressions.checkRvalue(operand);
+    const bool canReturnInvalidInput = rules.acknowledgedCallCanReturnInvalidInput;
+    rules.acknowledgedCall = outerCall;
+    rules.acknowledgedCallCanReturnInvalidInput = outerResult;
+
+    if (session().currentFunction != nullptr && !canReturnInvalidInput) {
+      fail(operand.location, "'" + checkedCall->callee +
+                                 "' cannot return INVALID_INPUT, so INVALID(...) has nothing to check");
+    }
+    return Type::boolean();
+  }
+
+  Type CallChecker::checkAssertBuiltin(ExpressionChecker& expressions,
+                                       const ast::CallExpression& call,
+                                       const BuiltinSignature& descriptor) {
+    session().invalidInput.insideAssert = true;
+    const Type result = checkDeclaredBuiltinArguments(expressions, call, descriptor);
+    session().invalidInput.insideAssert = false;
+    return result;
   }
 
   Type CallChecker::checkLenBuiltin(ExpressionChecker& expressions, const ast::CallExpression& call) {

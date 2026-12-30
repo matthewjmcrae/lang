@@ -112,6 +112,7 @@ namespace noria {
     session().currentFunctionName.clear();
     session().currentTest = nullptr;
     session().currentFunction = nullptr;
+    session().invalidInput = {};
     pendingReturnTypeFunctions_.clear();
     inferringReturnTypes_ = false;
     environment().symbolOrigins = symbolOrigins;
@@ -456,8 +457,11 @@ namespace noria {
   StatementChecker::checkStatements(const std::vector<std::unique_ptr<ast::Statement>>& statements,
                                      Type expectedReturnType) {
     bool returned = false;
-    for (const auto& statement : statements) {
-      returned = checkStatement(*statement, expectedReturnType) || returned;
+    for (size_t index = 0; index < statements.size(); ++index) {
+      returned = checkStatement(*statements[index], expectedReturnType) || returned;
+      if (session().invalidInput.uncheckedLocal != nullptr) [[unlikely]] {
+        requireInvalidCheckFollows(statements, index);
+      }
     }
 
     return returned;
@@ -473,6 +477,18 @@ namespace noria {
                                       std::optional<Type> expectedType) {
     ExpressionVisitor visitor(*this, std::move(expectedType));
     expression.accept(visitor);
+    if (session().invalidInput.requireScalarValues) [[unlikely]] {
+      // A `?` deeper in this statement may return early. Scalars own nothing, so nothing
+      // already evaluated can be left undropped.
+      const TypeKind kind = visitor.result().kind();
+      if (kind != TypeKind::I32 && kind != TypeKind::F64 && kind != TypeKind::Bool &&
+          kind != TypeKind::Void) {
+        throw CompileError(formatDiagnostic(
+            expression.location, DiagnosticStage::TypeCheck,
+            "'?' inside a larger expression needs every value in it to be i32, f64 or bool; "
+            "store the call in a local with 'let' first"));
+      }
+    }
     return visitor.result();
   }
 
