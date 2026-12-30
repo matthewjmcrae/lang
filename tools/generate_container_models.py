@@ -392,7 +392,7 @@ def gen_dictionary(seed: int = 0xC0FFEE02) -> str:
     def emit_run(tag: str, base_err: int) -> list[str]:
         ty = f"Dictionary<i32, i32, {tag}>"
         return [
-            f"fn run_{tag}() -> i32 {{",
+            f"[allvalid] fn run_{tag}() -> i32 {{",
             f"  let d: {ty} = dictionary_new(0, 0);",
             fmt_i32_array("ops", ops),
             fmt_i32_array("a0", a0),
@@ -525,7 +525,7 @@ def gen_set(seed: int = 0xC0FFEE03) -> str:
     def emit_run(tag: str, base_err: int) -> list[str]:
         ty = f"Set<i32, {tag}>"
         return [
-            f"fn run_{tag}() -> i32 {{",
+            f"[allvalid] fn run_{tag}() -> i32 {{",
             f"  let s: {ty} = set_new(0);",
             fmt_i32_array("ops", ops),
             fmt_i32_array("a0", a0),
@@ -636,7 +636,7 @@ def gen_heap(seed: int = 0xC0FFEE04) -> str:
 
     def emit_run(tag: str, base_err: int) -> list[str]:
         return [
-            f"fn run_{tag}() -> i32 {{",
+            f"[allvalid] fn run_{tag}() -> i32 {{",
             f"  let s: Sequence<i32, {tag}> = sequence_new(0);",
             fmt_i32_array("ops", ops),
             fmt_i32_array("a0", a0),
