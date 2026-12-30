@@ -1,0 +1,45 @@
+// `test` declarations run only under `noria test`. A normal build type-checks them and
+// emits no code for them, including generic specializations only the tests request.
+fn increment(x: i32) -> i32 {
+  return x + 1;
+}
+
+fn add(a: i32, b: i32) -> i32 {
+  return increment(a) + b - 1;
+}
+
+// Every test may call a `util` function, not only tests of it.
+util square(x: i32) -> i32 {
+  return x * x;
+}
+
+fn identity<T>(value: T) -> T {
+  return value;
+}
+
+fn main() -> i32 {
+  return add(2, 3);
+}
+
+@add
+/INV: Adding two positive numbers gives their sum.
+test add() {
+  assert(@add(1, 1) == 2);
+  assert(@add(square(2), 1) == 5);
+}
+
+// A function may have several tests; each needs its own name.
+@add
+/INV: Adding negative numbers gives a signed sum.
+test add_negative() {
+  assert(@add(-1, 1) == 0);
+  assert(@add(-2, -3) == -5);
+}
+
+@identity
+/INV: identity returns its argument unchanged, for any type.
+test identity() {
+  assert(@identity(7) == 7);
+  assert(@identity(true));
+  return;
+}

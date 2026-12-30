@@ -1,0 +1,5 @@
+test double ... ok
+  assertion failed at 23:3
+  assertion failed at 24:3
+test half ... FAILED
+1 passed; 1 failed

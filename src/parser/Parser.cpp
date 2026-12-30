@@ -40,6 +40,22 @@ namespace noria {
         continue;
       }
 
+      if (peek().kind == TokenKind::At) {
+        seenNonImportDecl = true;
+        module.functions.push_back(parseTest());
+        continue;
+      }
+
+      if (peek().kind == TokenKind::Invariant) {
+        throw CompileError(formatDiagnostic(
+            peek().location, "a '/INV:' line must sit between a test's '@target' line and 'test'"));
+      }
+
+      if (peek().kind == TokenKind::Test) {
+        throw CompileError(formatDiagnostic(
+            peek().location, "expected '@<target>' line before test declaration"));
+      }
+
       if (peek().kind == TokenKind::Struct) {
         seenNonImportDecl = true;
         module.structs.push_back(parseStructDecl());

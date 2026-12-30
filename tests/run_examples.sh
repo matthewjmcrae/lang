@@ -226,6 +226,20 @@ done
 
 grep -q "2:10: typecheck: unknown local variable 'missing'" \
   "${TEST_OUT_DIR}/unknown_variable.stderr"
+grep -q "18:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target, util functions and assert" \
+  "${TEST_OUT_DIR}/test_calls_other_function.stderr"
+grep -q "12:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target, util functions and assert" \
+  "${TEST_OUT_DIR}/test_calls_builtin.stderr"
+grep -q "18:24: typecheck: test 'square' cannot call util 'restart', which calls entry point 'main'" \
+  "${TEST_OUT_DIR}/test_util_calls_main.stderr"
+grep -q "17:6: typecheck: duplicate test 'square'" \
+  "${TEST_OUT_DIR}/test_duplicate_name.stderr"
+grep -q "2:3: typecheck: assert is only allowed inside a test" \
+  "${TEST_OUT_DIR}/assert_outside_test.stderr"
+grep -q "typecheck: unknown test target 'missing'" \
+  "${TEST_OUT_DIR}/test_unknown_target.stderr"
+grep -q "typecheck: call the test target as '@square(...)'" \
+  "${TEST_OUT_DIR}/test_target_without_at.stderr"
 grep -q "typecheck: integer literal out of i32 range" \
   "${TEST_OUT_DIR}/integer_literal_overflow.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got bool and bool" \
@@ -433,7 +447,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     unknown_character.noria)
       expect_compile_failure_contains "${source}" \
-        "2:12: lexer: unexpected character '@'"
+        "2:12: lexer: unexpected character '#'"
       ;;
     unclosed_index.noria)
       expect_compile_failure_contains "${source}" \
@@ -446,6 +460,18 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
     generic_empty_type_params.noria)
       expect_compile_failure_contains "${source}" \
         "generic declaration requires at least one type parameter"
+      ;;
+    test_missing_invariant.noria)
+      expect_compile_failure_contains "${source}" \
+        "12:1: '@add' must be followed by a '/INV:' line stating the invariant the test covers"
+      ;;
+    test_two_invariants.noria)
+      expect_compile_failure_contains "${source}" \
+        "11:1: a test states exactly one invariant; expected 'test' after the '/INV:' line"
+      ;;
+    test_with_parameters.noria)
+      expect_compile_failure_contains "${source}" \
+        "11:9: test 'add' cannot declare parameters"
       ;;
     generic_duplicate_type_param.noria)
       expect_compile_failure_contains "${source}" \
@@ -561,6 +587,28 @@ grep -q "define void @announce" "${TEST_OUT_DIR}/void_procedure.ll"
 grep -q "call void @announce" "${TEST_OUT_DIR}/void_procedure.ll"
 grep -q "ret void" "${TEST_OUT_DIR}/void_procedure.ll"
 grep -Fq 'define void @consume$s.i32' "${TEST_OUT_DIR}/generic_void_procedure.ll"
+phase "test declarations"
+set_case "examples/basic/unit_tests.noria"
+# A normal build type-checks tests but emits nothing for them, not even generic
+# specializations that only a test requests.
+if grep -q "_test\|@identity" "${TEST_OUT_DIR}/unit_tests.ll"; then
+  fail "normal build of unit_tests.noria emitted test code"
+fi
+run_native_exit_test "${ROOT_DIR}/examples/basic/unit_tests.noria" 5
+run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests.noria" \
+  "${ROOT_DIR}/examples/basic/unit_tests.test.expected" 0
+run_noria_test_stdout "${ROOT_DIR}/examples/basic/unit_tests_failing.noria" \
+  "${ROOT_DIR}/examples/basic/unit_tests_failing.test.expected" 1
+run_noria_test_stdout "${ROOT_DIR}/tests/fixtures/test_declarations/trap_after_pass.noria" \
+  "${ROOT_DIR}/tests/fixtures/test_declarations/trap_after_pass.expected" 70
+if [[ -n "${CLANG}" ]]; then
+  # A bare `-o name` keeps the runner in the working directory; it must not be looked up on PATH.
+  set_case "noria test -o with a relative path"
+  (cd "${TEST_OUT_DIR}" &&
+    run_noria test "${ROOT_DIR}/examples/basic/unit_tests.noria" -o unit_tests_runner >/dev/null)
+  test -x "${TEST_OUT_DIR}/unit_tests_runner"
+fi
+
 phase "integer safety acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \
   "${ROOT_DIR}/examples/basic/integer_checked_boundaries.expected"

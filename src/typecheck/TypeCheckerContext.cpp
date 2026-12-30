@@ -63,6 +63,14 @@ namespace noria::typecheck_detail {
     structRequests_.push_back(std::move(request));
   }
 
+  void SpecializationRegistry::truncateRequests(size_t functionCount, size_t structCount) {
+    if (functionCount > functionRequests_.size() || structCount > structRequests_.size()) {
+      throw CompileError("typecheck: internal error: invalid specialization request count");
+    }
+    functionRequests_.resize(functionCount);
+    structRequests_.resize(structCount);
+  }
+
   const std::unordered_map<std::string, std::vector<Type>>&
   SpecializationRegistry::functionTypeArgs() const {
     return functionTypeArgs_;

@@ -31,6 +31,7 @@ namespace noria {
     const Token& expect(TokenKind kind, std::string_view message);
 
     ast::Function parseFunction();
+    ast::Function parseTest();
     ast::StructDecl parseStructDecl();
     ast::ImportDecl parseImportDecl();
     std::vector<ast::TypeParameter> parseTypeParameterList();
@@ -67,6 +68,7 @@ namespace noria {
     Type parseTypeArgument(std::string_view message);
     std::unique_ptr<ast::Expression> parsePostfix();
     std::unique_ptr<ast::Expression> parsePrimary();
+    std::unique_ptr<ast::Expression> parseTestTargetCall();
     std::unique_ptr<ast::Expression> parseParenthesizedExpression();
     std::unique_ptr<ast::Expression> parseIdentifierOrStructLiteral();
     std::unique_ptr<ast::Expression> parseFloatLiteral();

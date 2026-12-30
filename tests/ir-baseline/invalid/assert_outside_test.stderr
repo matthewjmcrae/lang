@@ -1,0 +1,1 @@
+noria: error: examples/invalid/assert_outside_test.noria:2:3: typecheck: assert is only allowed inside a test

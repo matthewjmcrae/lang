@@ -1,6 +1,7 @@
 #pragma once
 
 #include "noria/Ast.hpp"
+#include "noria/TestMode.hpp"
 #include "noria/Token.hpp"
 
 #include <filesystem>
@@ -26,6 +27,8 @@ namespace noria {
   struct CompileOptions {
     std::optional<std::filesystem::path> stdlibRoot;
     std::string rootFileName;
+    // Run builds the `noria test` runner; Strip, the default, drops tests after type checking.
+    TestMode testMode = TestMode::Strip;
 
     // Benchmark/diagnostic switches. The defaults are the production pipeline; bench/ turns
     // them off to measure each optimization in isolation (see docs/PERFORMANCE.md).

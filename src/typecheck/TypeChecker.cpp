@@ -12,8 +12,8 @@ namespace noria {
   TypeChecker::TypeChecker(TypeChecker&&) noexcept = default;
   TypeChecker& TypeChecker::operator=(TypeChecker&&) noexcept = default;
 
-  void TypeChecker::check(ast::Module& module, const SymbolOrigins& origins) {
-    impl_->driver.check(module, origins);
+  void TypeChecker::check(ast::Module& module, const SymbolOrigins& origins, TestMode testMode) {
+    impl_->driver.check(module, origins, testMode);
   }
 
   void TypeChecker::checkSpecializationFrontier(const ast::Module& module, std::size_t firstStruct,

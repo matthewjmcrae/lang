@@ -1,0 +1,19 @@
+fn square(x: i32) -> i32 {
+  return x * x;
+}
+
+fn main() -> i32 {
+  return square(2);
+}
+
+@square
+/INV: Squaring two gives four.
+test square() {
+  assert(@square(2) == 4);
+}
+
+@square
+/INV: Squaring three gives nine.
+test square() {
+  assert(@square(3) == 9);
+}

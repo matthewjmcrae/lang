@@ -1,0 +1,1 @@
+noria: error: examples/invalid/test_target_without_at.noria:12:10: typecheck: call the test target as '@square(...)'

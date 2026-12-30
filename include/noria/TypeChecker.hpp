@@ -2,6 +2,7 @@
 
 #include "noria/Monomorphize.hpp"
 #include "noria/ModuleResolver.hpp"
+#include "noria/TestMode.hpp"
 #include "noria/Types.hpp"
 
 #include <cstddef>
@@ -25,7 +26,9 @@ namespace noria {
     TypeChecker(TypeChecker&&) noexcept;
     TypeChecker& operator=(TypeChecker&&) noexcept;
 
-    void check(ast::Module& module, const SymbolOrigins& symbolOrigins = {});
+    // With TestMode::Strip, `test` declarations are checked and then removed from the module.
+    void check(ast::Module& module, const SymbolOrigins& symbolOrigins = {},
+               TestMode testMode = TestMode::Strip);
     void checkSpecializationFrontier(const ast::Module& module, std::size_t firstNewStruct,
                                      std::size_t firstNewFunction,
                                      const SymbolOrigins& symbolOrigins = {});

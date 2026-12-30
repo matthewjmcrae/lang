@@ -131,6 +131,8 @@ namespace noria {
     ast::Function function;
     function.name = name.text;
     function.location = fnToken.location;
+    // `fn`, `util`, `helper` and `recfn` lex alike; only `util` changes what tests may call.
+    function.isUtil = fnToken.text == "util";
 
     if (peek().kind == TokenKind::Less) {
       function.typeParams = parseTypeParameterList();
@@ -169,6 +171,65 @@ namespace noria {
 
     function.body = parseBlock();
 
+    typeParamsInScope_ = std::move(savedTypeParams);
+
+    return function;
+  }
+
+  // `@target`, a `/INV: <invariant>` line, then `test name() { ... }`. The test becomes a void, parameterless function named
+  // `<name>_test`; the type checker enforces the rules that need the rest of the module.
+  ast::Function Parser::parseTest() {
+    expect(TokenKind::At, "expected '@' before test target");
+    const Token& target = expect(TokenKind::Identifier, "expected test target name after '@'");
+
+    // Exactly one `/INV:` line, between `@target` and `test`, states the invariant the test covers.
+    if (peek().kind != TokenKind::Invariant) {
+      throw CompileError(formatDiagnostic(peek().location,
+                                          "'@" + target.text +
+                                              "' must be followed by a '/INV:' line stating the "
+                                              "invariant the test covers"));
+    }
+    const Token& invariant = advance();
+    if (invariant.location.line != target.location.line + 1) {
+      throw CompileError(formatDiagnostic(invariant.location, "'/INV:' must be on the line after '@" +
+                                                                  target.text + "'"));
+    }
+    if (peek().kind == TokenKind::Invariant) {
+      throw CompileError(formatDiagnostic(
+          peek().location,
+          "a test states exactly one invariant; expected 'test' after the '/INV:' line"));
+    }
+    const Token& testToken = expect(TokenKind::Test, "expected 'test' after the '/INV:' line");
+    if (testToken.location.line != invariant.location.line + 1) {
+      throw CompileError(
+          formatDiagnostic(testToken.location, "'test' must be on the line after '/INV:'"));
+    }
+    const Token& name = expect(TokenKind::Identifier, "expected test name");
+    if (peek().kind == TokenKind::Less) {
+      throw CompileError(formatDiagnostic(
+          peek().location, "test '" + name.text + "' cannot declare type parameters"));
+    }
+
+    const Token& openParen = expect(TokenKind::LeftParen, "expected '(' after test name");
+    if (peek().kind != TokenKind::RightParen) {
+      throw CompileError(formatDiagnostic(openParen.location,
+                                          "test '" + name.text + "' cannot declare parameters"));
+    }
+    expect(TokenKind::RightParen, "expected ')' after '('");
+    if (peek().kind == TokenKind::Arrow) {
+      throw CompileError(formatDiagnostic(
+          peek().location, "test '" + name.text + "' cannot declare a return type"));
+    }
+
+    ast::Function function;
+    function.name = name.text + "_test";
+    function.location = testToken.location;
+    function.returnType = Type::voidType();
+    function.test = ast::TestDecl{name.text, name.location, target.text, target.location};
+
+    const std::unordered_set<std::string> savedTypeParams = std::move(typeParamsInScope_);
+    typeParamsInScope_.clear();
+    function.body = parseBlock();
     typeParamsInScope_ = std::move(savedTypeParams);
 
     return function;

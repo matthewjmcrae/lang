@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/test_two_invariants.noria:11:1: a test states exactly one invariant; expected 'test' after the '/INV:' line

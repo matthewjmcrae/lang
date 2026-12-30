@@ -21,6 +21,7 @@ namespace noria {
     Sqrt,
     Pow,
     Len,
+    Assert,
     RtAlloc,
     RtRealloc,
     RtRelease,
@@ -53,7 +54,7 @@ namespace noria {
     MismatchStyle style;
   };
 
-  inline constexpr std::array<BuiltinSignature, 24> builtinSignatures{{
+  inline constexpr std::array<BuiltinSignature, 25> builtinSignatures{{
       {BuiltinId::Print,
        "print",
        Visibility::Public,
@@ -109,6 +110,14 @@ namespace noria {
        1,
        {TypeKind::Str, TypeKind::Void, TypeKind::Void},
        TypeKind::I32,
+       MismatchStyle::PerArgument},
+      // Only valid inside a `test`; a failure is reported and the test keeps running.
+      {BuiltinId::Assert,
+       "assert",
+       Visibility::Public,
+       1,
+       {TypeKind::Bool, TypeKind::Void, TypeKind::Void},
+       TypeKind::Void,
        MismatchStyle::PerArgument},
       {BuiltinId::RtAlloc,
        "__rt_alloc",

@@ -22,9 +22,9 @@ namespace noria {
     impl_->structSpecializationTypeArgs = std::move(typeArgsByStruct);
   }
 
-  std::string LLVMGenerator::generate(const ast::Module& module) const {
+  std::string LLVMGenerator::generate(const ast::Module& module, TestMode testMode) const {
     return impl_->module.generateModule(module, impl_->functionSpecializationTypeArgs,
-                                        impl_->structSpecializationTypeArgs);
+                                        impl_->structSpecializationTypeArgs, testMode);
   }
 
 } // namespace noria

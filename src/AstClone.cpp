@@ -51,8 +51,10 @@ namespace noria::ast {
       }
 
       void visit(const CallExpression& node) override {
-        expression_ = std::make_unique<CallExpression>(
+        auto call = std::make_unique<CallExpression>(
             node.callee, cloneExpressionList(node.arguments), node.location);
+        call->callsTestTarget = node.callsTestTarget;
+        expression_ = std::move(call);
       }
 
       void visit(const ArrayLiteral& node) override {
@@ -231,6 +233,8 @@ namespace noria::ast {
     cloned.returnType = function.returnType;
     cloned.location = function.location;
     cloned.implTag = function.implTag;
+    cloned.isUtil = function.isUtil;
+    cloned.test = function.test;
     cloned.typeParams.reserve(function.typeParams.size());
     for (const auto& typeParam : function.typeParams) {
       cloned.typeParams.push_back(cloneTypeParameter(typeParam));

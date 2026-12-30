@@ -199,6 +199,37 @@ run_native_stdout_test() {
   fi
 }
 
+# Build and run a program's tests with `noria test`; check stdout and the exit status.
+run_noria_test_stdout() {
+  local source="$1"
+  local expected_file="$2"
+  local expected_exit="$3"
+  local name
+  name="$(basename "${source}" .noria)"
+  local actual_file="${TEST_OUT_DIR}/${name}.test.stdout"
+
+  set_case "noria test ${source#${ROOT_DIR}/}"
+  if [[ -z "${CLANG}" ]]; then
+    echo "[noria-tests] skip noria test ${source#${ROOT_DIR}/}: clang not found"
+    return
+  fi
+
+  echo "[noria-tests] noria test ${source#${ROOT_DIR}/} -> exit ${expected_exit}"
+  local actual_exit
+  if run_noria test "${source}" >"${actual_file}" 2>"${TEST_OUT_DIR}/${name}.test.stderr"; then
+    actual_exit=0
+  else
+    actual_exit="$?"
+  fi
+
+  if ! diff -u "${expected_file}" "${actual_file}"; then
+    fail "noria test stdout mismatch for ${source}"
+  fi
+  if [[ "${actual_exit}" != "${expected_exit}" ]]; then
+    fail "expected noria test exit ${expected_exit}, got ${actual_exit} for ${source}"
+  fi
+}
+
 expect_compile_failure() {
   local source="$1"
   local name

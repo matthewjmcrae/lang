@@ -149,6 +149,8 @@ namespace noria::ast {
 
     std::string callee;
     std::vector<std::unique_ptr<Expression>> arguments;
+    // True for `@name(...)`, which calls the enclosing test's target.
+    bool callsTestTarget = false;
   };
 
   struct ArrayLiteral final : Expression {
@@ -320,6 +322,15 @@ namespace noria::ast {
     SourceLocation location;
   };
 
+  // What a `test` declaration adds to its function: the test's own name, and the target named
+  // by the `@target` line before it. A target may have several tests; test names are unique.
+  struct TestDecl {
+    std::string name;
+    SourceLocation nameLocation;
+    std::string target;
+    SourceLocation targetLocation;
+  };
+
   struct Function {
     std::string name;
     // Empty after parsing means the function's return type must be inferred during type checking.
@@ -329,6 +340,11 @@ namespace noria::ast {
     std::vector<Parameter> parameters;
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
+    // Declared with the `util` keyword. Any test may call a util function.
+    bool isUtil = false;
+    // Set only for `test` declarations. A test is a void, parameterless function named
+    // `<test name>_test`, so the later stages treat it like any other function.
+    std::optional<TestDecl> test;
   };
 
   struct ImportedName {

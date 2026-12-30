@@ -74,6 +74,14 @@ namespace noria {
       }
     }
 
+    // A test may end without `return;`. Adding it here lets codegen use the usual drop and
+    // `ret void` path.
+    void addImplicitTestReturn(ast::Function& test) {
+      if (!statementsAlwaysReturn(test.body)) {
+        test.body.push_back(std::make_unique<ast::ReturnStatement>(nullptr, test.location));
+      }
+    }
+
     void requireExplicitReturn(const ast::Function& function) {
       if (statementsAlwaysReturn(function.body)) {
         return;
@@ -98,13 +106,22 @@ namespace noria {
     specializations().clearRequests();
     scopes().clear();
     session().currentFunctionName.clear();
+    session().currentTest = nullptr;
+    session().testUtilities.clear();
     pendingReturnTypeFunctions_.clear();
     inferringReturnTypes_ = false;
     environment().symbolOrigins = symbolOrigins;
   }
 
-  void TypeCheckDriver::check(ast::Module& module, const SymbolOrigins& symbolOrigins) {
+  void TypeCheckDriver::check(ast::Module& module, const SymbolOrigins& symbolOrigins,
+                              TestMode testMode) {
     resetForCheck(module, symbolOrigins);
+
+    const size_t firstTest = moveTestsToEnd(module);
+    session().testUtilities = checkTestDeclarations(module, firstTest);
+    for (size_t index = firstTest; index < module.functions.size(); ++index) {
+      addImplicitTestReturn(module.functions[index]);
+    }
 
     for (const auto& function : module.functions) {
       requireExplicitReturn(function);
@@ -122,11 +139,30 @@ namespace noria {
     }
     declarations_.collectFunctionSignatures(module);
 
-    for (const auto& function : module.functions) {
-      if (function.typeParams.empty()) {
-        checkFunction(function);
+    for (size_t index = 0; index < firstTest; ++index) {
+      if (module.functions[index].typeParams.empty()) {
+        checkFunction(module.functions[index]);
       }
     }
+
+    // Tests are checked last so the specializations only they request can be dropped.
+    const size_t functionRequests = specializations().functionRequestCount();
+    const size_t structRequests = specializations().structRequestCount();
+    for (size_t index = firstTest; index < module.functions.size(); ++index) {
+      checkTest(module.functions[index]);
+    }
+
+    if (testMode == TestMode::Strip) {
+      specializations().truncateRequests(functionRequests, structRequests);
+      module.functions.erase(module.functions.begin() + static_cast<std::ptrdiff_t>(firstTest),
+                             module.functions.end());
+    }
+  }
+
+  void TypeCheckDriver::checkTest(const ast::Function& test) {
+    session().currentTest = &*test.test;
+    checkFunction(test);
+    session().currentTest = nullptr;
   }
 
   void TypeCheckDriver::mergeInferredReturnType(ReturnInferenceResult& result, Type type,
@@ -238,7 +274,7 @@ namespace noria {
     // family become available to forward callers while keeping incomplete recursive families pending.
     for (std::size_t index{}; index < module.functions.size(); ++index) {
       const ast::Function& function = module.functions[index];
-      if (pendingReturnTypeFunctions_.contains(function.name)) {
+      if (pendingReturnTypeFunctions_.contains(function.name) || function.test) {
         continue;
       }
       if (function.typeParams.empty()) {

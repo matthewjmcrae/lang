@@ -59,6 +59,10 @@ namespace noria {
     Impl,
     Private,
     Public,
+    Test,
+    At,
+    // `/INV: <text>`: the invariant a test covers. The token's text is the trimmed <text>.
+    Invariant,
     Unknown,
   };
 

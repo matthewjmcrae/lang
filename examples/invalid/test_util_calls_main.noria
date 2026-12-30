@@ -1,0 +1,19 @@
+// A test may call a `util` function, but not one that reaches `main`: `noria test` replaces
+// `main` with the test runner.
+util restart() -> i32 {
+  return main();
+}
+
+fn square(x: i32) -> i32 {
+  return x * x;
+}
+
+fn main() -> i32 {
+  return square(2);
+}
+
+@square
+/INV: Squaring two gives four.
+test square() {
+  assert(@square(2) == restart());
+}
