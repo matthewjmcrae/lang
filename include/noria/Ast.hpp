@@ -339,6 +339,9 @@ namespace noria::ast {
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
     FunctionKeyword keyword = FunctionKeyword::Fn;
+    // Source lines holding at least one token of the declaration, from its keyword to its closing
+    // brace. Blank and comment-only lines are not counted. Zero for a function that was not parsed.
+    uint32_t codeLineCount = 0;
   };
 
   struct ImportedName {

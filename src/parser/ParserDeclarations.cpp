@@ -3,6 +3,9 @@
 #include "noria/Diagnostic.hpp"
 
 #include <optional>
+#include <span>
+#include <stddef.h>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -26,6 +29,20 @@ namespace noria {
         return ast::FunctionKeyword::Recfn;
       }
       return ast::FunctionKeyword::Fn;
+    }
+
+    // Counts the lines that hold at least one of the tokens. The lexer emits no token for a blank
+    // or comment-only line, so those are left out.
+    uint32_t countCodeLines(std::span<const Token> declarationTokens) {
+      uint32_t codeLines = 0;
+      uint32_t previousLine = 0; // Lines start at 1, so this matches no token.
+      for (const Token& token : declarationTokens) {
+        if (token.location.line != previousLine) {
+          ++codeLines;
+          previousLine = token.location.line;
+        }
+      }
+      return codeLines;
     }
 
   } // namespace
@@ -145,6 +162,7 @@ namespace noria {
   }
 
   ast::Function Parser::parseFunction() {
+    const size_t firstTokenIndex = index_;
     const Token& fnToken = expect(TokenKind::Fn, "expected function declaration");
     const Token& name = expect(TokenKind::Identifier, "expected function name");
 
@@ -189,6 +207,8 @@ namespace noria {
     }
 
     function.body = parseBlock();
+    function.codeLineCount =
+        countCodeLines(tokens_.subspan(firstTokenIndex, index_ - firstTokenIndex));
 
     typeParamsInScope_ = std::move(savedTypeParams);
 
