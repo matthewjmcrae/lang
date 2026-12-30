@@ -3,6 +3,7 @@ fn main() -> i32 {
 }
 
 @missing
+// The missing function exists.
 test missing() {
   assert(true);
 }

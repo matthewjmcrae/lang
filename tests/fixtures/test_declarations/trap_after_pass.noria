@@ -8,11 +8,13 @@ fn first() -> i32 {
 }
 
 @first
+// first always returns one.
 test first() {
   assert(@first() == 1);
 }
 
 @ratio
+// Dividing by zero traps.
 test ratio() {
   assert(@ratio(4, 0) == 0);
 }

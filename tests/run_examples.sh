@@ -226,11 +226,11 @@ done
 
 grep -q "2:10: typecheck: unknown local variable 'missing'" \
   "${TEST_OUT_DIR}/unknown_variable.stderr"
-grep -q "17:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target and assert" \
+grep -q "18:10: typecheck: test 'square' cannot call 'multiply'; a test may call only its target and assert" \
   "${TEST_OUT_DIR}/test_calls_other_function.stderr"
-grep -q "11:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target and assert" \
+grep -q "12:3: typecheck: test 'square' cannot call 'print_int'; a test may call only its target and assert" \
   "${TEST_OUT_DIR}/test_calls_builtin.stderr"
-grep -q "15:6: typecheck: duplicate test 'square'" \
+grep -q "17:6: typecheck: duplicate test 'square'" \
   "${TEST_OUT_DIR}/test_duplicate_name.stderr"
 grep -q "2:3: typecheck: assert is only allowed inside a test" \
   "${TEST_OUT_DIR}/assert_outside_test.stderr"
@@ -459,9 +459,17 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "generic declaration requires at least one type parameter"
       ;;
+    test_missing_comment.noria)
+      expect_compile_failure_contains "${source}" \
+        "10:1: test 'add' needs exactly one '//' line between '@add' and 'test' stating the invariant it covers"
+      ;;
+    test_two_comment_lines.noria)
+      expect_compile_failure_contains "${source}" \
+        "12:1: test 'add' needs exactly one '//' line between '@add' and 'test' stating the invariant it covers"
+      ;;
     test_with_parameters.noria)
       expect_compile_failure_contains "${source}" \
-        "10:9: test 'add' cannot declare parameters"
+        "11:9: test 'add' cannot declare parameters"
       ;;
     generic_duplicate_type_param.noria)
       expect_compile_failure_contains "${source}" \

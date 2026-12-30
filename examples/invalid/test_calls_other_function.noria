@@ -13,6 +13,7 @@ fn main() -> i32 {
 }
 
 @square
+// Squaring two gives four.
 test square() {
   assert(multiply(2, 2) == 4);
 }
