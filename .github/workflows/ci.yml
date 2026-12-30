@@ -28,7 +28,13 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-latest, ubuntu-latest]
+        # Pinned instead of macos-latest, which points to macos-26 today.
+        # macos-latest jobs were often cancelled after waiting 15 minutes for
+        # a runner, and in a side-by-side probe on 2026-12-30 both macos-26
+        # jobs got runners while one of two macos-latest jobs never did. When
+        # macos-26 is retired, move to the next arm64 image and rename the
+        # required check in the main ruleset to match.
+        os: [macos-26, ubuntu-latest]
 
     steps:
       - name: Check out repository
