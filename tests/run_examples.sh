@@ -256,6 +256,8 @@ grep -q "typecheck: cannot infer element type of empty array literal" \
   "${TEST_OUT_DIR}/inferred_return_empty_array.stderr"
 grep -q "typecheck: cannot infer return type for function 'loop'; add an explicit '-> Type'" \
   "${TEST_OUT_DIR}/inferred_return_unanchored_recursion.stderr"
+grep -q "2:1: typecheck: cannot infer return type for function 'mercury'; add an explicit '-> Type'" \
+  "${TEST_OUT_DIR}/inferred_return_long_cycle.stderr"
 grep -q "5:1: typecheck: function 'not_recursive' is declared 'recfn' but never calls itself" \
   "${TEST_OUT_DIR}/recfn_without_self_call.stderr"
 grep -q "1:1: typecheck: function 'unused' is declared 'helper' but no other function calls it" \
@@ -393,6 +395,8 @@ grep -q "typecheck: no implementation of 'kind' for tag 'list'" \
   "${TEST_OUT_DIR}/generic_impl_missing_tag.stderr"
 grep -q "typecheck: implementation signature of 'kind' does not match other implementations" \
   "${TEST_OUT_DIR}/generic_impl_signature_mismatch.stderr"
+grep -q "10:1: typecheck: implementation signature of 'size' does not match other implementations" \
+  "${TEST_OUT_DIR}/generic_impl_signature_mismatch_two_families.stderr"
 grep -q "typecheck: generic function 'kind' mixes tagged and untagged implementations" \
   "${TEST_OUT_DIR}/generic_impl_mixed_tagged.stderr"
 grep -q "typecheck: cannot select implementation of 'kind' without an implementation tag in inferred type arguments" \
