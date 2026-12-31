@@ -234,7 +234,7 @@ fn main() -> i32 {
   if set_len(s) != 1 {
     return 1;
   }
-  return set_contains(s, 10);
+  return set_contains(s, 10) as i32;
 }
 ```
 
