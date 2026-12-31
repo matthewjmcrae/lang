@@ -35,7 +35,7 @@ namespace noria {
 
       void visit(const ast::LetStatement& node) override {
         printIndent(out_, indent_);
-        out_ << "Let " << node.name << ": ";
+        out_ << (node.sealed ? "Sealed Let " : "Let ") << node.name << ": ";
         if (node.declaredType) {
           out_ << node.declaredType->name();
         } else {
@@ -285,7 +285,9 @@ namespace noria {
         if (index != 0)
           out << ", ";
 
-        out << function.parameters[index].name << ": " << function.parameters[index].type.name();
+        const ast::Parameter& parameter = function.parameters[index];
+        out << (parameter.sealed ? "sealed " : "") << parameter.name << ": "
+            << parameter.type.name();
       }
 
       out << ") -> ";

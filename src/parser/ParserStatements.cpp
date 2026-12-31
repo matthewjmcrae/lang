@@ -36,6 +36,10 @@ namespace noria {
       return parseLetStatement();
     }
 
+    if (peek().kind == TokenKind::Sealed) {
+      return parseSealedDeclarationStatement();
+    }
+
     if (auto localDeclaration = tryParseLocalDeclarationStatement()) {
       return localDeclaration;
     }
@@ -69,7 +73,21 @@ namespace noria {
     return std::make_unique<ast::ReturnStatement>(std::move(expression), returnToken.location);
   }
 
-  std::unique_ptr<ast::Statement> Parser::parseLetStatement() {
+  // `sealed` goes in front of any of the three local declaration forms.
+  std::unique_ptr<ast::Statement> Parser::parseSealedDeclarationStatement() {
+    const SourceLocation sealedLocation = advance().location;
+    std::unique_ptr<ast::LetStatement> declaration =
+        peek().kind == TokenKind::Let ? parseLetStatement() : tryParseLocalDeclarationStatement();
+    if (!declaration) {
+      throw CompileError(
+          formatDiagnostic(peek().location, "expected a local declaration after 'sealed'"));
+    }
+    declaration->sealed = true;
+    declaration->location = sealedLocation;
+    return declaration;
+  }
+
+  std::unique_ptr<ast::LetStatement> Parser::parseLetStatement() {
     const Token& letToken = advance();
 
     std::string name;
@@ -158,7 +176,7 @@ namespace noria {
            (peek().kind == TokenKind::Identifier && peek(1).kind == TokenKind::LeftParen);
   }
 
-  std::unique_ptr<ast::Statement> Parser::tryParseLocalDeclarationStatement() {
+  std::unique_ptr<ast::LetStatement> Parser::tryParseLocalDeclarationStatement() {
     if (!isTypedBindingStart()) {
       return nullptr;
     }

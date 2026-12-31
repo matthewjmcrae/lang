@@ -38,9 +38,11 @@ namespace {
     function.name = "wrap";
     function.returnType = noria::Type::i32();
     function.location = loc;
-    function.parameters.push_back(Parameter{"input", noria::Type::i32(), loc});
-    function.body.push_back(std::make_unique<LetStatement>(
-        "value", noria::Type::i32(), std::make_unique<IdentifierExpression>("input", loc), loc));
+    function.parameters.push_back(Parameter{"input", noria::Type::i32(), loc, true});
+    auto value = std::make_unique<LetStatement>(
+        "value", noria::Type::i32(), std::make_unique<IdentifierExpression>("input", loc), loc);
+    value->sealed = true;
+    function.body.push_back(std::move(value));
     function.body.push_back(
         std::make_unique<ReturnStatement>(std::make_unique<IdentifierExpression>("value", loc),
                                           loc));
@@ -104,6 +106,10 @@ int main() {
   expect(cloned.functions[1].keyword == noria::ast::FunctionKeyword::Helper,
          "clone preserves the declaration keyword");
   expect(cloned.functions[1].codeLineCount == 3, "clone preserves the code line count");
+  // Specializations are clones, so a dropped flag would leave a generic function's sealed
+  // containers unchecked.
+  expect(cloned.functions[0].parameters[0].sealed, "clone preserves a sealed parameter");
+  expect(clonedLet->sealed, "clone preserves a sealed local declaration");
 
   if (failures != 0) {
     std::cerr << failures << " AST clone test failure(s)\n";

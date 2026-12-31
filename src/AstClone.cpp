@@ -95,8 +95,10 @@ namespace noria::ast {
         if (node.initializer) {
           initializer = cloneChild(*node.initializer);
         }
-        statement_ = std::make_unique<LetStatement>(node.name, node.declaredType,
-                                                    std::move(initializer), node.location);
+        auto let = std::make_unique<LetStatement>(node.name, node.declaredType,
+                                                  std::move(initializer), node.location);
+        let->sealed = node.sealed;
+        statement_ = std::move(let);
       }
 
       void visit(const IfStatement& node) override {
@@ -199,7 +201,7 @@ namespace noria::ast {
   }
 
   Parameter cloneParameter(const Parameter& parameter) {
-    return Parameter{parameter.name, parameter.type, parameter.location};
+    return Parameter{parameter.name, parameter.type, parameter.location, parameter.sealed};
   }
 
   TypeParameter cloneTypeParameter(const TypeParameter& typeParameter) {
