@@ -202,16 +202,24 @@ namespace noria {
 
     if (peek().kind == TokenKind::Minus) {
       const Token& opToken = advance();
-      if (peek().kind == TokenKind::Integer) {
-        const Token& integer = advance();
-        const int64_t magnitude = parseIntegerToken(integer);
-        if (magnitude > static_cast<int64_t>(std::numeric_limits<int32_t>::max()) + 1)
-          throw CompileError(
-              formatDiagnostic(integer.location, "integer literal out of i32 range"));
-        return std::make_unique<ast::IntegerLiteral>(-magnitude, opToken.location);
+      const bool operandIsIntegerToken = peek().kind == TokenKind::Integer;
+      auto operand = parseUnary();
+
+      // Fold `-<integer>` into one literal so that -2147483648 fits in i32. Fold only a bare
+      // literal: `-5 as f64` stays -(5 as f64), the same as `-y as f64`.
+      if (operandIsIntegerToken) {
+        if (auto* literal = dynamic_cast<ast::IntegerLiteral*>(operand.get())) {
+          if (literal->value > static_cast<int64_t>(std::numeric_limits<int32_t>::max()) + 1)
+              [[unlikely]] {
+            throw CompileError(
+                formatDiagnostic(literal->location, "integer literal out of i32 range"));
+          }
+          literal->value = -literal->value;
+          literal->location = opToken.location;
+          return operand;
+        }
       }
 
-      auto operand = parseUnary();
       return std::make_unique<ast::UnaryExpression>(*unaryOperatorFromSymbol(opToken.text),
                                                     std::move(operand), opToken.location);
     }
