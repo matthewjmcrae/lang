@@ -1,0 +1,1 @@
+noria: error: examples/invalid/for_variable_out_of_scope.noria:4:10: typecheck: unknown local variable 'i'
