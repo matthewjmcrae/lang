@@ -4,8 +4,9 @@ import std::internal::dictionary_bst::{bst_clone_node, bst_contains_node, bst_dr
                                          bst_remove_node, bst_store_key, bst_store_value,
                                          key_offset, node_bytes, type_size, value_offset};
 import std::internal::dictionary_chain_map::{chain_alloc_buckets, chain_bucket_head,
-                                             chain_copy_entries, chain_copy_entry, chain_copy_key,
-                                             chain_copy_keys, chain_drop_entries, chain_drop_entry,
+                                             chain_bucket_index, chain_copy_entries,
+                                             chain_copy_entry, chain_copy_key, chain_copy_keys,
+                                             chain_drop_entries, chain_drop_entry,
                                              chain_drop_key_node, chain_drop_keys, chain_find_node,
                                              chain_initial_buckets, chain_insert,
                                              chain_new_header, chain_node_bytes, chain_node_hash,

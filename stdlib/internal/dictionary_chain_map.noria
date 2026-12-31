@@ -14,7 +14,8 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_witness, fie
 // Loops over the whole table only assign to variables declared before the loop, and per-node
 // work that loads a K or V lives in a helper: a `let` inside a loop body costs stack on every
 // iteration (see #62). The lookup loops do declare a key per node, but they stop at the end
-// of one chain, which stays short because the load factor is at most 1.
+// of one chain, which stays short because the load factor is at most 1 and
+// chain_bucket_index spreads keys across the buckets.
 
 fn chain_initial_buckets() -> i32 {
   return 8;
@@ -40,12 +41,22 @@ fn chain_node_hash(node: __rt_ptr) -> i32 {
   return load_i32_at(node, 2);
 }
 
+// The bucket for hash among bucket_count buckets, which is always a power of two. hash_of
+// multiplies an i32 key by an odd constant, and multiplying never carries into lower bits, so
+// keys that share their low bits (multiples of 4096, say) also share their hash's low bits.
+// Taking the bucket from the low bits alone would put them all in a few chains. Folding the
+// high half of the hash into the low half spreads them.
+fn chain_bucket_index(hash: i32, bucket_count: i32) -> i32 {
+  return (hash ^ (hash >> 16)) & (bucket_count - 1);
+}
+
 fn chain_bucket_head(header: __rt_ptr, hash: i32) -> __rt_ptr {
-  return load_ptr_at(load_ptr_at(header, 2), hash % load_i32_at(header, 3));
+  return load_ptr_at(load_ptr_at(header, 2), chain_bucket_index(hash, load_i32_at(header, 3)));
 }
 
 fn chain_set_bucket_head(header: __rt_ptr, hash: i32, node: __rt_ptr) -> i32 {
-  return store_ptr_at(load_ptr_at(header, 2), hash % load_i32_at(header, 3), node);
+  return store_ptr_at(load_ptr_at(header, 2), chain_bucket_index(hash, load_i32_at(header, 3)),
+                      node);
 }
 
 fn chain_alloc_buckets(bucket_count: i32) -> __rt_ptr {
@@ -83,7 +94,7 @@ fn chain_rehash(header: __rt_ptr, new_count: i32) -> i32 {
     node = load_ptr_at(old_buckets, bucket);
     while !ptr_eq(node, null_ptr()) {
       next = chain_node_next(node);
-      target = chain_node_hash(node) % new_count;
+      target = chain_bucket_index(chain_node_hash(node), new_count);
       ignored = store_ptr_at(node, 0, load_ptr_at(new_buckets, target));
       ignored = store_ptr_at(new_buckets, target, node);
       node = next;

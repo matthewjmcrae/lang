@@ -161,24 +161,19 @@ entry:
 @.str.7 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
 @.str.8 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
 @.str.9 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
-@.str.10 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.11 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-@.str.12 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.13 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.10 = private unnamed_addr constant { i32, [51 x i8] } { i32 -1, [51 x i8] c"integer shift count out of range (expected 0..31)\0A\00" }
+@.str.11 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"set_remove: key not found\0A\00" }
+@.str.12 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
+@.str.13 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_remove: key not found\0A\00" }
 @.str.14 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
 @.str.15 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-@.str.16 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"set_remove: key not found\0A\00" }
-@.str.17 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
-@.str.18 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_remove: key not found\0A\00" }
-@.str.19 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.20 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.16 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
+@.str.17 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.18 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
+@.str.19 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
+@.str.20 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
 @.str.21 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
 @.str.22 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-@.str.23 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
-@.str.24 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
-@.str.25 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
-@.str.26 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.27 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
 define i32 @main() {
 entry:
   %t0 = getelementptr inbounds { i32, [1 x i8] }, ptr @.str.0, i32 0, i32 1
@@ -514,26 +509,32 @@ entry:
   %t2 = load i32, ptr %hash
   %t3 = load ptr, ptr %header
   %t4 = call i32 @load_i32_at(ptr %t3, i32 3)
-  %t6 = icmp ne i32 %t4, 0
-  br i1 %t6, label %integer.divisor.ok0, label %integer.divisor.fail0
-integer.divisor.fail0:
-  %t7 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.10, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t7)
+  %t5 = call i32 @chain_bucket_index(i32 %t2, i32 %t4)
+  %t6 = call ptr @load_ptr_at(ptr %t1, i32 %t5)
+  ret ptr %t6
+}
+
+define i32 @chain_bucket_index(i32 %hash.param, i32 %bucket_count.param) {
+entry:
+  %hash = alloca i32
+  store i32 %hash.param, ptr %hash
+  %bucket_count = alloca i32
+  store i32 %bucket_count.param, ptr %bucket_count
+  %t0 = load i32, ptr %hash
+  %t1 = load i32, ptr %hash
+  %t3 = icmp ult i32 16, 32
+  br i1 %t3, label %integer.shift.ok0, label %integer.shift.fail0
+integer.shift.fail0:
+  %t4 = getelementptr inbounds { i32, [51 x i8] }, ptr @.str.10, i32 0, i32 1
+  call void @"__noria.rt.trap"(ptr %t4)
   unreachable
-integer.divisor.ok0:
-  %t8 = icmp eq i32 %t2, -2147483648
-  %t9 = icmp eq i32 %t4, -1
-  %t10 = and i1 %t8, %t9
-  %t11 = xor i1 %t10, true
-  br i1 %t11, label %integer.overflow.ok1, label %integer.overflow.fail1
-integer.overflow.fail1:
-  %t12 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.11, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t12)
-  unreachable
-integer.overflow.ok1:
-  %t5 = srem i32 %t2, %t4
-  %t13 = call ptr @load_ptr_at(ptr %t1, i32 %t5)
-  ret ptr %t13
+integer.shift.ok0:
+  %t2 = ashr i32 %t1, 16
+  %t5 = xor i32 %t0, %t2
+  %t6 = load i32, ptr %bucket_count
+  %t7 = sub i32 %t6, 1
+  %t8 = and i32 %t5, %t7
+  ret i32 %t8
 }
 
 define i32 @chain_initial_buckets() {
@@ -687,56 +688,39 @@ while.body1:
   %t28 = load ptr, ptr %node.slot12
   %t29 = call i32 @chain_node_hash(ptr %t28)
   %t30 = load i32, ptr %new_count
-  %t32 = icmp ne i32 %t30, 0
-  br i1 %t32, label %integer.divisor.ok2, label %integer.divisor.fail2
-integer.divisor.fail2:
-  %t33 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.12, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t33)
-  unreachable
-integer.divisor.ok2:
-  %t34 = icmp eq i32 %t29, -2147483648
-  %t35 = icmp eq i32 %t30, -1
-  %t36 = and i1 %t34, %t35
-  %t37 = xor i1 %t36, true
-  br i1 %t37, label %integer.overflow.ok3, label %integer.overflow.fail3
-integer.overflow.fail3:
-  %t38 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.13, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t38)
-  unreachable
-integer.overflow.ok3:
-  %t31 = srem i32 %t29, %t30
+  %t31 = call i32 @chain_bucket_index(i32 %t29, i32 %t30)
   store i32 %t31, ptr %target.slot10
+  %t32 = load ptr, ptr %node.slot12
+  %t33 = load ptr, ptr %new_buckets.slot8
+  %t34 = load i32, ptr %target.slot10
+  %t35 = call ptr @load_ptr_at(ptr %t33, i32 %t34)
+  %t36 = call i32 @store_ptr_at(ptr %t32, i32 0, ptr %t35)
+  store i32 %t36, ptr %ignored.slot15
+  %t37 = load ptr, ptr %new_buckets.slot8
+  %t38 = load i32, ptr %target.slot10
   %t39 = load ptr, ptr %node.slot12
-  %t40 = load ptr, ptr %new_buckets.slot8
-  %t41 = load i32, ptr %target.slot10
-  %t42 = call ptr @load_ptr_at(ptr %t40, i32 %t41)
-  %t43 = call i32 @store_ptr_at(ptr %t39, i32 0, ptr %t42)
-  store i32 %t43, ptr %ignored.slot15
-  %t44 = load ptr, ptr %new_buckets.slot8
-  %t45 = load i32, ptr %target.slot10
-  %t46 = load ptr, ptr %node.slot12
-  %t47 = call i32 @store_ptr_at(ptr %t44, i32 %t45, ptr %t46)
-  store i32 %t47, ptr %ignored.slot15
-  %t48 = load ptr, ptr %next.slot14
-  store ptr %t48, ptr %node.slot12
+  %t40 = call i32 @store_ptr_at(ptr %t37, i32 %t38, ptr %t39)
+  store i32 %t40, ptr %ignored.slot15
+  %t41 = load ptr, ptr %next.slot14
+  store ptr %t41, ptr %node.slot12
   br label %while.cond1
 while.end1:
-  %t49 = load i32, ptr %bucket.slot9
-  %t50 = add i32 %t49, 1
-  store i32 %t50, ptr %bucket.slot9
+  %t42 = load i32, ptr %bucket.slot9
+  %t43 = add i32 %t42, 1
+  store i32 %t43, ptr %bucket.slot9
   br label %while.cond0
 while.end0:
-  %t51 = load ptr, ptr %old_buckets.slot5
-  %t52 = call i32 @release_bytes(ptr %t51)
-  store i32 %t52, ptr %ignored.slot15
-  %t53 = load ptr, ptr %header
-  %t54 = load ptr, ptr %new_buckets.slot8
-  %t55 = call i32 @store_ptr_at(ptr %t53, i32 2, ptr %t54)
-  store i32 %t55, ptr %ignored.slot15
-  %t56 = load ptr, ptr %header
-  %t57 = load i32, ptr %new_count
-  %t58 = call i32 @store_i32_at(ptr %t56, i32 3, i32 %t57)
-  ret i32 %t58
+  %t44 = load ptr, ptr %old_buckets.slot5
+  %t45 = call i32 @release_bytes(ptr %t44)
+  store i32 %t45, ptr %ignored.slot15
+  %t46 = load ptr, ptr %header
+  %t47 = load ptr, ptr %new_buckets.slot8
+  %t48 = call i32 @store_ptr_at(ptr %t46, i32 2, ptr %t47)
+  store i32 %t48, ptr %ignored.slot15
+  %t49 = load ptr, ptr %header
+  %t50 = load i32, ptr %new_count
+  %t51 = call i32 @store_i32_at(ptr %t49, i32 3, i32 %t50)
+  ret i32 %t51
 }
 
 define i32 @chain_set_bucket_head(ptr %header.param, i32 %hash.param, ptr %node.param) {
@@ -752,27 +736,10 @@ entry:
   %t2 = load i32, ptr %hash
   %t3 = load ptr, ptr %header
   %t4 = call i32 @load_i32_at(ptr %t3, i32 3)
-  %t6 = icmp ne i32 %t4, 0
-  br i1 %t6, label %integer.divisor.ok0, label %integer.divisor.fail0
-integer.divisor.fail0:
-  %t7 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.14, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t7)
-  unreachable
-integer.divisor.ok0:
-  %t8 = icmp eq i32 %t2, -2147483648
-  %t9 = icmp eq i32 %t4, -1
-  %t10 = and i1 %t8, %t9
-  %t11 = xor i1 %t10, true
-  br i1 %t11, label %integer.overflow.ok1, label %integer.overflow.fail1
-integer.overflow.fail1:
-  %t12 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.15, i32 0, i32 1
-  call void @"__noria.rt.trap"(ptr %t12)
-  unreachable
-integer.overflow.ok1:
-  %t5 = srem i32 %t2, %t4
-  %t13 = load ptr, ptr %node
-  %t14 = call i32 @store_ptr_at(ptr %t1, i32 %t5, ptr %t13)
-  ret i32 %t14
+  %t5 = call i32 @chain_bucket_index(i32 %t2, i32 %t4)
+  %t6 = load ptr, ptr %node
+  %t7 = call i32 @store_ptr_at(ptr %t1, i32 %t5, ptr %t6)
+  ret i32 %t7
 }
 
 define i32 @load_i32_at(ptr %p.param, i32 %index.param) {
@@ -1421,7 +1388,7 @@ entry:
   %t6 = xor i1 %t5, true
   br i1 %t6, label %if.then0, label %if.else0
 if.then0:
-  %t7 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.16, i32 0, i32 1
+  %t7 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.11, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t7)
   br label %if.end0
 if.else0:
@@ -1623,7 +1590,7 @@ entry:
   %t28 = call i1 @ptr_eq(ptr %t26, ptr %t27)
   br i1 %t28, label %if.then0, label %if.else0
 if.then0:
-  %t29 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.17, i32 0, i32 1
+  %t29 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.12, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t29)
   br label %if.end0
 if.else0:
@@ -1742,7 +1709,7 @@ entry:
   %t12 = call i1 @ptr_eq(ptr %t10, ptr %t11)
   br i1 %t12, label %if.then0, label %if.else0
 if.then0:
-  %t13 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.18, i32 0, i32 1
+  %t13 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.13, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t13)
   br label %if.end0
 if.else0:
@@ -1929,7 +1896,7 @@ while.body0:
   %t15 = icmp ne i32 %t13, 0
   br i1 %t15, label %integer.divisor.ok1, label %integer.divisor.fail1
 integer.divisor.fail1:
-  %t16 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.19, i32 0, i32 1
+  %t16 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.14, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t16)
   unreachable
 integer.divisor.ok1:
@@ -1939,7 +1906,7 @@ integer.divisor.ok1:
   %t20 = xor i1 %t19, true
   br i1 %t20, label %integer.overflow.ok2, label %integer.overflow.fail2
 integer.overflow.fail2:
-  %t21 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.20, i32 0, i32 1
+  %t21 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.15, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t21)
   unreachable
 integer.overflow.ok2:
@@ -2128,7 +2095,7 @@ while.body0:
   %t13 = icmp ne i32 %t11, 0
   br i1 %t13, label %integer.divisor.ok1, label %integer.divisor.fail1
 integer.divisor.fail1:
-  %t14 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.21, i32 0, i32 1
+  %t14 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.16, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t14)
   unreachable
 integer.divisor.ok1:
@@ -2138,7 +2105,7 @@ integer.divisor.ok1:
   %t18 = xor i1 %t17, true
   br i1 %t18, label %integer.overflow.ok2, label %integer.overflow.fail2
 integer.overflow.fail2:
-  %t19 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.22, i32 0, i32 1
+  %t19 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.17, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t19)
   unreachable
 integer.overflow.ok2:
@@ -2295,7 +2262,7 @@ entry:
   %t9 = icmp ne i32 4, 0
   br i1 %t9, label %integer.divisor.ok0, label %integer.divisor.fail0
 integer.divisor.fail0:
-  %t10 = getelementptr inbounds { i32, [26 x i8] }, ptr @.str.23, i32 0, i32 1
+  %t10 = getelementptr inbounds { i32, [26 x i8] }, ptr @.str.18, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t10)
   unreachable
 integer.divisor.ok0:
@@ -2305,7 +2272,7 @@ integer.divisor.ok0:
   %t14 = xor i1 %t13, true
   br i1 %t14, label %integer.overflow.ok1, label %integer.overflow.fail1
 integer.overflow.fail1:
-  %t15 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.24, i32 0, i32 1
+  %t15 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.19, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t15)
   unreachable
 integer.overflow.ok1:
@@ -2542,7 +2509,7 @@ if.then1:
   %t61 = call i1 @ptr_eq(ptr %t59, ptr %t60)
   br i1 %t61, label %if.then2, label %if.else2
 if.then2:
-  %t62 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.25, i32 0, i32 1
+  %t62 = getelementptr inbounds { i32, [34 x i8] }, ptr @.str.20, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t62)
   br label %if.end2
 if.else2:
@@ -2645,7 +2612,7 @@ if.end0:
   %t10 = icmp ne i32 %t8, 0
   br i1 %t10, label %integer.divisor.ok1, label %integer.divisor.fail1
 integer.divisor.fail1:
-  %t11 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.26, i32 0, i32 1
+  %t11 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.21, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t11)
   unreachable
 integer.divisor.ok1:
@@ -2655,7 +2622,7 @@ integer.divisor.ok1:
   %t15 = xor i1 %t14, true
   br i1 %t15, label %integer.overflow.ok2, label %integer.overflow.fail2
 integer.overflow.fail2:
-  %t16 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.27, i32 0, i32 1
+  %t16 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.22, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t16)
   unreachable
 integer.overflow.ok2:
