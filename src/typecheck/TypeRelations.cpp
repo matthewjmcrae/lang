@@ -309,11 +309,12 @@ namespace noria {
   void
   TypeRelations::recordStructSpecialization(const std::string& templateName,
                                                                const std::vector<Type>& typeArgs,
-                                                               SourceLocation location) const {
+                                                               SourceLocation location,
+                                                               bool rewriteUseSite) const {
     checkSpecializationConstraints(templateName, typeArgs, location);
     specializations().registerStruct(mangleSpecialization(templateName, typeArgs), typeArgs);
-    specializations().recordStructRequest(
-        StructSpecializationRequest{templateName, typeArgs, location, session().currentFunctionName});
+    specializations().recordStructRequest(StructSpecializationRequest{
+        templateName, typeArgs, location, session().currentFunctionName, rewriteUseSite});
   }
   bool TypeRelations::isAssignable(const Type& expected, const Type& actual) const {
     if (expected == actual) {
