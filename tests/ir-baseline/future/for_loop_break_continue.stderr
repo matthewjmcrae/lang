@@ -1,1 +1,1 @@
-noria: error: examples/future/for_loop_break_continue.noria:4:3: expected statement
+noria: error: examples/future/for_loop_break_continue.noria:2:1: typecheck: missing entry point; expected 'fn main() -> i32'
