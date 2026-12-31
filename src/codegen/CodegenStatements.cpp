@@ -208,6 +208,8 @@ namespace noria::codegen_detail {
     emitter_.emitCondBranch(condition, bodyLabel, endLabel);
 
     emitter_.emitLabel(bodyLabel);
+    // `continue` re-checks the condition; `break` goes to the block after the loop.
+    context_.loops.push_back(LoopTarget{endLabel, conditionLabel, context_.scopes.size()});
     context_.scopes.emplace_back();
     const bool bodyReturns =
         state_.generateStatements(whileStatement.body, emitter_, context_, expectedReturnType_);
@@ -215,6 +217,7 @@ namespace noria::codegen_detail {
       state_.ownership_.emitDropScope(context_.scopes.back(), emitter_, context_);
     }
     context_.scopes.pop_back();
+    context_.loops.pop_back();
     if (!bodyReturns) {
       emitter_.emitBranch(conditionLabel);
     }
@@ -223,16 +226,76 @@ namespace noria::codegen_detail {
     returned_ = false;
   }
 
-  void StatementEmitter::StatementVisitor::visit(const ast::ForStatement&) {
-    throw CompileError("codegen: 'for' loops are not implemented yet");
+  void StatementEmitter::StatementVisitor::visit(const ast::ForStatement& forStatement) {
+    const uint32_t labelId = emitter_.freshLabelId();
+    const std::string conditionLabel = "for.cond" + std::to_string(labelId);
+    const std::string bodyLabel = "for.body" + std::to_string(labelId);
+    const std::string stepLabel = "for.step" + std::to_string(labelId);
+    const std::string endLabel = "for.end" + std::to_string(labelId);
+
+    // The scope of the loop variable. It lasts for the whole loop and is dropped at `for.end`,
+    // which every way out of the loop passes through except `return`, and that drops all scopes.
+    context_.scopes.emplace_back();
+    if (forStatement.init) {
+      state_.generateStatement(*forStatement.init, emitter_, context_, expectedReturnType_);
+    }
+    emitter_.emitBranch(conditionLabel);
+
+    emitter_.emitLabel(conditionLabel);
+    if (forStatement.condition) {
+      const std::string condition =
+          state_.expressions_.generateCondition(*forStatement.condition, emitter_, context_);
+      emitter_.emitCondBranch(condition, bodyLabel, endLabel);
+    } else {
+      // An omitted condition means `true`.
+      emitter_.emitBranch(bodyLabel);
+    }
+
+    emitter_.emitLabel(bodyLabel);
+    // `continue` runs the step before the condition is checked again, so it needs its own block.
+    context_.loops.push_back(LoopTarget{endLabel, stepLabel, context_.scopes.size()});
+    context_.scopes.emplace_back();
+    const bool bodyReturns =
+        state_.generateStatements(forStatement.body, emitter_, context_, expectedReturnType_);
+    if (!bodyReturns) {
+      state_.ownership_.emitDropScope(context_.scopes.back(), emitter_, context_);
+    }
+    context_.scopes.pop_back();
+    context_.loops.pop_back();
+    if (!bodyReturns) {
+      emitter_.emitBranch(stepLabel);
+    }
+
+    emitter_.emitLabel(stepLabel);
+    if (forStatement.step) {
+      state_.generateStatement(*forStatement.step, emitter_, context_, expectedReturnType_);
+    }
+    emitter_.emitBranch(conditionLabel);
+
+    emitter_.emitLabel(endLabel);
+    state_.ownership_.emitDropScope(context_.scopes.back(), emitter_, context_);
+    context_.scopes.pop_back();
+    returned_ = false;
   }
 
   void StatementEmitter::StatementVisitor::visit(const ast::BreakStatement&) {
-    throw CompileError("codegen: 'break' is not implemented yet");
+    if (context_.loops.empty()) {
+      throw CompileError("codegen: 'break' outside of a loop");
+    }
+    const LoopTarget& loop = context_.loops.back();
+    state_.ownership_.emitDropScopesFrom(context_.scopes, loop.bodyScopeIndex, emitter_, context_);
+    emitter_.emitBranch(loop.breakLabel);
+    returned_ = true;
   }
 
   void StatementEmitter::StatementVisitor::visit(const ast::ContinueStatement&) {
-    throw CompileError("codegen: 'continue' is not implemented yet");
+    if (context_.loops.empty()) {
+      throw CompileError("codegen: 'continue' outside of a loop");
+    }
+    const LoopTarget& loop = context_.loops.back();
+    state_.ownership_.emitDropScopesFrom(context_.scopes, loop.bodyScopeIndex, emitter_, context_);
+    emitter_.emitBranch(loop.continueLabel);
+    returned_ = true;
   }
 
   void
