@@ -1,0 +1,26 @@
+name: Probe macOS runners
+
+# Throwaway: measures which hosted macOS labels get a runner during the
+# macos-latest (macos-26-arm64) shortage. Delete with the branch.
+
+on:
+  push:
+    branches: [ci/probe-macos-runners]
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe (${{ matrix.label }} #${{ matrix.sample }})
+    runs-on: ${{ matrix.label }}
+    timeout-minutes: 5
+    strategy:
+      fail-fast: false
+      matrix:
+        label: [macos-latest, macos-26, macos-15, macos-14, macos-15-intel]
+        sample: [1, 2]
+    steps:
+      - run: |
+          uname -m
+          sw_vers
