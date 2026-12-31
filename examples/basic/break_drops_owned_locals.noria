@@ -35,5 +35,20 @@ fn main() -> i32 {
   if laps != 3 {
     return 2;
   }
+
+  let joined: str = "";
+  for let outer: i32 = 0; outer < 3; outer = outer + 1 {
+    let row: str = dots(outer + 1);
+    for let inner: i32 = 0; ; inner = inner + 1 {
+      let cell: str = row + "|";
+      if inner == outer {
+        break;
+      }
+    }
+    joined = joined + row;
+  }
+  if len(joined) != 6 {
+    return 3;
+  }
   return 0;
 }

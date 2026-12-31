@@ -159,6 +159,10 @@ entry:
 @.str.6 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 @.str.7 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 @.str.8 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.9 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
+@.str.10 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"|\00" }
+@.str.11 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.12 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 define ptr @dots(i32 %n.param) {
 entry:
   %n = alloca i32
@@ -538,6 +542,151 @@ if.then24:
 if.else24:
   br label %if.end24
 if.end24:
+  %t125 = getelementptr inbounds { i32, [1 x i8] }, ptr @.str.9, i32 0, i32 1
+  %joined.slot126 = alloca ptr
+  %joined.owned126 = alloca i1
+  store ptr %t125, ptr %joined.slot126
+  store i1 true, ptr %joined.owned126
+  %outer.slot127 = alloca i32
+  store i32 0, ptr %outer.slot127
+  br label %for.cond25
+for.cond25:
+  %t128 = load i32, ptr %outer.slot127
+  %t129 = icmp slt i32 %t128, 3
+  br i1 %t129, label %for.body25, label %for.end25
+for.body25:
+  %t130 = load i32, ptr %outer.slot127
+  %t131 = add i32 %t130, 1
+  %t132 = call ptr @dots(i32 %t131)
+  %row.slot133 = alloca ptr
+  %row.owned133 = alloca i1
+  store ptr %t132, ptr %row.slot133
+  store i1 true, ptr %row.owned133
+  %inner.slot134 = alloca i32
+  store i32 0, ptr %inner.slot134
+  br label %for.cond26
+for.cond26:
+  br label %for.body26
+for.body26:
+  %t135 = load ptr, ptr %row.slot133
+  %t136 = getelementptr inbounds { i32, [2 x i8] }, ptr @.str.10, i32 0, i32 1
+  %t137 = call i64 @strlen(ptr %t135)
+  %t138 = call i64 @strlen(ptr %t136)
+  %t139 = add i64 %t137, %t138
+  %t140 = add i64 %t139, 1
+  %t141 = add i64 %t140, 4
+  %t142 = call ptr @malloc(i64 %t141)
+  %t143 = icmp ne ptr %t142, null
+  br i1 %t143, label %alloc.ok27, label %alloc.fail27
+alloc.fail27:
+  %t144 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.11, i32 0, i32 1
+  call void @"__noria.rt.trap"(ptr %t144)
+  unreachable
+alloc.ok27:
+  store i32 1, ptr %t142
+  %t145 = getelementptr i8, ptr %t142, i64 4
+  call ptr @strcpy(ptr %t145, ptr %t135)
+  call ptr @strcat(ptr %t145, ptr %t136)
+  %cell.slot146 = alloca ptr
+  %cell.owned146 = alloca i1
+  store ptr %t145, ptr %cell.slot146
+  store i1 true, ptr %cell.owned146
+  %t147 = load i32, ptr %inner.slot134
+  %t148 = load i32, ptr %outer.slot127
+  %t149 = icmp eq i32 %t147, %t148
+  br i1 %t149, label %if.then28, label %if.else28
+if.then28:
+  %t150 = load i1, ptr %cell.owned146
+  br i1 %t150, label %drop.local.body29, label %drop.local.end29
+drop.local.body29:
+  %t151 = load ptr, ptr %cell.slot146
+  call void @__noria.rt.drop_str(ptr %t151)
+  br label %drop.local.end29
+drop.local.end29:
+  br label %for.end26
+if.else28:
+  br label %if.end28
+if.end28:
+  %t152 = load i1, ptr %cell.owned146
+  br i1 %t152, label %drop.local.body30, label %drop.local.end30
+drop.local.body30:
+  %t153 = load ptr, ptr %cell.slot146
+  call void @__noria.rt.drop_str(ptr %t153)
+  br label %drop.local.end30
+drop.local.end30:
+  br label %for.step26
+for.step26:
+  %t154 = load i32, ptr %inner.slot134
+  %t155 = add i32 %t154, 1
+  store i32 %t155, ptr %inner.slot134
+  br label %for.cond26
+for.end26:
+  %t156 = load ptr, ptr %joined.slot126
+  %t157 = load ptr, ptr %row.slot133
+  %t158 = call i64 @strlen(ptr %t156)
+  %t159 = call i64 @strlen(ptr %t157)
+  %t160 = add i64 %t158, %t159
+  %t161 = add i64 %t160, 1
+  %t162 = add i64 %t161, 4
+  %t163 = call ptr @malloc(i64 %t162)
+  %t164 = icmp ne ptr %t163, null
+  br i1 %t164, label %alloc.ok31, label %alloc.fail31
+alloc.fail31:
+  %t165 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.12, i32 0, i32 1
+  call void @"__noria.rt.trap"(ptr %t165)
+  unreachable
+alloc.ok31:
+  store i32 1, ptr %t163
+  %t166 = getelementptr i8, ptr %t163, i64 4
+  call ptr @strcpy(ptr %t166, ptr %t156)
+  call ptr @strcat(ptr %t166, ptr %t157)
+  %t167 = load i1, ptr %joined.owned126
+  br i1 %t167, label %drop.local.body32, label %drop.local.end32
+drop.local.body32:
+  %t168 = load ptr, ptr %joined.slot126
+  call void @__noria.rt.drop_str(ptr %t168)
+  br label %drop.local.end32
+drop.local.end32:
+  store ptr %t166, ptr %joined.slot126
+  store i1 true, ptr %joined.owned126
+  %t169 = load i1, ptr %row.owned133
+  br i1 %t169, label %drop.local.body33, label %drop.local.end33
+drop.local.body33:
+  %t170 = load ptr, ptr %row.slot133
+  call void @__noria.rt.drop_str(ptr %t170)
+  br label %drop.local.end33
+drop.local.end33:
+  br label %for.step25
+for.step25:
+  %t171 = load i32, ptr %outer.slot127
+  %t172 = add i32 %t171, 1
+  store i32 %t172, ptr %outer.slot127
+  br label %for.cond25
+for.end25:
+  %t173 = load ptr, ptr %joined.slot126
+  %t174 = call i64 @strlen(ptr %t173)
+  %t175 = trunc i64 %t174 to i32
+  %t176 = icmp ne i32 %t175, 6
+  br i1 %t176, label %if.then34, label %if.else34
+if.then34:
+  %t177 = load i1, ptr %joined.owned126
+  br i1 %t177, label %drop.local.body35, label %drop.local.end35
+drop.local.body35:
+  %t178 = load ptr, ptr %joined.slot126
+  call void @__noria.rt.drop_str(ptr %t178)
+  br label %drop.local.end35
+drop.local.end35:
+  ret i32 3
+if.else34:
+  br label %if.end34
+if.end34:
+  %t179 = load i1, ptr %joined.owned126
+  br i1 %t179, label %drop.local.body36, label %drop.local.end36
+drop.local.body36:
+  %t180 = load ptr, ptr %joined.slot126
+  call void @__noria.rt.drop_str(ptr %t180)
+  br label %drop.local.end36
+drop.local.end36:
   ret i32 0
 }
 

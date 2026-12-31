@@ -590,9 +590,10 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/nested_loop_break_continue.nori
 run_native_exit_test "${ROOT_DIR}/examples/basic/for_loop_variable_scope.noria" 124
 run_native_exit_test "${ROOT_DIR}/examples/basic/for_in_generic_function.noria" 32
 run_native_exit_test "${ROOT_DIR}/examples/basic/for_inferred_return_type.noria" 4
-# `break` and `continue` leave scopes early, so every owned local in them must still be dropped.
+# `break` and `continue` leave scopes early, so every owned local in them must still be dropped,
+# and the locals of an outer loop's body must not be.
 run_native_exit_test "${ROOT_DIR}/examples/basic/break_drops_owned_locals.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/continue_drops_owned_locals.noria" 26
+run_native_exit_test "${ROOT_DIR}/examples/basic/continue_drops_owned_locals.noria" 41
 run_leak_check "${ROOT_DIR}/examples/basic/break_drops_owned_locals.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/continue_drops_owned_locals.noria"
 
@@ -1337,7 +1338,7 @@ if [[ -n "${CLANG}" ]]; then
       "container_model_set.noria:0"
       "container_model_heap.noria:0"
       "break_drops_owned_locals.noria:0"
-      "continue_drops_owned_locals.noria:26"
+      "continue_drops_owned_locals.noria:41"
     )
     for source in "${ROOT_DIR}"/examples/basic/container_leak_*.noria; do
       HIGH_RISK_OPTIMIZED+=("$(basename "${source}"):0")
