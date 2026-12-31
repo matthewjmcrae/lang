@@ -187,7 +187,7 @@ just valgrind   # wrap compiler invocations under Valgrind
 
 | Workflow | What it checks |
 | --- | --- |
-| `just test` | All 16 CTest entries: the end-to-end corpus, 13 C++ executables, a macOS leak-output classifier test, and a documentation/corpus-count guard |
+| `just test` | All 17 CTest entries: the end-to-end corpus, 14 C++ executables, a macOS leak-output classifier test, and a documentation/corpus-count guard |
 | `just sanitize` | ASan/UBSan on the compiler and generated-code ASan (Linux: instrument IR, clang-link, `detect_leaks=1`; Darwin: one-step `-fsanitize=address -c` of original IR, `detect_leaks=0`; Homebrew `opt` IR that Apple clang cannot parse falls back to `llc` without ASan hooks) |
 | `just leak` | Container-focused leak fixtures using Valgrind when available, otherwise Linux ASan/LSan or macOS `leaks`; fails if no checker can run |
 
