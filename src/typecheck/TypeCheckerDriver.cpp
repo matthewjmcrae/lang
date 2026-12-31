@@ -455,6 +455,11 @@ namespace noria {
     const Type expectedReturnType = *function.returnType;
     if (expectedReturnType != Type::voidType()) {
       relations_.requireContainerOwnershipOps(expectedReturnType, function.location);
+      // `return INVALID_INPUT;` and a `?` call return the type's default value, which codegen
+      // builds the same way as for `let name: Type;`.
+      if (function.canReturnInvalidInput) {
+        structs_.requireDefaultInitializable(expectedReturnType, function.location);
+      }
     }
 
     for (const auto& parameter : function.parameters) {
