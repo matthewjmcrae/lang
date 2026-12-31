@@ -116,6 +116,7 @@ noria_configure_executable(noria_bench)
 
 add_executable(type_representation_test
   tests/type_representation_test.cpp
+  src/Diagnostic.cpp
   src/Types.cpp
 )
 
@@ -135,6 +136,7 @@ add_executable(visitor_smoke_test
   tests/visitor_smoke_test.cpp
   src/AstPrinter.cpp
   src/AstVisitor.cpp
+  src/Diagnostic.cpp
   src/Types.cpp
 )
 
@@ -206,6 +208,7 @@ noria_configure_executable(generics_test)
 add_executable(constraints_test
   tests/constraints_test.cpp
   src/Constraints.cpp
+  src/Diagnostic.cpp
   src/Types.cpp
 )
 
@@ -214,6 +217,7 @@ noria_configure_executable(constraints_test)
 
 add_executable(semantic_tables_test
   tests/semantic_tables_test.cpp
+  src/Diagnostic.cpp
   src/Types.cpp
 )
 

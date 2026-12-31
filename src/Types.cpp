@@ -181,18 +181,18 @@ namespace noria {
 
   std::string LLVMType(const Type& type) {
     if (type.kind() == TypeKind::Struct) {
-      if (!type.typeArguments().empty()) {
-        throw CompileError("internal: unsubstituted generic struct");
+      if (!type.typeArguments().empty()) [[unlikely]] {
+        internalError(DiagnosticStage::Codegen, "unsubstituted generic struct");
       }
       return "%" + type.structName();
     }
 
-    if (type.kind() == TypeKind::TypeParam) {
-      throw CompileError("internal: unsubstituted type parameter");
+    if (type.kind() == TypeKind::TypeParam) [[unlikely]] {
+      internalError(DiagnosticStage::Codegen, "unsubstituted type parameter");
     }
 
-    if (type.kind() == TypeKind::ImplTag) {
-      throw CompileError("internal: implementation tag is not a runtime type");
+    if (type.kind() == TypeKind::ImplTag) [[unlikely]] {
+      internalError(DiagnosticStage::Codegen, "implementation tag is not a runtime type");
     }
 
     if (const TypeKindInfo* info = typeKindInfo(type.kind()); info && !info->LLVMName.empty()) {
