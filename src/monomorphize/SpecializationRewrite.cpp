@@ -55,8 +55,8 @@ namespace noria::monomorphize_detail {
             originalCallee == request.templateName &&
             currentFunction_ == request.enclosingFunction) {
           const std::string mangled = mangleSpecialization(request.templateName, request.typeArgs);
-          if (selectedCallee && *selectedCallee != mangled) {
-            throw CompileError("monomorphize: internal error: ambiguous generic call rewrite");
+          if (selectedCallee && *selectedCallee != mangled) [[unlikely]] {
+            internalError(DiagnosticStage::Monomorphize, "ambiguous generic call rewrite");
           }
           selectedCallee = mangled;
           matched_[index] = true;
@@ -101,9 +101,8 @@ namespace noria::monomorphize_detail {
           continue;
         }
 
-        if (!function.returnType) {
-          throw CompileError("monomorphize: function '" + function.name +
-                             "' has an unresolved return type");
+        if (!function.returnType) [[unlikely]] {
+          internalError(DiagnosticStage::Monomorphize, unresolvedReturnTypeMessage(function.name));
         }
         function.returnType = rewriteAppliedStructType(*function.returnType);
         for (auto& parameter : function.parameters) {
@@ -214,9 +213,9 @@ namespace noria::monomorphize_detail {
       if (!request.rewriteCallSite) {
         continue;
       }
-      if (request.enclosingFunction.empty()) {
-        throw CompileError(
-            "monomorphize: internal error: generic function request has no enclosing function");
+      if (request.enclosingFunction.empty()) [[unlikely]] {
+        internalError(DiagnosticStage::Monomorphize,
+                      "generic function request has no enclosing function");
       }
       grouped[request.enclosingFunction].push_back(request);
     }
@@ -224,9 +223,10 @@ namespace noria::monomorphize_detail {
   }
 
   [[noreturn]] void throwMissingRewrite(const SpecializationRequest& request) {
-    throw CompileError("monomorphize: internal error: recorded call to generic function '" +
-                       request.templateName + "' in '" + request.enclosingFunction + "' at " +
-                       locationKey(request.callSiteLocation) + " was not found");
+    internalError(DiagnosticStage::Monomorphize,
+                  "recorded call to generic function '" + request.templateName + "' in '" +
+                      request.enclosingFunction + "' at " + locationKey(request.callSiteLocation) +
+                      " was not found");
   }
 
   void rewriteTargetedGenericCallSites(ast::Module& module,

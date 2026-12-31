@@ -200,7 +200,7 @@ namespace noria {
       }
 
       if (family.empty()) {
-        throw CompileError("internal error: missing function '" + name + "'");
+        internalError(DiagnosticStage::Import, "missing function '" + name + "'");
       }
 
       return family;
