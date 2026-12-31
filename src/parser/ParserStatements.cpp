@@ -52,6 +52,18 @@ namespace noria {
       return parseWhileStatement();
     }
 
+    if (peek().kind == TokenKind::For) {
+      return parseForStatement();
+    }
+
+    if (peek().kind == TokenKind::Break) {
+      return parseBreakStatement();
+    }
+
+    if (peek().kind == TokenKind::Continue) {
+      return parseContinueStatement();
+    }
+
     if (isExpressionStatementStart()) {
       return parseExpressionStatement();
     }
@@ -142,6 +154,76 @@ namespace noria {
                                                  whileToken.location);
   }
 
+  // `for init; condition; step { body }`, with no parentheses. Every clause may be omitted, but
+  // both `;` are required.
+  std::unique_ptr<ast::Statement> Parser::parseForStatement() {
+    const Token& forToken = advance();
+    auto init = parseForInit();
+
+    std::unique_ptr<ast::Expression> condition;
+    if (peek().kind != TokenKind::Semicolon) {
+      condition = parseExpression();
+    }
+    expect(TokenKind::Semicolon, "expected ';' after for-loop condition");
+
+    auto step = parseForStep();
+    auto body = parseBlock();
+    return std::make_unique<ast::ForStatement>(std::move(init), std::move(condition),
+                                               std::move(step), std::move(body),
+                                               forToken.location);
+  }
+
+  // Parses the initializer clause and its `;`. Returns null when the clause is omitted.
+  std::unique_ptr<ast::Statement> Parser::parseForInit() {
+    if (match(TokenKind::Semicolon)) {
+      return nullptr;
+    }
+    if (peek().kind == TokenKind::Let) {
+      return parseLetStatement();
+    }
+    if (auto assignment = tryParseAssignmentStatement()) {
+      return assignment;
+    }
+    throw CompileError(formatDiagnostic(
+        peek().location, "expected 'let' declaration or assignment as for-loop initializer"));
+  }
+
+  // Parses the step clause, which has no `;` and ends at the `{` of the body. Returns null when
+  // the clause is omitted.
+  std::unique_ptr<ast::Statement> Parser::parseForStep() {
+    if (peek().kind == TokenKind::LeftBrace) {
+      return nullptr;
+    }
+
+    // The body's `{` follows the step, so `i = n {` must not start a struct literal.
+    const bool savedStructLiteralAllowed = structLiteralAllowed_;
+    structLiteralAllowed_ = false;
+    std::unique_ptr<ast::Statement> step = tryParseAssignment();
+    if (!step && isExpressionStatementStart()) {
+      const Token& start = peek();
+      step = std::make_unique<ast::ExpressionStatement>(parseExpression(), start.location);
+    }
+    structLiteralAllowed_ = savedStructLiteralAllowed;
+
+    if (!step) {
+      throw CompileError(
+          formatDiagnostic(peek().location, "expected assignment or call as for-loop step"));
+    }
+    return step;
+  }
+
+  std::unique_ptr<ast::Statement> Parser::parseBreakStatement() {
+    const Token& breakToken = advance();
+    expect(TokenKind::Semicolon, "expected ';' after 'break'");
+    return std::make_unique<ast::BreakStatement>(breakToken.location);
+  }
+
+  std::unique_ptr<ast::Statement> Parser::parseContinueStatement() {
+    const Token& continueToken = advance();
+    expect(TokenKind::Semicolon, "expected ';' after 'continue'");
+    return std::make_unique<ast::ContinueStatement>(continueToken.location);
+  }
+
   std::unique_ptr<ast::Statement> Parser::parseExpressionStatement() {
     const Token& start = peek();
     auto expression = parseExpression();
@@ -219,6 +301,16 @@ namespace noria {
   }
 
   std::unique_ptr<ast::Statement> Parser::tryParseAssignmentStatement() {
+    auto assignment = tryParseAssignment();
+    if (assignment) {
+      expect(TokenKind::Semicolon, "expected ';' after assignment");
+    }
+    return assignment;
+  }
+
+  // Parses `place = expression` without a terminator, for callers that end an assignment with
+  // something other than `;`. Returns null, consuming nothing, when no assignment starts here.
+  std::unique_ptr<ast::Statement> Parser::tryParseAssignment() {
     if (peek().kind != TokenKind::Identifier) {
       return nullptr;
     }
@@ -235,7 +327,6 @@ namespace noria {
     if (peek().kind == TokenKind::Equal) {
       advance();
       auto rhs = parseExpression();
-      expect(TokenKind::Semicolon, "expected ';' after assignment");
       return std::make_unique<ast::AssignmentStatement>(std::move(lhs), std::move(rhs),
                                                         start.location);
     }
