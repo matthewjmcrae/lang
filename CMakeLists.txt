@@ -227,6 +227,23 @@ add_executable(fuzz_dictionary_test
 target_include_directories(fuzz_dictionary_test PRIVATE include)
 noria_configure_executable(fuzz_dictionary_test)
 
+# opt is needed only by the fuzz IR check and its test. LLVM_BIN is where the Justfile and
+# CI say the LLVM tools are.
+find_program(NORIA_OPT_EXECUTABLE opt HINTS ENV LLVM_BIN)
+if(NORIA_OPT_EXECUTABLE)
+  set(NORIA_FUZZ_OPT_PATH "${NORIA_OPT_EXECUTABLE}")
+else()
+  set(NORIA_FUZZ_OPT_PATH "")
+endif()
+
+add_executable(fuzz_verify_ir_test
+  tests/fuzz_verify_ir_test.cpp
+  tests/fuzz/verify_ir.cpp
+)
+
+target_include_directories(fuzz_verify_ir_test PRIVATE tests)
+noria_configure_executable(fuzz_verify_ir_test)
+
 if(NORIA_ENABLE_SANITIZERS)
   set(NORIA_EXAMPLES_NATIVE_ASAN "1")
 else()
@@ -257,6 +274,8 @@ add_test(
   NAME fuzz_dictionary
   COMMAND fuzz_dictionary_test ${CMAKE_SOURCE_DIR}/tests/fuzz/noria.dict
 )
+# With no opt the path is empty, and the test skips itself unless NORIA_REQUIRE_LLVM_TOOLS=1.
+add_test(NAME fuzz_verify_ir COMMAND fuzz_verify_ir_test "${NORIA_FUZZ_OPT_PATH}")
 add_test(
   NAME macos_leaks_classify
   COMMAND ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
@@ -283,6 +302,7 @@ set(NORIA_UNIT_TESTS
   constraints
   semantic_tables
   fuzz_dictionary
+  fuzz_verify_ir
   macos_leaks_classify
   corpus_count
 )
