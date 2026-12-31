@@ -160,6 +160,19 @@ fn chain_drop_entry<K, V>(node: __rt_ptr, key_size: i32, val_size: i32) -> i32 {
 }
 
 // Unlinks and frees the node for key, returning its value. Traps when key is absent.
+// Overwrites the value of a key that is already present.
+fn chain_update<K, V>(header: __rt_ptr, key: K, value: V) -> i32 {
+  let node: __rt_ptr = chain_find_node(header, key, hash_of(key));
+  if ptr_eq(node, null_ptr()) {
+    __rt_trap("dictionary_update: key not found\n");
+  }
+  let value_ptr: __rt_ptr =
+      byte_offset(node, chain_node_value_offset(load_i32_at(header, 1), load_i32_at(header, 2)));
+  let old_value: V = load_at(value_ptr, 0);
+  let drop_old: i32 = drop_witness(value_ptr, 0, old_value);
+  return store_at(value_ptr, 0, value);
+}
+
 fn chain_remove<K, V>(header: __rt_ptr, key: K) -> V {
   let key_size: i32 = load_i32_at(header, 1);
   let val_size: i32 = load_i32_at(header, 2);

@@ -2,7 +2,8 @@ import std::internal::dictionary_bst::{bst_clone_node, bst_contains_node, bst_dr
                                          bst_find_node, bst_insert_node, bst_load_key,
                                          bst_load_value, bst_min_node, bst_new_node,
                                          bst_remove_node, bst_store_key, bst_store_value,
-                                         key_offset, node_bytes, type_size, value_offset};
+                                         bst_update_node, key_offset, node_bytes, type_size,
+                                         value_offset};
 import std::internal::dictionary_chain_map::{chain_alloc_buckets, chain_bucket_head,
                                              chain_bucket_index, chain_copy_entries,
                                              chain_copy_entry, chain_copy_key, chain_copy_keys,
@@ -12,16 +13,17 @@ import std::internal::dictionary_chain_map::{chain_alloc_buckets, chain_bucket_h
                                              chain_new_header, chain_node_bytes, chain_node_hash,
                                              chain_node_key_offset, chain_node_next,
                                              chain_node_value_offset, chain_rehash, chain_remove,
-                                             chain_set_bucket_head};
+                                             chain_set_bucket_head, chain_update};
 import std::internal::dictionary_flat_map::{flat_map_contains, flat_map_drop_table,
                                             flat_map_find_insert_slot, flat_map_find_slot,
                                             flat_map_get_slot, flat_map_get_value,
                                             flat_map_init_table, flat_map_insert_slot,
                                             flat_map_maybe_grow, flat_map_rehash, flat_map_remove,
-                                            probe_index, set_slot_key, set_slot_status,
-                                            set_slot_value, slot_at, slot_bytes, slot_empty,
-                                            slot_key, slot_key_offset, slot_occupied, slot_status,
-                                            slot_tombstone, slot_value, slot_value_offset};
+                                            flat_map_update, probe_index, set_slot_key,
+                                            set_slot_status, set_slot_value, slot_at, slot_bytes,
+                                            slot_empty, slot_key, slot_key_offset, slot_occupied,
+                                            slot_status, slot_tombstone, slot_value,
+                                            slot_value_offset};
 import std::internal::rt::{align_up, alloc_bytes, byte_offset, field_alignment, hash_of, load_at,
                            load_i32_at, load_ptr_at, null_ptr, ptr_eq, release_bytes, store_at,
                            store_i32_at, store_ptr_at};
@@ -102,6 +104,26 @@ fn dictionary_remove<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl bst {
   let len: i32 = load_i32_at(d.handle, 0);
   let dec: i32 = store_i32_at(d.handle, 0, len - 1);
   return value;
+}
+
+// dictionary_update changes the value of a key that is already present and traps when it is not.
+// It is how a sealed dictionary is modified: unlike dictionary_insert it can never add a key.
+fn dictionary_update<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl bst {
+  let key_size: i32 = load_i32_at(d.handle, 1);
+  let val_size: i32 = load_i32_at(d.handle, 2);
+  let root: __rt_ptr = load_ptr_at(d.handle, 2);
+  let updated: i32 = bst_update_node(root, key, value, key_size, val_size);
+  return;
+}
+
+fn dictionary_update<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl flat_map {
+  let updated: i32 = flat_map_update(d.handle, key, value);
+  return;
+}
+
+fn dictionary_update<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl chain_map {
+  let updated: i32 = chain_update(d.handle, key, value);
+  return;
 }
 
 fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I> impl flat_map {
