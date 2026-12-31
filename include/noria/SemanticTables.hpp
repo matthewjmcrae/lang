@@ -7,7 +7,9 @@
 
 #include <array>
 #include <cstddef>
+#include <limits>
 #include <optional>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -19,7 +21,7 @@ namespace noria {
   namespace {
     constexpr std::size_t NUM_BINARY_OPS = 18;
     constexpr std::size_t NUM_UNARY_OPS = 3;
-    constexpr std::size_t NUM_TYPE_KINDS = 10;
+    constexpr std::size_t NUM_TYPE_KINDS = 14;
     constexpr std::size_t NUM_IMPLEMENTATION_TAGS = 4;
     constexpr std::size_t NUM_REQUIRED_OPERATIONS = 3;
   } // namespace
@@ -104,11 +106,19 @@ namespace noria {
     UnaryCodegenRule codegenRule;
   };
 
+  // The width and signedness of an integer type: the rules that differ between integer types
+  // depend only on these.
+  struct IntegerTypeInfo {
+    uint32_t bitWidth;
+    bool isSigned;
+  };
+
   struct TypeKindInfo {
     std::string_view displayName;
     std::string_view LLVMName;
     std::string_view mangleAtom;
     std::optional<std::size_t> runtimeElementSize;
+    std::optional<IntegerTypeInfo> integer; // Set only for integer types.
   };
 
   struct ImplementationTagInfo {
@@ -309,16 +319,20 @@ namespace noria {
 
   inline const std::array<TypeKindInfo, NUM_TYPE_KINDS>& typeKindTable() {
     static const std::array<TypeKindInfo, NUM_TYPE_KINDS> table = {{
-        {"i32", "i32", "s.i32", 4},
-        {"f64", "double", "s.f64", 8},
-        {"bool", "i1", "s.bool", 1},
-        {"str", "ptr", "s.str", 8},
-        {"", "ptr", "", 8},
-        {"", "", "", std::nullopt},
-        {"", "", "", std::nullopt},
-        {"", "", "", std::nullopt},
-        {"__rt_ptr", "ptr", "s.rt_ptr", 8},
-        {"void", "void", "s.void", std::nullopt},
+        {"i32", "i32", "s.i32", 4, IntegerTypeInfo{32, true}},
+        {"ui8", "i8", "s.ui8", 1, IntegerTypeInfo{8, false}},
+        {"ui16", "i16", "s.ui16", 2, IntegerTypeInfo{16, false}},
+        {"ui32", "i32", "s.ui32", 4, IntegerTypeInfo{32, false}},
+        {"ui64", "i64", "s.ui64", 8, IntegerTypeInfo{64, false}},
+        {"f64", "double", "s.f64", 8, std::nullopt},
+        {"bool", "i1", "s.bool", 1, std::nullopt},
+        {"str", "ptr", "s.str", 8, std::nullopt},
+        {"", "ptr", "", 8, std::nullopt},
+        {"", "", "", std::nullopt, std::nullopt},
+        {"", "", "", std::nullopt, std::nullopt},
+        {"", "", "", std::nullopt, std::nullopt},
+        {"__rt_ptr", "ptr", "s.rt_ptr", 8, std::nullopt},
+        {"void", "void", "s.void", std::nullopt, std::nullopt},
     }};
     return table;
   }
@@ -327,6 +341,47 @@ namespace noria {
     const auto& table = typeKindTable();
     const auto index = static_cast<std::size_t>(kind);
     return index < table.size() ? &table[index] : nullptr;
+  }
+
+  // Null when the type is not an integer.
+  inline const IntegerTypeInfo* integerTypeInfo(const Type& type) {
+    const TypeKindInfo* info = typeKindInfo(type.kind());
+    return info != nullptr && info->integer ? &*info->integer : nullptr;
+  }
+
+  inline bool isIntegerType(const Type& type) {
+    return integerTypeInfo(type) != nullptr;
+  }
+
+  inline bool isUnsignedIntegerType(const Type& type) {
+    const IntegerTypeInfo* integer = integerTypeInfo(type);
+    return integer != nullptr && !integer->isSigned;
+  }
+
+  inline uint64_t integerMaxValue(const IntegerTypeInfo& integer) {
+    const uint32_t valueBits = integer.isSigned ? integer.bitWidth - 1 : integer.bitWidth;
+    return valueBits == 64 ? std::numeric_limits<uint64_t>::max()
+                           : (uint64_t{1} << valueBits) - 1;
+  }
+
+  inline bool integerLiteralFits(const ast::IntegerLiteral& literal,
+                                 const IntegerTypeInfo& integer) {
+    if (literal.negative) {
+      // A signed type reaches one further below zero than above it. A signed maximum is below
+      // 2^63, so adding one cannot wrap.
+      return integer.isSigned && literal.magnitude <= integerMaxValue(integer) + 1;
+    }
+    return literal.magnitude <= integerMaxValue(integer);
+  }
+
+  // An integer literal has the type it is expected to have when that is an integer type, and is
+  // i32 otherwise. The type checker and codegen both call this, so they give every literal the
+  // same type.
+  inline Type integerLiteralType(const std::optional<Type>& expectedType) {
+    if (expectedType && isIntegerType(*expectedType)) {
+      return *expectedType;
+    }
+    return Type::i32();
   }
 
   inline const std::array<ImplementationTagInfo, NUM_IMPLEMENTATION_TAGS>&

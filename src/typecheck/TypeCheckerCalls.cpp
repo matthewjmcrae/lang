@@ -170,6 +170,10 @@ namespace noria {
       return checkLenBuiltin(expressions, call);
     }
 
+    if (descriptor.id == BuiltinId::PrintInt) {
+      return checkPrintIntBuiltin(expressions, call);
+    }
+
     if (descriptor.id == BuiltinId::RtSizeof) {
       return checkRtSizeofBuiltin(call);
     }
@@ -219,6 +223,17 @@ namespace noria {
 
     throw CompileError(formatDiagnostic(call.arguments[0]->location, DiagnosticStage::TypeCheck,
                                         "len expects str or array, got " + actual.name()));
+  }
+
+  // print_int takes every integer type, so its one registry parameter kind does not describe it.
+  Type CallChecker::checkPrintIntBuiltin(ExpressionChecker& expressions,
+                                         const ast::CallExpression& call) {
+    const Type actual = expressions.checkRvalue(*call.arguments[0]);
+    if (!isIntegerType(actual)) {
+      throw CompileError(formatDiagnostic(call.arguments[0]->location, DiagnosticStage::TypeCheck,
+                                          "print_int expects an integer, got " + actual.name()));
+    }
+    return Type::voidType();
   }
 
   Type CallChecker::checkRtSizeofBuiltin(const ast::CallExpression& call) const {

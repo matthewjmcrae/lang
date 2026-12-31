@@ -22,7 +22,7 @@ namespace noria {
       const Type& type, SourceLocation location,
       const std::unordered_set<std::string>* allowedTypeParams, bool allowImplTags,
       bool allowInternalTypes) const {
-    if (type == Type::i32() || type == Type::f64() || type == Type::boolean() ||
+    if (isIntegerType(type) || type == Type::f64() || type == Type::boolean() ||
         type == Type::str())
       return;
 

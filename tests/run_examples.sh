@@ -228,6 +228,10 @@ grep -q "2:10: typecheck: unknown local variable 'missing'" \
   "${TEST_OUT_DIR}/unknown_variable.stderr"
 grep -q "typecheck: integer literal out of i32 range" \
   "${TEST_OUT_DIR}/integer_literal_overflow.stderr"
+grep -q "2:21: typecheck: integer literal out of ui32 range" \
+  "${TEST_OUT_DIR}/unsigned_literal_negative.stderr"
+grep -q "typecheck: integer literal out of ui8 range" \
+  "${TEST_OUT_DIR}/unsigned_literal_too_large.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got bool and bool" \
   "${TEST_OUT_DIR}/ordered_compare_bool.stderr"
 grep -q "typecheck: array element type cannot be a struct" \
@@ -341,7 +345,7 @@ grep -q "typecheck: integer shift count out of range (expected 0..31)" \
   "${TEST_OUT_DIR}/integer_shift_right_too_large_literal.stderr"
 
 phase "phase 2 io and cast diagnostics"
-grep -q "typecheck: print_int expects i32, got str" \
+grep -q "typecheck: print_int expects an integer, got str" \
   "${TEST_OUT_DIR}/print_int_wrong_type.stderr"
 grep -q "typecheck: expression statement must be a function call" \
   "${TEST_OUT_DIR}/bare_expression_statement.stderr"
@@ -620,6 +624,10 @@ run_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_negative_inf
 grep -q "fcmp ogt double" "${TEST_OUT_DIR}/cast_f64_to_i32_too_large.ll"
 grep -q "fcmp olt double" "${TEST_OUT_DIR}/cast_f64_to_i32_too_large.ll"
 grep -q "cast.fail" "${TEST_OUT_DIR}/cast_f64_to_i32_too_large.ll"
+
+phase "unsigned integers"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_literals.noria" \
+  "${ROOT_DIR}/examples/basic/unsigned_literals.expected"
 
 phase "phase 2 stdout acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/print_adjacent.noria" \

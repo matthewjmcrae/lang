@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unsigned_literal_too_large.noria:2:19: typecheck: integer literal out of ui8 range

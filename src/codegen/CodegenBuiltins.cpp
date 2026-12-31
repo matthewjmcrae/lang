@@ -88,7 +88,25 @@ namespace noria::codegen_detail {
                                             FunctionCodegenContext& context,
                                             const ExpressionEmitter& expressions) const {
     const Value argument = expressions.generateRvalue(*call.arguments[0], emitter, context);
-    emitter.line("call void @noria_print_int(i32 " + argument.text + ")");
+    if (argument.type == Type::i32()) {
+      emitter.line("call void @noria_print_int(i32 " + argument.text + ")");
+      return Value{"", Type::voidType()};
+    }
+
+    const IntegerTypeInfo* integer = integerTypeInfo(argument.type);
+    if (integer == nullptr || integer->isSigned) {
+      throw CompileError("codegen: print_int has no lowering for " + argument.type.name());
+    }
+
+    // Zero-extending to 64 bits keeps the value, and printf's %llu prints any of them.
+    std::string widened = argument.text;
+    if (integer->bitWidth < 64) {
+      widened = emitter.freshTemp();
+      emitter.line(widened + " = zext " + LLVMType(argument.type) + " " + argument.text +
+                   " to i64");
+    }
+    const std::string format = memory_.emitCStringPointer("%llu", emitter, context);
+    emitter.line("call i32 (ptr, ...) @printf(ptr " + format + ", i64 " + widened + ")");
     return Value{"", Type::voidType()};
   }
 

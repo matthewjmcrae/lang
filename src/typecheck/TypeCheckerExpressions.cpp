@@ -31,13 +31,12 @@ namespace noria {
         expectedType_(std::move(expectedType)) {}
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::IntegerLiteral& integer) {
-    const uint64_t largestMagnitude =
-        static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) + (integer.negative ? 1 : 0);
-    if (integer.magnitude > largestMagnitude) {
+    Type type = integerLiteralType(expectedType_);
+    if (!integerLiteralFits(integer, *integerTypeInfo(type))) {
       throw CompileError(formatDiagnostic(integer.location, DiagnosticStage::TypeCheck,
-                                          "integer literal out of i32 range"));
+                                          "integer literal out of " + type.name() + " range"));
     }
-    result_ = Type::i32();
+    result_ = std::move(type);
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::FloatLiteral&) {
