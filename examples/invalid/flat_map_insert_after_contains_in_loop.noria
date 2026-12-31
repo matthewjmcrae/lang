@@ -1,0 +1,16 @@
+import std::dictionary::{Dictionary, dictionary_contains, dictionary_insert, dictionary_new};
+
+// Each insert is written before the read, but the loop brings the next insert after it.
+fn main() -> i32 {
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  let repeats: i32 = 0;
+  let i: i32 = 0;
+  while i < 10 {
+    dictionary_insert(d, i % 3, i);
+    if dictionary_contains(d, i + 1) {
+      repeats = repeats + 1;
+    }
+    i = i + 1;
+  }
+  return repeats;
+}

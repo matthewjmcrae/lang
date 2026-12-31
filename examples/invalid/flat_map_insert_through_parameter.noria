@@ -1,0 +1,12 @@
+import std::dictionary::{Dictionary, dictionary_insert, dictionary_len, dictionary_new};
+
+fn fill(d: Dictionary<i32, i32, flat_map>) -> void {
+  dictionary_insert(d, 1, 10);
+  return;
+}
+
+fn main() -> i32 {
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  fill(d);
+  return dictionary_len(d);
+}

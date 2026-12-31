@@ -1,0 +1,28 @@
+import std::set::{Set, set_contains, set_insert, set_len, set_new, set_remove};
+
+fn main() -> i32 {
+  let seen: Set<i32, flat_set> = set_new(0);
+  let i: i32 = 0;
+  while i < 20 {
+    set_insert(seen, i % 10);
+    i = i + 1;
+  }
+
+  if set_len(seen) != 10 {
+    return 1;
+  }
+  if !set_contains(seen, 9) {
+    return 2;
+  }
+  set_remove(seen, 9);
+  if set_contains(seen, 9) {
+    return 3;
+  }
+  if !seen[8] {
+    return 4;
+  }
+  if set_len(seen) != 9 {
+    return 5;
+  }
+  return 0;
+}

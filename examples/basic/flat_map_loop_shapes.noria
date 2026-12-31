@@ -1,0 +1,39 @@
+import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_new};
+
+// A map declared inside a loop body is a new map on every iteration, so reading it at the end of
+// one iteration does not seal the next iteration's map.
+fn per_iteration_total() -> i32 {
+  let total: i32 = 0;
+  let i: i32 = 0;
+  while i < 3 {
+    let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+    dictionary_insert(d, i, i * 10);
+    total = total + dictionary_get(d, i);
+    i = i + 1;
+  }
+  return total;
+}
+
+// The read is on a path that leaves the function, so no later iteration inserts after it.
+fn fill_until(limit: i32) -> i32 {
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  let i: i32 = 0;
+  while i < 100 {
+    dictionary_insert(d, i, i + 1);
+    if i == limit {
+      return dictionary_get(d, limit);
+    }
+    i = i + 1;
+  }
+  return -1;
+}
+
+fn main() -> i32 {
+  if per_iteration_total() != 30 {
+    return 1;
+  }
+  if fill_until(5) != 6 {
+    return 2;
+  }
+  return 0;
+}

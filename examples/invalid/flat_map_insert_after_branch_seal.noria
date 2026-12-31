@@ -1,0 +1,16 @@
+import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_new};
+
+fn fill(check: bool) -> i32 {
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  dictionary_insert(d, 1, 10);
+  let seen: i32 = 0;
+  if check {
+    seen = dictionary_get(d, 1);
+  }
+  dictionary_insert(d, 2, 20);
+  return seen;
+}
+
+fn main() -> i32 {
+  return fill(true);
+}

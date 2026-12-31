@@ -1,0 +1,11 @@
+import std::dictionary::{Dictionary, dictionary_insert, dictionary_len, dictionary_new};
+
+struct Index {
+  entries: Dictionary<i32, i32, flat_map>;
+}
+
+fn main() -> i32 {
+  let index: Index;
+  dictionary_insert(index.entries, 1, 10);
+  return dictionary_len(index.entries);
+}
