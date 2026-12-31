@@ -195,6 +195,7 @@ Put every finding in exactly one class:
 | --- | --- | --- |
 | **Fix** | An `AGENTS.md` rule broken in the PR's own lines. A confirmed bug. A new test that cannot fail. Clear over-engineering or an anti-pattern with an obvious, small fix. A doc the PR should have updated | Fix it in a stacked PR (Step 5) |
 | **Needs Matt** | A decision on architecture, language design or the ownership model, whether the PR made it or the fix would need it. A missing or unlisted handoff. A fix that is large, or that means choosing between designs. A PR that should be split. A weak or inaccurate PR description. Commit history that only a force-push could repair. Failing CI you cannot explain. A suspicion you could not confirm. An existing test you think is wrong | Report it in chat (Step 7). Nothing on GitHub |
+| **Confirm** | A point that is fine as it stands and needs only Matt's yes. A decision the PR says Matt made, which the issue does not record. A handoff the PR lists correctly. An existing test whose expectation the PR changed, with the reason given. Anything the PR itself asks Matt to confirm | Report it in chat (Step 7), with what you checked. Nothing on GitHub. It does not stop the PR from being ready |
 | **Nit** | Taste: a name you would have chosen differently, wording, ordering | Report it in chat, briefly. Nothing on GitHub |
 
 A finding is a **Fix** only if both of these are true:
@@ -202,7 +203,12 @@ A finding is a **Fix** only if both of these are true:
 - You can quote the `AGENTS.md` rule it breaks, or show the input that fails.
 - The fix is on the "Do it yourself" list in `AGENTS.md`: it follows a pattern already in the repo, and you are sure it is right.
 
-If you are unsure between Fix and Needs Matt, choose Needs Matt. If you are unsure between Fix and Nit, choose Nit.
+A finding is a **Confirm** only if both of these are true:
+
+- You checked it and found nothing wrong with it.
+- If Matt says yes, the PR can merge without any change.
+
+If you are unsure between Fix and Needs Matt, or between Confirm and Needs Matt, choose Needs Matt. If you are unsure between Fix and Nit, choose Nit.
 
 ## Step 5: open the stacked PR
 
@@ -270,7 +276,7 @@ printf '%s\t%s\t%s\t%s\t%s\n' <N> <headRefOid> <status> <stacked PR number, or -
 
 | Status | When |
 | --- | --- |
-| `ready` | No Fix and no Needs Matt findings, and CI passes. Nits alone still mean `ready` |
+| `ready` | No Fix and no Needs Matt findings, and CI passes. A PR with only Confirm findings and nits is still `ready` |
 | `stacked` | You opened or updated a stacked PR |
 | `needs-matt` | There are Needs Matt findings and no stacked PR |
 | `stacked+needs-matt` | Both |
@@ -285,6 +291,7 @@ End with this report as your final message. It is for Matt, so write each item s
 | PR | Title | Status | Stacked PR | CI |
 | --- | --- | --- | --- | --- |
 | #<N> | <title> | Ready for human review | | pass |
+| #<N> | <title> | Ready for human review, <count> to confirm | | pass |
 | #<N> | <title> | Changes stacked | #<M>, <count> changes | pass |
 | #<N> | <title> | Needs Matt | | failing |
 | #<N> | <title> | Changes stacked, needs Matt | #<M>, <count> changes | pass |
@@ -297,6 +304,13 @@ End with this report as your final message. It is for Matt, so write each item s
 
 1. **<the decision or problem, in one line>** (`<path>:<line>`)
    <Why it matters. The options, and the one you recommend.>
+
+## To confirm
+
+### #<N> <title>
+
+1. **<what Matt is confirming, in one line>** (`<path>:<line>`)
+   <What you checked. What would have to change if his answer is no.>
 
 ## Nits
 
