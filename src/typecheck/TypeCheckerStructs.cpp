@@ -234,16 +234,21 @@ namespace noria {
 
   void StructChecker::checkStructAcyclic(const std::string& structName,
                                        SourceLocation location) const {
+    // Three-colour DFS: structs on `stack` are being walked, structs in `finished` were fully
+    // walked without reaching a cycle, and the rest are unvisited. Skipping finished structs walks
+    // a struct reached by several paths once, not once per path.
     std::vector<const std::string*> stack;
-    std::unordered_set<std::string> visiting;
+    std::vector<const std::string*> finished;
 
     const auto visitStruct = [&](const auto& visitStructRef, const std::string& name) -> void {
       if (!environment().structs.contains(name)) {
         return;
       }
 
-      if (!visiting.insert(name).second)
+      if (std::any_of(finished.begin(), finished.end(),
+                      [&](const std::string* finishedName) { return *finishedName == name; })) {
         return;
+      }
 
       stack.push_back(&name);
       if (stack.size() > environment().structs.size()) {
@@ -265,7 +270,7 @@ namespace noria {
       }
 
       stack.pop_back();
-      visiting.erase(name);
+      finished.push_back(&name);
     };
 
     visitStruct(visitStruct, structName);
