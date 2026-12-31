@@ -74,7 +74,7 @@ The compiler facade in `include/noria/Compiler.hpp` exposes `StopAfter::Tokens`,
 
 ### Owned AST plus visitor-based passes
 
-AST child nodes use `std::unique_ptr`, making tree ownership explicit and allowing whole modules/functions to be moved through the pipeline. `AstVisitor` and `AstMutator` provide shared dispatch for printing, cloning, semantic passes, code generation, specialization rewriting, and cache sizing.
+AST child nodes use `std::unique_ptr`, making tree ownership explicit and allowing whole modules/functions to be moved through the pipeline. `AstVisitor` and `AstMutator` provide shared dispatch for printing, cloning, ADT defaulting, semantic passes, code generation, specialization rewriting, and cache sizing.
 
 The important choice is not “visitor everywhere”; it is one exhaustively checked node vocabulary. Pass-local adapters such as expression-only and statement-only visitors keep invalid node categories obvious, while targeted structural algorithms, return-flow inspection, for example, can still use direct traversal when that is clearer.
 
