@@ -1,0 +1,44 @@
+// INVALID_INPUT from functions that return a standard container, or a struct that holds one.
+// The caller receives the return type's default value, so the compiler must be able to build
+// an empty container even though the program never declares one with `let name: Type;`.
+import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
+
+struct Batch {
+  items: Sequence<i32>;
+  label: str;
+}
+
+fn non_empty(items: Sequence<i32>) -> Sequence<i32> {
+  if sequence_len(items) == 0 {
+    return INVALID_INPUT;
+  }
+  return items;
+}
+
+// `?` returns this function's own default value: a `Batch` with an empty sequence.
+fn batch_of(items: Sequence<i32>) -> Batch {
+  let checked = non_empty(items)?;
+  return Batch { items: checked, label: "batch of " };
+}
+
+[[allvalid]] fn show(items: Sequence<i32>) -> void {
+  let batch = batch_of(items);
+  if INVALID(batch) {
+    print("no batch");
+    println();
+    return;
+  }
+  print(batch.label);
+  print_int(sequence_len(batch.items));
+  println();
+  return;
+}
+
+fn main() -> i32 {
+  let items: Sequence<i32> = sequence_new(0);
+  show(items);
+  sequence_push(items, 4);
+  sequence_push(items, 5);
+  show(items);
+  return 0;
+}

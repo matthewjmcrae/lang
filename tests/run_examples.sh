@@ -660,6 +660,8 @@ run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria
   "${ROOT_DIR}/examples/basic/invalid_input_propagate.expected"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_owned.noria" \
   "${ROOT_DIR}/examples/basic/invalid_input_owned.expected"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_container.noria" \
+  "${ROOT_DIR}/examples/basic/invalid_input_container.expected"
 # Only a function that can return INVALID_INPUT pays for the flag: it returns { i1, T }
 # (i1 alone for void), and an [[allvalid]] function keeps its plain signature.
 grep -Fq 'define { i1, i32 } @half(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
@@ -667,6 +669,7 @@ grep -Fq 'define i1 @require_positive(i32' "${TEST_OUT_DIR}/invalid_input_check.
 grep -Fq 'define i32 @half_or_zero(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
 run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_owned.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_container.noria"
 run_noria_test_stdout "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.noria" \
   "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.expected" 1
 
