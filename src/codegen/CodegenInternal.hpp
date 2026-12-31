@@ -310,7 +310,10 @@ namespace noria::codegen_detail {
     Value generateIndexExpression(
         const ast::IndexExpression&, IREmitter&, FunctionCodegenContext&,
         LLVMGenerator::OwnershipMode ownership = LLVMGenerator::OwnershipMode::Own) const;
-    Value emitCheckedF64ToI32Cast(const Value&, IREmitter&, FunctionCodegenContext&) const;
+    Value emitCheckedF64ToIntegerCast(const Value&, const Type& targetType, IREmitter&,
+                                      FunctionCodegenContext&) const;
+    Value emitCheckedIntegerCast(const Value&, const Type& targetType, IREmitter&,
+                                 FunctionCodegenContext&) const;
     const ModuleEmitter& module() const { return *module_; }
 
     const MemoryEmitter& memory_;

@@ -426,6 +426,16 @@ namespace noria {
     return operandHint;
   }
 
+  // A cast converts from its operand's own type, so only a literal operand takes the target type:
+  // `4000000000 as ui32` is range-checked as a ui32, not as an i32.
+  inline std::optional<Type> castOperandHint(const ast::CastExpression& cast) {
+    if (dynamic_cast<const ast::IntegerLiteral*>(cast.expression.get()) != nullptr &&
+        isIntegerType(cast.targetType)) {
+      return cast.targetType;
+    }
+    return std::nullopt;
+  }
+
   // A lone integer literal on the left is checked after the right operand, so `1 + x` works like
   // `x + 1`. A literal emits no instructions, so codegen still evaluates in source order.
   inline bool rightOperandFirst(const ast::BinaryExpression& binary) {

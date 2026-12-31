@@ -640,6 +640,14 @@ run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_divide_zero_runtime
   "integer division by zero"
 run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_shift_too_large_runtime.noria" 70 \
   "integer shift count out of range (expected 0..7)"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_casts.noria" \
+  "${ROOT_DIR}/examples/basic/unsigned_casts.expected"
+run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_cast_negative_runtime.noria" 70 \
+  "invalid i32 to ui32 cast"
+run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_cast_narrow_runtime.noria" 70 \
+  "invalid ui32 to ui8 cast"
+run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_cast_f64_runtime.noria" 70 \
+  "invalid f64 to ui64 cast"
 
 phase "phase 2 stdout acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/print_adjacent.noria" \
@@ -1296,6 +1304,10 @@ if [[ -n "${CLANG}" ]]; then
     run_optimized_native_failure_test \
       "${ROOT_DIR}/examples/basic/unsigned_shift_too_large_runtime.noria" \
       70 "integer shift count out of range (expected 0..7)"
+    run_optimized_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_casts.noria" \
+      "${ROOT_DIR}/examples/basic/unsigned_casts.expected"
+    run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_cast_f64_runtime.noria" \
+      70 "invalid f64 to ui64 cast"
 
     phase "optimized f64 NaN inequality"
     run_optimized_native_exit_test "${ROOT_DIR}/examples/basic/float_nan_not_equal.noria" 0

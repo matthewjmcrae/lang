@@ -9,6 +9,7 @@
 #include "CodegenSupport.hpp"
 #include <array>
 #include <charconv>
+#include <cmath>
 #include <limits>
 #include <sstream>
 #include <stdint.h>
@@ -279,12 +280,16 @@ namespace noria::codegen_detail {
     return Value{result, Type::i32()};
   }
 
-  Value ExpressionEmitter::emitCheckedF64ToI32Cast(const Value& source, IREmitter& emitter,
-                                                   FunctionCodegenContext& context) const {
-    constexpr double minimumInput =
-        static_cast<double>(std::numeric_limits<int32_t>::min()) - 1.0;
-    constexpr double maximumInput =
-        static_cast<double>(std::numeric_limits<int32_t>::max()) + 1.0;
+  Value ExpressionEmitter::emitCheckedF64ToIntegerCast(const Value& source,
+                                                       const Type& targetType,
+                                                       IREmitter& emitter,
+                                                       FunctionCodegenContext& context) const {
+    const IntegerTypeInfo& integer = *integerTypeInfo(targetType);
+    // The input must truncate into the target's range, so it must lie strictly between one
+    // below the minimum and one above the maximum. A double holds both bounds exactly.
+    const uint32_t valueBits = integer.isSigned ? integer.bitWidth - 1 : integer.bitWidth;
+    const double maximumInput = std::ldexp(1.0, static_cast<int>(valueBits));
+    const double minimumInput = integer.isSigned ? -maximumInput - 1.0 : -1.0;
 
     const std::string aboveMinimum = emitter.freshTemp();
     emitter.line(aboveMinimum + " = fcmp ogt double " + source.text + ", " +
@@ -294,41 +299,100 @@ namespace noria::codegen_detail {
                  formatLLVMFloatLiteral(maximumInput));
     const std::string inRange = emitter.freshTemp();
     emitter.line(inRange + " = and i1 " + aboveMinimum + ", " + belowMaximum);
-    memory_.emitTrapUnless(inRange, "cast", emitter, context, "invalid f64 to i32 cast\n");
+    memory_.emitTrapUnless(inRange, "cast", emitter, context,
+                           "invalid f64 to " + targetType.name() + " cast\n");
 
     const std::string result = emitter.freshTemp();
-    emitter.line(result + " = fptosi double " + source.text + " to i32");
-    return Value{result, Type::i32()};
+    emitter.line(result + " = " + (integer.isSigned ? "fptosi" : "fptoui") + " double " +
+                 source.text + " to " + LLVMType(targetType));
+    return Value{result, targetType};
+  }
+
+  Value ExpressionEmitter::emitCheckedIntegerCast(const Value& source, const Type& targetType,
+                                                  IREmitter& emitter,
+                                                  FunctionCodegenContext& context) const {
+    const IntegerTypeInfo& from = *integerTypeInfo(source.type);
+    const IntegerTypeInfo& to = *integerTypeInfo(targetType);
+    const std::string fromType = LLVMType(source.type);
+
+    // The value fits when it is within the target's minimum and maximum, compared in the source
+    // type. Each bound is checked only when the source can go past it.
+    std::string inRange;
+    const auto requireInRange = [&](const std::string& check) {
+      if (inRange.empty()) {
+        inRange = check;
+        return;
+      }
+      const std::string both = emitter.freshTemp();
+      emitter.line(both + " = and i1 " + inRange + ", " + check);
+      inRange = both;
+    };
+    if (from.isSigned && (!to.isSigned || to.bitWidth < from.bitWidth)) {
+      const std::string minimum =
+          to.isSigned ? "-" + std::to_string(integerMaxValue(to) + 1) : "0";
+      const std::string aboveMinimum = emitter.freshTemp();
+      emitter.line(aboveMinimum + " = icmp sge " + fromType + " " + source.text + ", " + minimum);
+      requireInRange(aboveMinimum);
+    }
+    if (integerMaxValue(from) > integerMaxValue(to)) {
+      const std::string belowMaximum = emitter.freshTemp();
+      emitter.line(belowMaximum + " = icmp " + (from.isSigned ? "sle " : "ule ") + fromType + " " +
+                   source.text + ", " + std::to_string(integerMaxValue(to)));
+      requireInRange(belowMaximum);
+    }
+    if (!inRange.empty()) {
+      memory_.emitTrapUnless(inRange, "cast", emitter, context,
+                             "invalid " + source.type.name() + " to " + targetType.name() +
+                                 " cast\n");
+    }
+
+    if (to.bitWidth == from.bitWidth) {
+      return Value{source.text, targetType};
+    }
+    const std::string result = emitter.freshTemp();
+    const std::string conversion =
+        to.bitWidth < from.bitWidth ? "trunc" : (from.isSigned ? "sext" : "zext");
+    emitter.line(result + " = " + conversion + " " + fromType + " " + source.text + " to " +
+                 LLVMType(targetType));
+    return Value{result, targetType};
   }
 
   Value ExpressionEmitter::generateCastExpression(const ast::CastExpression& cast,
                                                   IREmitter& emitter,
                                                   FunctionCodegenContext& context) const {
-    const Value source = generateRvalue(*cast.expression, emitter, context);
+    const Value source = generateRvalue(*cast.expression, emitter, context, castOperandHint(cast));
     const Type targetType = cast.targetType;
 
     if (source.type == targetType)
       return source;
 
-    if (source.type == Type::i32() && targetType == Type::f64()) {
+    const IntegerTypeInfo* sourceInteger = integerTypeInfo(source.type);
+    const IntegerTypeInfo* targetInteger = integerTypeInfo(targetType);
+
+    if (sourceInteger != nullptr && targetInteger != nullptr) {
+      return emitCheckedIntegerCast(source, targetType, emitter, context);
+    }
+
+    if (sourceInteger != nullptr && targetType == Type::f64()) {
       const std::string result = emitter.freshTemp();
-      emitter.line(result + " = sitofp i32 " + source.text + " to double");
+      emitter.line(result + " = " + (sourceInteger->isSigned ? "sitofp " : "uitofp ") +
+                   LLVMType(source.type) + " " + source.text + " to double");
       return Value{result, Type::f64()};
     }
 
-    if (source.type == Type::f64() && targetType == Type::i32()) {
-      return emitCheckedF64ToI32Cast(source, emitter, context);
+    if (source.type == Type::f64() && targetInteger != nullptr) {
+      return emitCheckedF64ToIntegerCast(source, targetType, emitter, context);
     }
 
-    if (source.type == Type::boolean() && targetType == Type::i32()) {
+    if (source.type == Type::boolean() && targetInteger != nullptr) {
       const std::string result = emitter.freshTemp();
-      emitter.line(result + " = zext i1 " + source.text + " to i32");
-      return Value{result, Type::i32()};
+      emitter.line(result + " = zext i1 " + source.text + " to " + LLVMType(targetType));
+      return Value{result, targetType};
     }
 
-    if (source.type == Type::i32() && targetType == Type::boolean()) {
+    if (sourceInteger != nullptr && targetType == Type::boolean()) {
       const std::string result = emitter.freshTemp();
-      emitter.line(result + " = icmp ne i32 " + source.text + ", 0");
+      emitter.line(result + " = icmp ne " + LLVMType(source.type) + " " + source.text + ", 0");
       return Value{result, Type::boolean()};
     }
 

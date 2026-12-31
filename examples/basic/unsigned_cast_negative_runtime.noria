@@ -1,0 +1,5 @@
+fn main() -> i32 {
+  let negative: i32 = -1;
+  print_int(negative as ui32);
+  return 0;
+}

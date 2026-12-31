@@ -1,0 +1,27 @@
+fn main() -> i32 {
+  let small: ui8 = 200;
+  print_int(small as i32);
+  println();
+  let big: ui32 = 4000000000;
+  print_int(big as ui64);
+  println();
+  let positive: i32 = 70000;
+  print_int(positive as ui64);
+  println();
+  let fits: ui64 = 255;
+  print_int(fits as ui8);
+  println();
+  print_int(4000000000 as ui32);
+  println();
+  print_float(big as f64);
+  println();
+  print_int(3999999999.5 as ui32);
+  println();
+  print_int(true as ui16);
+  println();
+  if big as bool {
+    print("nonzero");
+  }
+  println();
+  return 0;
+}

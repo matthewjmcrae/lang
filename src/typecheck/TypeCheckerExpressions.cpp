@@ -365,7 +365,8 @@ namespace noria {
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CastExpression& castExpression) {
-    const Type sourceType = state_.checkRvalue(*castExpression.expression);
+    const Type sourceType =
+        state_.checkRvalue(*castExpression.expression, castOperandHint(castExpression));
     const bool allowInternal = state_.isStdlibContext();
     state_.requireKnownType(castExpression.targetType, castExpression.location, nullptr, false,
                               allowInternal);
@@ -381,20 +382,16 @@ namespace noria {
       return;
     }
 
-    if (sourceType == Type::i32() && targetType == Type::f64()) {
-      result_ = Type::f64();
-      return;
-    }
-    if (sourceType == Type::f64() && targetType == Type::i32()) {
-      result_ = Type::i32();
-      return;
-    }
-    if (sourceType == Type::boolean() && targetType == Type::i32()) {
-      result_ = Type::i32();
-      return;
-    }
-    if (sourceType == Type::i32() && targetType == Type::boolean()) {
-      result_ = Type::boolean();
+    // An integer converts to any integer type, f64 or bool, and back. Codegen traps when the
+    // value does not fit the target.
+    const bool sourceIsInteger = isIntegerType(sourceType);
+    const bool targetIsInteger = isIntegerType(targetType);
+    const bool convertible = sourceIsInteger ? targetIsInteger || targetType == Type::f64() ||
+                                                   targetType == Type::boolean()
+                                             : targetIsInteger && (sourceType == Type::f64() ||
+                                                                   sourceType == Type::boolean());
+    if (convertible) {
+      result_ = targetType;
       return;
     }
 
