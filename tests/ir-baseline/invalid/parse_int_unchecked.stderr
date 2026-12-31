@@ -1,0 +1,1 @@
+noria: error: examples/invalid/parse_int_unchecked.noria:3:16: typecheck: result of 'parse_int' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)'

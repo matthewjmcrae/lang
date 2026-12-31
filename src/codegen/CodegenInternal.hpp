@@ -233,6 +233,8 @@ namespace noria::codegen_detail {
                          const ExpressionEmitter&) const;
     Value emitLenBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                          const ExpressionEmitter&) const;
+    Value emitParseIntBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
+                              const ExpressionEmitter&) const;
     Value emitAssertBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                             const ExpressionEmitter&) const;
     Value emitInvalidBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
@@ -288,6 +290,9 @@ namespace noria::codegen_detail {
         const ast::Expression&, IREmitter&, FunctionCodegenContext&,
         std::optional<Type> expectedType = std::nullopt,
         LLVMGenerator::OwnershipMode ownership = LLVMGenerator::OwnershipMode::Own) const;
+    std::string splitInvalidInputResult(const ast::CallExpression&, const Type&,
+                                        const std::string&, IREmitter&,
+                                        FunctionCodegenContext&) const;
 
   private:
     class ExpressionVisitor final : public internal::ExpressionOnlyVisitor {
@@ -347,9 +352,6 @@ namespace noria::codegen_detail {
         const ast::IndexExpression&, IREmitter&, FunctionCodegenContext&,
         LLVMGenerator::OwnershipMode ownership = LLVMGenerator::OwnershipMode::Own) const;
     Value emitCheckedF64ToI32Cast(const Value&, IREmitter&, FunctionCodegenContext&) const;
-    std::string splitInvalidInputResult(const ast::CallExpression&, const Type&,
-                                        const std::string&, IREmitter&,
-                                        FunctionCodegenContext&) const;
     const ModuleEmitter& module() const { return *module_; }
 
     const MemoryEmitter& memory_;

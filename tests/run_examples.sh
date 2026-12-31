@@ -264,6 +264,8 @@ grep -q "typecheck: '?' inside a larger expression needs every value in it to be
   "${TEST_OUT_DIR}/invalid_input_propagate_owned_operand.stderr"
 grep -q "3:23: typecheck: 'INVALID(n)' is only allowed as the condition of the 'if' directly after 'n' is assigned from a call that can return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_check_outside_if.stderr"
+grep -q "3:16: typecheck: result of 'parse_int' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)'\$" \
+  "${TEST_OUT_DIR}/parse_int_unchecked.stderr"
 grep -q "typecheck: integer literal out of i32 range" \
   "${TEST_OUT_DIR}/integer_literal_overflow.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got bool and bool" \
@@ -667,6 +669,11 @@ grep -Fq 'define i1 @require_positive(i32' "${TEST_OUT_DIR}/invalid_input_check.
 grep -Fq 'define i32 @half_or_zero(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
 run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_owned.noria"
+# parse_int is a builtin that can return INVALID_INPUT, so it is checked and propagated like a
+# user function. Its runtime helper returns the same { i1, i32 } pair.
+run_native_stdout_test "${ROOT_DIR}/examples/basic/parse_int.noria" \
+  "${ROOT_DIR}/examples/basic/parse_int.expected"
+run_leak_check "${ROOT_DIR}/examples/basic/parse_int.noria"
 run_noria_test_stdout "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.noria" \
   "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.expected" 1
 

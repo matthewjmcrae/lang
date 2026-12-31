@@ -1,0 +1,62 @@
+// parse_int turns text into an i32. Text that is not a whole number in the i32 range gives
+// INVALID_INPUT, so the caller must check the result like any call that can return it.
+[[allvalid]] fn show(text: str) -> void {
+  let value = parse_int(text);
+  if INVALID(value) {
+    print("invalid");
+    println();
+    return;
+  }
+  print_int(value);
+  println();
+  return;
+}
+
+// `?` hands the INVALID_INPUT on to the caller.
+fn sum(a: str, b: str) -> i32 {
+  let first = parse_int(a)?;
+  let second = parse_int(b)?;
+  return first + second;
+}
+
+fn main() -> i32 {
+  show("0");
+  show("42");
+  show("-17");
+  show("007");
+  show("2147483647");
+  show("-2147483648");
+  // One past each end of the i32 range, and far past what an i64 can hold.
+  show("2147483648");
+  show("-2147483649");
+  show("99999999999999999999999");
+  // Only an optional '-' followed by digits is a number.
+  show("");
+  show("-");
+  show("12a");
+  show(" 5");
+  show("5 ");
+  show("+5");
+  show("--5");
+  show("1.5");
+  // A temporary string argument is released after the call.
+  show("1" + "2");
+
+  let total = sum("40", "2");
+  if INVALID(total) {
+    total = -1;
+  }
+  print_int(total);
+  println();
+  let bad = sum("40", "x");
+  if INVALID(bad) {
+    bad = -1;
+  }
+  print_int(bad);
+  println();
+  if INVALID(parse_int("7" + "x")) {
+    print("checked directly");
+    println();
+  }
+  return 0;
+}

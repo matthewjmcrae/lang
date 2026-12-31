@@ -1,0 +1,5 @@
+// parse_int can return INVALID_INPUT, so its result cannot be used as an ordinary value.
+fn main() -> i32 {
+  let n: i32 = parse_int("5") + 1;
+  return n;
+}
