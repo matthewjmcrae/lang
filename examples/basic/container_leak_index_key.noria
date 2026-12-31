@@ -1,0 +1,48 @@
+import std::dictionary::{Dictionary, dictionary_contains, dictionary_len, dictionary_new};
+import std::set::{Set, set_insert, set_new};
+
+fn check_dictionary_key() -> i32 {
+  let d: Dictionary<str, i32, hashmap> = dictionary_new("", 0);
+  d["ab"] = 5;
+  let key: str = "a" + "b";
+  if d[key] != 5 {
+    return 1;
+  }
+  let missing: str = "c" + "d";
+  if d[missing] != 0 {
+    return 2;
+  }
+  if dictionary_len(d) != 2 || !dictionary_contains(d, "cd") {
+    return 3;
+  }
+  if d["a" + "b"] != 5 {
+    return 4;
+  }
+  return 0;
+}
+
+fn check_set_key() -> i32 {
+  let s: Set<str, hashmap> = set_new("");
+  set_insert(s, "pear");
+  let key: str = "pe" + "ar";
+  if !s[key] {
+    return 1;
+  }
+  if !s["pe" + "ar"] {
+    return 2;
+  }
+  if s["pl" + "um"] {
+    return 3;
+  }
+  return 0;
+}
+
+fn main() -> i32 {
+  if check_dictionary_key() != 0 {
+    return 1;
+  }
+  if check_set_key() != 0 {
+    return 2;
+  }
+  return 0;
+}
