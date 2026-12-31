@@ -7,6 +7,8 @@
 #   tests/fuzz/fuzz.sh run [seconds]    fuzz; seconds overrides max_total_time. Seeds first
 #                                       if there is no working corpus yet
 #   tests/fuzz/fuzz.sh replay           run every checked-in input once, with no mutation
+#   tests/fuzz/fuzz.sh minimize <file>  shrink a crash input for 60 seconds; the smaller
+#                                       inputs are written next to the other findings
 #
 # Limits come from tests/fuzz/compile_fuzzer.options, the only place they are written.
 #
@@ -40,11 +42,12 @@ FUZZER="${FUZZ_BUILD_DIR}/${FUZZER_NAME}"
 OPTIONS_FILE="${ROOT_DIR}/tests/fuzz/compile_fuzzer.options"
 DICTIONARY="${ROOT_DIR}/tests/fuzz/noria.dict"
 SEED_DIR="${ROOT_DIR}/tests/fuzz/corpus"
+REGRESSION_DIR="${ROOT_DIR}/tests/fuzz/regressions"
 WORK_CORPUS_DIR="${FUZZ_BUILD_DIR}/corpus${target_suffix}"
 CRASH_DIR="${FUZZ_BUILD_DIR}/crashes${target_suffix}"
 
 usage() {
-  echo "usage: $0 build | seed | run [seconds] | replay" >&2
+  echo "usage: $0 build | seed | run [seconds] | replay | minimize <file>" >&2
   exit 2
 }
 
@@ -142,7 +145,20 @@ replay() {
   require_fuzzer
   load_flags no-time-limit
   mkdir -p "${CRASH_DIR}"
-  "${FUZZER}" "${flags[@]}" "-artifact_prefix=${CRASH_DIR}/" -runs=0 "${SEED_DIR}"
+  "${FUZZER}" "${flags[@]}" "-artifact_prefix=${CRASH_DIR}/" -runs=0 "${SEED_DIR}" \
+    "${REGRESSION_DIR}"
+}
+
+minimize() {
+  require_fuzzer
+  [[ -f "$1" ]] || {
+    echo "fuzz: no such crash input: $1" >&2
+    exit 2
+  }
+  load_flags no-time-limit
+  mkdir -p "${CRASH_DIR}"
+  "${FUZZER}" "${flags[@]}" "-artifact_prefix=${CRASH_DIR}/" -minimize_crash=1 \
+    -max_total_time=60 "$1"
 }
 
 case "${1:-}" in
@@ -161,6 +177,10 @@ case "${1:-}" in
   replay)
     [[ $# -eq 1 ]] || usage
     replay
+    ;;
+  minimize)
+    [[ $# -eq 2 ]] || usage
+    minimize "$2"
     ;;
   *) usage ;;
 esac

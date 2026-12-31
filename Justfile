@@ -48,7 +48,8 @@ fuzz-ir seconds="":
     FUZZ_TARGET=ir FUZZ_BUILD_DIR={{fuzz_build_dir}} LLVM_BIN={{llvm_bin}} tests/fuzz/fuzz.sh build
     FUZZ_TARGET=ir FUZZ_BUILD_DIR={{fuzz_build_dir}} tests/fuzz/fuzz.sh run {{seconds}}
 
-# Build the fuzzer and run every checked-in fuzz input once, with no mutation. CI runs this.
+# Build the fuzzer and run every checked-in fuzz input once (seeds and regression inputs),
+# with no mutation. CI runs this.
 fuzz-replay:
     FUZZ_BUILD_DIR={{fuzz_build_dir}} LLVM_BIN={{llvm_bin}} tests/fuzz/fuzz.sh build
     FUZZ_BUILD_DIR={{fuzz_build_dir}} tests/fuzz/fuzz.sh replay
