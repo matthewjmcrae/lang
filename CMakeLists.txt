@@ -124,6 +124,7 @@ noria_configure_executable(type_representation_test)
 
 add_executable(builtin_registry_test
   tests/builtin_registry_test.cpp
+  src/Diagnostic.cpp
   src/Types.cpp
 )
 

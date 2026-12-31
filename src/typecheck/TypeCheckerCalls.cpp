@@ -100,7 +100,13 @@ namespace noria {
 
     Substitution substitution;
     for (const auto& typeParam : selected->typeParams) {
-      substitution.emplace(typeParam.name, bindings.at(typeParam.name));
+      const auto binding = bindings.find(typeParam.name);
+      if (binding == bindings.end()) [[unlikely]] {
+        internalError(DiagnosticStage::TypeCheck, "generic call to '" + call.callee +
+                                                      "' has no binding for type parameter '" +
+                                                      typeParam.name + "'");
+      }
+      substitution.emplace(typeParam.name, binding->second);
     }
 
     relations_.checkSpecializationConstraints(call.callee, typeArgs, call.location);
