@@ -1,5 +1,6 @@
 #include "noria/ModuleResolver.hpp"
 
+#include "internal/AstVisitorAdapters.hpp"
 #include "noria/AstClone.hpp"
 #include "noria/CompilerCache.hpp"
 #include "noria/Diagnostic.hpp"
@@ -52,83 +53,42 @@ namespace noria {
       }
     }
 
-    void normalizeExpression(ast::Expression& expression, const SymbolOrigins& symbolOrigins);
+    // Expands omitted implementation tags in the types written inside a function body. The base
+    // class visits every node kind, so a new kind is reached without changes here. Only a kind
+    // that carries its own Type needs an override: today that is let, cast and struct literal.
+    class DefaultImplementationMutator final : public internal::RecursiveAstMutator {
+    public:
+      explicit DefaultImplementationMutator(const SymbolOrigins& symbolOrigins)
+          : symbolOrigins_(symbolOrigins) {}
 
-    void normalizeStatement(ast::Statement& statement, const SymbolOrigins& symbolOrigins);
+      void normalizeFunctionBody(ast::Function& function) { visitStatements(function.body); }
 
-    void normalizeExpressionList(
-        std::vector<std::unique_ptr<ast::Expression>>& expressions,
-        const SymbolOrigins& symbolOrigins) {
-      for (auto& expression : expressions) {
-        normalizeExpression(*expression, symbolOrigins);
+      void visit(ast::LetStatement& node) override {
+        if (node.declaredType) {
+          normalizeType(*node.declaredType, symbolOrigins_);
+        }
+        RecursiveAstMutator::visit(node);
       }
-    }
 
-    void normalizeStatementList(std::vector<std::unique_ptr<ast::Statement>>& statements,
-                                const SymbolOrigins& symbolOrigins) {
-      for (auto& statement : statements) {
-        normalizeStatement(*statement, symbolOrigins);
+      void visit(ast::CastExpression& node) override {
+        normalizeType(node.targetType, symbolOrigins_);
+        RecursiveAstMutator::visit(node);
       }
-    }
 
-    void normalizeExpression(ast::Expression& expression, const SymbolOrigins& symbolOrigins) {
-      if (auto* cast = dynamic_cast<ast::CastExpression*>(&expression)) {
-        normalizeType(cast->targetType, symbolOrigins);
-        normalizeExpression(*cast->expression, symbolOrigins);
-      } else if (auto* unary = dynamic_cast<ast::UnaryExpression*>(&expression)) {
-        normalizeExpression(*unary->operand, symbolOrigins);
-      } else if (auto* binary = dynamic_cast<ast::BinaryExpression*>(&expression)) {
-        normalizeExpression(*binary->left, symbolOrigins);
-        normalizeExpression(*binary->right, symbolOrigins);
-      } else if (auto* call = dynamic_cast<ast::CallExpression*>(&expression)) {
-        normalizeExpressionList(call->arguments, symbolOrigins);
-      } else if (auto* array = dynamic_cast<ast::ArrayLiteral*>(&expression)) {
-        normalizeExpressionList(array->elements, symbolOrigins);
-      } else if (auto* index = dynamic_cast<ast::IndexExpression*>(&expression)) {
-        normalizeExpression(*index->base, symbolOrigins);
-        normalizeExpression(*index->index, symbolOrigins);
-      } else if (auto* literal = dynamic_cast<ast::StructLiteral*>(&expression)) {
-        for (Type& typeArgument : literal->typeArgs) {
-          normalizeType(typeArgument, symbolOrigins);
+      void visit(ast::StructLiteral& node) override {
+        for (Type& typeArgument : node.typeArgs) {
+          normalizeType(typeArgument, symbolOrigins_);
         }
-        if (const auto defaultTag = defaultImplementationFor(
-                literal->structName, literal->typeArgs.size(), symbolOrigins)) {
-          literal->typeArgs.push_back(Type::implementationTag(*defaultTag));
+        if (const auto defaultTag =
+                defaultImplementationFor(node.structName, node.typeArgs.size(), symbolOrigins_)) {
+          node.typeArgs.push_back(Type::implementationTag(*defaultTag));
         }
-        for (auto& field : literal->fields) {
-          normalizeExpression(*field.value, symbolOrigins);
-        }
-      } else if (auto* fieldAccess = dynamic_cast<ast::FieldAccessExpression*>(&expression)) {
-        normalizeExpression(*fieldAccess->base, symbolOrigins);
+        RecursiveAstMutator::visit(node);
       }
-    }
 
-    void normalizeStatement(ast::Statement& statement, const SymbolOrigins& symbolOrigins) {
-      if (auto* returnStatement = dynamic_cast<ast::ReturnStatement*>(&statement)) {
-        if (returnStatement->expression) {
-          normalizeExpression(*returnStatement->expression, symbolOrigins);
-        }
-      } else if (auto* let = dynamic_cast<ast::LetStatement*>(&statement)) {
-        if (let->declaredType) {
-          normalizeType(*let->declaredType, symbolOrigins);
-        }
-        if (let->initializer) {
-          normalizeExpression(*let->initializer, symbolOrigins);
-        }
-      } else if (auto* conditional = dynamic_cast<ast::IfStatement*>(&statement)) {
-        normalizeExpression(*conditional->condition, symbolOrigins);
-        normalizeStatementList(conditional->thenBranch, symbolOrigins);
-        normalizeStatementList(conditional->elseBranch, symbolOrigins);
-      } else if (auto* loop = dynamic_cast<ast::WhileStatement*>(&statement)) {
-        normalizeExpression(*loop->condition, symbolOrigins);
-        normalizeStatementList(loop->body, symbolOrigins);
-      } else if (auto* assignment = dynamic_cast<ast::AssignmentStatement*>(&statement)) {
-        normalizeExpression(*assignment->lhs, symbolOrigins);
-        normalizeExpression(*assignment->rhs, symbolOrigins);
-      } else if (auto* expressionStatement = dynamic_cast<ast::ExpressionStatement*>(&statement)) {
-        normalizeExpression(*expressionStatement->expression, symbolOrigins);
-      }
-    }
+    private:
+      const SymbolOrigins& symbolOrigins_;
+    };
 
     [[noreturn]] void throwResolverError(SourceLocation location, const std::string& modulePath,
                                          std::string_view message) {
@@ -690,6 +650,7 @@ namespace noria {
       }
     }
 
+    DefaultImplementationMutator bodyMutator(symbolOrigins);
     for (auto& function : module.functions) {
       if (function.returnType) {
         normalizeType(*function.returnType, symbolOrigins);
@@ -697,9 +658,7 @@ namespace noria {
       for (auto& parameter : function.parameters) {
         normalizeType(parameter.type, symbolOrigins);
       }
-      for (auto& statement : function.body) {
-        normalizeStatement(*statement, symbolOrigins);
-      }
+      bodyMutator.normalizeFunctionBody(function);
     }
   }
 
