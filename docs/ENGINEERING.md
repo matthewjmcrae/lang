@@ -282,11 +282,11 @@ The process cache assumes stdlib contents under a given canonical root stay stab
 
 ## Testing and quality strategy
 
-CTest combines focused host-language tests with an end-to-end shell harness and two repository-contract checks. The normal configured build currently exposes 17 CTest entries.
+CTest combines focused host-language tests with an end-to-end shell harness and two repository-contract checks. The normal configured build currently exposes 18 CTest entries.
 
 ### Focused C++ tests
 
-The 14 C++ test executables cover canonical types, builtin and semantic registries, AST visitation/cloning, constraints, module resolution, compiler facade stages, diagnostics, generics, the custom hash table, LFU behavior, compiler caching, semantic tables, and the fuzzing dictionary. Two additional shell checks validate macOS `leaks` output classification and fail when the checked-in corpus counts drift from the claims in this documentation.
+The 15 C++ test executables cover canonical types, builtin and semantic registries, AST visitation/cloning, constraints, module resolution, compiler facade stages, diagnostics, generics, the custom hash table, LFU behavior, compiler caching, semantic tables, the fuzzing dictionary, and the fuzzer's IR validity check. Two additional shell checks validate macOS `leaks` output classification and fail when the checked-in corpus counts drift from the claims in this documentation.
 
 ### Language corpus
 
@@ -309,9 +309,10 @@ ASan/UBSan run through `just sanitize`, which also sets `NORIA_NATIVE_ASAN=1`. L
 
 ### Fuzzing
 
-`tests/fuzz/compile_fuzzer.cpp` is a libFuzzer target: it hands arbitrary bytes to `compileSource`, with the repo's `stdlib/` as the stdlib root, and stops after IR generation. The process cache is cleared before every input, so an input behaves the same alone as in the middle of a long run. Compiling, or rejecting the input with a `CompileError`, is fine. A crash, a sanitizer report, any other exception, a hang or running out of memory is a bug.
+`tests/fuzz/compile_fuzzer.cpp` is a libFuzzer target: it hands arbitrary bytes to `compileSource`, with the repo's `stdlib/` as the stdlib root, and stops after IR generation. The process cache is cleared before every input, so an input behaves the same alone as in the middle of a long run. Compiling, or rejecting the input with a `CompileError`, is fine. A crash, an ASan or UBSan report, any other exception, a hang or running out of memory is a bug. Undefined behaviour stops the run (`-fno-sanitize-recover=undefined`), so it is recorded as a finding like a crash.
 
 - **Run it:** `just fuzz` builds the target in `build-fuzz/` and fuzzes for the time set in `tests/fuzz/compile_fuzzer.options`; `just fuzz 60` runs for 60 seconds instead. New inputs that reach new code are kept in `build-fuzz/corpus/`, which is not checked in.
+- **Two targets from one harness:** `noria_compile_fuzzer` (`just fuzz`) stops at IR, so it finds front-end crashes but not invalid IR. `noria_ir_fuzzer` (`just fuzz-ir`) also pipes the IR of every input that compiles to `opt -passes=verify` and treats a rejection as a finding; it launches a process per compiled input, so it is slower and is meant for the nightly run. It keeps its own `build-fuzz/corpus-ir/` and `build-fuzz/crashes-ir/`. The `opt` it uses is found when the fuzzer is configured (`LLVM_BIN` first); `NORIA_FUZZ_OPT` overrides it.
 - **Starting inputs:** when `build-fuzz/corpus/` is missing, `just fuzz` first copies the programs in `examples/basic`, `examples/invalid` and `examples/invalid_syntax` and the seeds in `tests/fuzz/corpus/` to a temporary directory and lets libFuzzer keep the smallest set that reaches the same code (`-merge=1`). No copies of the examples are checked in. `tests/fuzz/fuzz.sh seed` rebuilds it.
 - **Dictionary:** `tests/fuzz/noria.dict` lists keywords, operators and common names, so a mutation can insert a whole token. The `fuzz_dictionary` test fails if a keyword or operator token kind is added to the lexer without a dictionary entry, or an entry stops lexing as what it claims to be.
 - **Limits:** input length, per-input timeout, memory and run time are written once, in `tests/fuzz/compile_fuzzer.options`. `tests/fuzz/fuzz.sh` turns them into libFuzzer flags for every run.
