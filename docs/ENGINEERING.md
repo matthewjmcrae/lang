@@ -346,6 +346,8 @@ The failures that showed up, and the ones the same rule predicted, were one clas
 | `let numbers: Sequence<i32>` (and Set/Dictionary) | container `New` handle | `emitStandardContainerCall` always returned `owned=false` |
 | Sequence `+` | new handle and payload | Result unowned; operands not released (array `+` already did both) |
 | `s[i]` / `d[k]` of `str` | `clone_str` inside `__rt_load` | Function-call `sequence_get` was marked owned; index `Get` was not |
+| `mk()[0]` / `mkh().s[0]` on a Sequence/Dictionary/Set | call-returned or field-cloned container | ADT index returned the lookup without `emitReleaseIfOwned(base)` (array and string index already did) |
+| `d[key]` / `s[key]` with a heap `str` key | key `clone_str` (Own mode) or concat temp | ADT index never released the owned key; `Insert` stores its own clone, so the key is the caller's to drop |
 
 The overarching fix is one rule, centralized rather than another per-site `if`:
 
