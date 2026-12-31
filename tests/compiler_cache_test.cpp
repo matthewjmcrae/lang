@@ -129,6 +129,12 @@ int main() {
   expect(cachedBareReturn != nullptr && !cachedBareReturn->expression,
          "cached function specialization preserves bare returns");
 
+  // The fn|/struct| key prefixes keep kinds apart in the compiler, but the API takes any key.
+  expect(!cache.cloneStdlibFunctionSpecialization("struct|std::large|Large$s.i32"),
+         "a struct entry is not returned as a function specialization");
+  expect(!cache.cloneStdlibStructSpecialization("fn|std::large|large$s.i32"),
+         "a function entry is not returned as a struct specialization");
+
   if (failures != 0) {
     std::cerr << failures << " compiler cache test failure(s)\n";
     return EXIT_FAILURE;
