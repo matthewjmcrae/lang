@@ -65,6 +65,27 @@ namespace {
     return source;
   }
 
+  // `count` copies of `text`, for building deeply nested source.
+  std::string repeated(std::string_view text, uint32_t count) {
+    std::string result;
+    result.reserve(text.size() * count);
+    for (uint32_t copy = 0; copy < count; ++copy) {
+      result += text;
+    }
+    return result;
+  }
+
+  void expectNestingTooDeep(std::string_view source, const char* message) {
+    try {
+      noria::compileSource(source, noria::StopAfter::Ast);
+      expect(false, message);
+    } catch (const noria::CompileError& error) {
+      expect(std::string_view(error.what()).find("nesting is deeper than 128 levels") !=
+                 std::string_view::npos,
+             message);
+    }
+  }
+
   bool instructionNamesAreUnique(std::string_view llvmIr) {
     std::size_t position = 0;
     while ((position = llvmIr.find("define ", position)) != std::string_view::npos) {
@@ -760,6 +781,32 @@ fn main() -> i32 {
     noria::compileSource(timedSource, noria::StopAfter::Tokens, tokenOptions);
     expect(tokensOnly.phases.size() == 1 && tokensOnly.phases[0].phase == "lex",
            "stopping after tokens records only the lex phase");
+  }
+
+  {
+    // The parser is recursive descent, so every level of nesting uses stack. Past 128 levels
+    // it must report an error instead of overflowing the stack (#162).
+    expectNestingTooDeep("fn main() -> i32 { return " + repeated("(", 100000) + "1" +
+                             repeated(")", 100000) + "; }\n",
+                         "100,000 nested parentheses are a compile error");
+
+    // Inside a function body the block is level 1 and the initializer level 2, so 126
+    // operators reach the limit exactly and 127 pass it.
+    const std::string atLimit =
+        "fn main() -> i32 { let b: bool = " + repeated("!", 126) + "true; return 0; }\n";
+    expect(!noria::compileSource(atLimit, noria::StopAfter::Ir).LLVM.empty(),
+           "128 levels of nesting compile");
+    expectNestingTooDeep("fn main() -> i32 { let b: bool = " + repeated("!", 127) +
+                             "true; return 0; }\n",
+                         "a run of unary operators past the limit is a compile error");
+
+    expectNestingTooDeep("fn main() -> i32 { " + repeated("if true { ", 300) +
+                             repeated("} ", 300) + "return 0; }\n",
+                         "blocks nested past the limit are a compile error");
+
+    expectNestingTooDeep("fn first(values: " + repeated("[", 300) + "i32" + repeated("]", 300) +
+                             ") -> i32 { return 0; }\n",
+                         "array types nested past the limit are a compile error");
   }
 
   if (failures != 0) {

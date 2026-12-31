@@ -4,6 +4,7 @@
 
 #include <cstddef>
 #include <sstream>
+#include <string>
 #include <string_view>
 
 namespace noria {
@@ -51,6 +52,19 @@ namespace noria {
     }
 
     return module;
+  }
+
+  Parser::NestingGuard::NestingGuard(Parser& parser) : parser_(parser) {
+    if (parser_.nestingDepth_ >= maxNestingDepth) [[unlikely]] {
+      throw CompileError(formatDiagnostic(parser_.peek().location,
+                                          "nesting is deeper than " +
+                                              std::to_string(maxNestingDepth) + " levels"));
+    }
+    ++parser_.nestingDepth_;
+  }
+
+  Parser::NestingGuard::~NestingGuard() {
+    --parser_.nestingDepth_;
   }
 
   // utility functions to handle traversing the input

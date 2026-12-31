@@ -44,7 +44,11 @@ namespace noria {
   // parseLogicalOr -> parseLogicalAnd -> parseEquality -> parseComparison ->
   // parseBitOr -> parseBitXor -> parseBitAnd -> parseShift -> parseAddition ->
   // parseMultiplication -> parseUnary -> parseCast -> parsePostfix -> parsePrimary
+  //
+  // Parentheses, array literals, call arguments, index expressions and struct literal fields
+  // all come back through here, so this one guard counts every bracketed level.
   std::unique_ptr<ast::Expression> Parser::parseExpression() {
+    const NestingGuard nesting(*this);
     return parseLogicalOr();
   }
 
@@ -192,9 +196,11 @@ namespace noria {
     return left;
   }
 
+  // A run of unary operators (`!!!x`) recurses once per operator, so each one is a level.
   std::unique_ptr<ast::Expression> Parser::parseUnary() {
     if (peek().kind == TokenKind::Bang) {
       const Token& opToken = advance();
+      const NestingGuard nesting(*this);
       auto operand = parseUnary();
       return std::make_unique<ast::UnaryExpression>(*unaryOperatorFromSymbol(opToken.text),
                                                     std::move(operand), opToken.location);
@@ -211,6 +217,7 @@ namespace noria {
         return std::make_unique<ast::IntegerLiteral>(-magnitude, opToken.location);
       }
 
+      const NestingGuard nesting(*this);
       auto operand = parseUnary();
       return std::make_unique<ast::UnaryExpression>(*unaryOperatorFromSymbol(opToken.text),
                                                     std::move(operand), opToken.location);
@@ -218,6 +225,7 @@ namespace noria {
 
     if (peek().kind == TokenKind::Tilde) {
       const Token& opToken = advance();
+      const NestingGuard nesting(*this);
       auto operand = parseUnary();
       return std::make_unique<ast::UnaryExpression>(*unaryOperatorFromSymbol(opToken.text),
                                                     std::move(operand), opToken.location);

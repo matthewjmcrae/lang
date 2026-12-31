@@ -13,6 +13,7 @@
 namespace noria {
 
   std::vector<std::unique_ptr<ast::Statement>> Parser::parseBlock() {
+    const NestingGuard nesting(*this);
     std::vector<std::unique_ptr<ast::Statement>> statements;
     expect(TokenKind::LeftBrace, "expected block");
 
