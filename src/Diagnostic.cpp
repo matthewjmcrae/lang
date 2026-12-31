@@ -4,6 +4,8 @@ namespace noria {
 
   namespace {
 
+    constexpr std::string_view internalErrorPrefix = "internal error: ";
+
     const char* stageLabel(DiagnosticStage stage) {
       switch (stage) {
       case DiagnosticStage::Lexer:
@@ -12,6 +14,10 @@ namespace noria {
         return "typecheck";
       case DiagnosticStage::Import:
         return "import";
+      case DiagnosticStage::Monomorphize:
+        return "monomorphize";
+      case DiagnosticStage::Codegen:
+        return "codegen";
       }
       return "";
     }
@@ -24,6 +30,14 @@ namespace noria {
              std::to_string(location.column) + ": ";
     }
 
+    std::string formatInternalError(DiagnosticStage stage, std::string_view message) {
+      std::string text(stageLabel(stage));
+      text += ": ";
+      text += internalErrorPrefix;
+      text += message;
+      return text;
+    }
+
   } // namespace
 
   std::string formatDiagnostic(SourceLocation location, std::string_view message) {
@@ -33,6 +47,19 @@ namespace noria {
   std::string formatDiagnostic(SourceLocation location, DiagnosticStage stage,
                                std::string_view message) {
     return formatLocationPrefix(location) + stageLabel(stage) + ": " + std::string(message);
+  }
+
+  [[noreturn]] void internalError(DiagnosticStage stage, std::string_view message) {
+    throw CompileError(formatInternalError(stage, message));
+  }
+
+  [[noreturn]] void internalError(SourceLocation location, DiagnosticStage stage,
+                                  std::string_view message) {
+    throw CompileError(formatLocationPrefix(location) + formatInternalError(stage, message));
+  }
+
+  std::string unresolvedReturnTypeMessage(std::string_view functionName) {
+    return "function '" + std::string(functionName) + "' has an unresolved return type";
   }
 
 } // namespace noria
