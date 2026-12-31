@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <string_view>
