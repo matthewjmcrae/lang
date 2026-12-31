@@ -1,0 +1,22 @@
+// Reads stdin line by line until it ends. read_line returns each line without its newline,
+// and input_done says whether anything is left to read.
+fn main() -> i32 {
+  let count: i32 = 0;
+  while !input_done() {
+    let line: str = read_line();
+    count = count + 1;
+    print_int(count);
+    print(": [");
+    print(line);
+    print("] ");
+    print_int(len(line));
+    println();
+  }
+  // Past the end, read_line returns "" and read_char returns -1.
+  print("after the end: [");
+  print(read_line());
+  print("] ");
+  print_int(read_char());
+  println();
+  return 0;
+}

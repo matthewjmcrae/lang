@@ -1,0 +1,30 @@
+// Reads stdin one byte at a time. read_char returns the byte as 0..255, or -1 at the end.
+fn main() -> i32 {
+  // input_done looks one byte ahead without consuming it, however often it is asked.
+  if input_done() {
+    return 1;
+  }
+  if input_done() {
+    return 2;
+  }
+  print_char(read_char());
+  println();
+  // read_line continues from where read_char stopped.
+  print(read_line());
+  println();
+
+  let byte: i32 = read_char();
+  while byte != -1 {
+    print_int(byte);
+    print(" ");
+    byte = read_char();
+  }
+  println();
+  // The end is reported on every later read as well.
+  print_int(read_char());
+  println();
+  if !input_done() {
+    return 3;
+  }
+  return 0;
+}
