@@ -264,6 +264,16 @@ grep -q "1:1: typecheck: function 'count_up' is declared 'util' but contains a l
   "${TEST_OUT_DIR}/util_with_loop.stderr"
 grep -q "1:1: typecheck: function 'countdown' is declared 'util' but calls itself" \
   "${TEST_OUT_DIR}/util_calls_itself.stderr"
+grep -q "1:1: typecheck: function 'count_up' is declared 'util' but contains a loop" \
+  "${TEST_OUT_DIR}/util_with_for_loop.stderr"
+grep -q "3:5: typecheck: 'break' outside of a loop" \
+  "${TEST_OUT_DIR}/break_outside_loop.stderr"
+grep -q "6:3: typecheck: 'continue' outside of a loop" \
+  "${TEST_OUT_DIR}/continue_outside_loop.stderr"
+grep -q "2:23: typecheck: for condition must be bool, got i32" \
+  "${TEST_OUT_DIR}/for_non_bool_condition.stderr"
+grep -q "4:10: typecheck: unknown local variable 'i'" \
+  "${TEST_OUT_DIR}/for_variable_out_of_scope.stderr"
 for name in void_parameter void_local void_struct_field void_array void_generic_argument void_cast; do
   grep -q "typecheck: void is only valid as a function return type" \
     "${TEST_OUT_DIR}/${name}.stderr"
@@ -495,6 +505,14 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "float literal out of range"
       ;;
+    for_invalid_init.noria)
+      expect_compile_failure_contains "${source}" \
+        "3:7: expected 'let' declaration or assignment as for-loop initializer"
+      ;;
+    for_invalid_step.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:30: expected assignment or call as for-loop step"
+      ;;
   esac
 done
 
@@ -560,6 +578,23 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/modulo.noria" 1
 run_native_exit_test "${ROOT_DIR}/examples/basic/bitwise.noria" 37
 run_native_exit_test "${ROOT_DIR}/examples/basic/i32_min_max.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/i32_wrapping.noria" 0
+
+phase "for, break and continue acceptance programs"
+run_native_exit_test "${ROOT_DIR}/examples/basic/break_in_while.noria" 7
+run_native_exit_test "${ROOT_DIR}/examples/basic/continue_in_while.noria" 25
+run_native_exit_test "${ROOT_DIR}/examples/basic/for_all_clauses.noria" 15
+run_native_exit_test "${ROOT_DIR}/examples/basic/for_omitted_clauses.noria" 32
+run_native_exit_test "${ROOT_DIR}/examples/basic/for_continue_runs_step.noria" 25
+run_native_exit_test "${ROOT_DIR}/examples/basic/for_call_step.noria" 13
+run_native_exit_test "${ROOT_DIR}/examples/basic/nested_loop_break_continue.noria" 26
+run_native_exit_test "${ROOT_DIR}/examples/basic/for_loop_variable_scope.noria" 124
+run_native_exit_test "${ROOT_DIR}/examples/basic/for_in_generic_function.noria" 32
+run_native_exit_test "${ROOT_DIR}/examples/basic/for_inferred_return_type.noria" 4
+# `break` and `continue` leave scopes early, so every owned local in them must still be dropped.
+run_native_exit_test "${ROOT_DIR}/examples/basic/break_drops_owned_locals.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/continue_drops_owned_locals.noria" 26
+run_leak_check "${ROOT_DIR}/examples/basic/break_drops_owned_locals.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/continue_drops_owned_locals.noria"
 
 phase "void procedure acceptance programs"
 run_native_exit_test "${ROOT_DIR}/examples/basic/void_procedure.noria" 0
@@ -1301,6 +1336,8 @@ if [[ -n "${CLANG}" ]]; then
       "container_model_dictionary.noria:0"
       "container_model_set.noria:0"
       "container_model_heap.noria:0"
+      "break_drops_owned_locals.noria:0"
+      "continue_drops_owned_locals.noria:26"
     )
     for source in "${ROOT_DIR}"/examples/basic/container_leak_*.noria; do
       HIGH_RISK_OPTIMIZED+=("$(basename "${source}"):0")

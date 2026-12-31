@@ -1,0 +1,16 @@
+fn nth<T>(values: [T], index: i32) -> T {
+  let position: i32 = 0;
+  for let current: T = values[0]; ; current = values[position] {
+    if position == index {
+      return current;
+    }
+    position = position + 1;
+  }
+  return values[0];
+}
+
+fn main() -> i32 {
+  let numbers: [i32] = [10, 20, 30];
+  let words: [str] = ["a", "bb", "ccc"];
+  return nth(numbers, 2) + len(nth(words, 1));
+}

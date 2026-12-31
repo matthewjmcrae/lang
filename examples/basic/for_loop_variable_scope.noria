@@ -1,0 +1,11 @@
+fn main() -> i32 {
+  let total: i32 = 0;
+  for let i: i32 = 0; i < 3; i = i + 1 {
+    total = total + i;
+  }
+  for let i: i32 = 10; i < 12; i = i + 1 {
+    total = total + i;
+  }
+  let i: i32 = 100;
+  return total + i;
+}

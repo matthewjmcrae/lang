@@ -1,0 +1,33 @@
+fn dots(n: i32) -> str {
+  let s: str = "";
+  for let i: i32 = 0; i < n; i = i + 1 {
+    s = s + ".";
+  }
+  return s;
+}
+
+fn main() -> i32 {
+  let kept: i32 = 0;
+  for let prefix: str = dots(1); len(prefix) < 6; prefix = prefix + "." {
+    let text: str = prefix + "!";
+    let values: [i32] = [len(prefix), 0];
+    if len(prefix) % 2 == 0 {
+      let inner: str = text + "?";
+      let more: [i32] = [len(inner)];
+      continue;
+    }
+    kept = kept + len(text) + len(values);
+  }
+
+  let laps: i32 = 0;
+  while laps < 4 {
+    laps = laps + 1;
+    let text: str = dots(laps);
+    let values: [i32] = [laps];
+    if laps == 2 {
+      continue;
+    }
+    kept = kept + len(text);
+  }
+  return kept;
+}

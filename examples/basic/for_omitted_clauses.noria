@@ -1,0 +1,24 @@
+fn main() -> i32 {
+  let i: i32 = 0;
+  for ;; {
+    if i == 6 {
+      break;
+    }
+    i = i + 1;
+  }
+
+  let total: i32 = 0;
+  for ; i > 0; {
+    total = total + i;
+    i = i - 1;
+  }
+
+  let k: i32 = 0;
+  for k = 2; ; k = k + 3 {
+    if k > 10 {
+      break;
+    }
+  }
+
+  return total + k;
+}
