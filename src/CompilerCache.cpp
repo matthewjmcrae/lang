@@ -226,13 +226,16 @@ namespace noria {
   std::optional<CachedFunctionSpecialization>
   CompilerCache::cloneStdlibFunctionSpecialization(const std::string& key) {
     std::lock_guard<std::mutex> lock(mutex_);
-    return stdlibSpecializations_.get(key, [](const CachedSpecialization& cached) {
-      if (cached.kind != CachedSpecialization::Kind::Function) {
-        return CachedFunctionSpecialization{};
-      }
-      return CachedFunctionSpecialization{ast::cloneFunction(cached.function),
-                                          cached.functionTypeArgs};
-    });
+    return stdlibSpecializations_.getIf(
+        key,
+        [](const CachedSpecialization& cached) {
+          return std::holds_alternative<CachedFunctionSpecialization>(cached);
+        },
+        [](const CachedSpecialization& cached) {
+          const auto& specialization = std::get<CachedFunctionSpecialization>(cached);
+          return CachedFunctionSpecialization{ast::cloneFunction(specialization.function),
+                                              specialization.typeArgs};
+        });
   }
 
   void CompilerCache::storeStdlibFunctionSpecialization(const std::string& key,
@@ -243,10 +246,8 @@ namespace noria {
       return;
     }
 
-    CachedSpecialization cached;
-    cached.kind = CachedSpecialization::Kind::Function;
-    cached.function = ast::cloneFunction(function);
-    cached.functionTypeArgs = typeArgs;
+    CachedSpecialization cached =
+        CachedFunctionSpecialization{ast::cloneFunction(function), typeArgs};
 
     std::lock_guard<std::mutex> lock(mutex_);
     stdlibSpecializations_.put(key, std::move(cached));
@@ -255,12 +256,14 @@ namespace noria {
   std::optional<ast::StructDecl>
   CompilerCache::cloneStdlibStructSpecialization(const std::string& key) {
     std::lock_guard<std::mutex> lock(mutex_);
-    return stdlibSpecializations_.get(key, [](const CachedSpecialization& cached) {
-      if (cached.kind != CachedSpecialization::Kind::Struct) {
-        return ast::StructDecl{};
-      }
-      return ast::cloneStructDecl(cached.structDecl);
-    });
+    return stdlibSpecializations_.getIf(
+        key,
+        [](const CachedSpecialization& cached) {
+          return std::holds_alternative<ast::StructDecl>(cached);
+        },
+        [](const CachedSpecialization& cached) {
+          return ast::cloneStructDecl(std::get<ast::StructDecl>(cached));
+        });
   }
 
   void CompilerCache::storeStdlibStructSpecialization(const std::string& key,
@@ -268,9 +271,7 @@ namespace noria {
     if (structDecl.fields.size() < kMinCachedStdlibStructFields) {
       return;
     }
-    CachedSpecialization cached;
-    cached.kind = CachedSpecialization::Kind::Struct;
-    cached.structDecl = ast::cloneStructDecl(structDecl);
+    CachedSpecialization cached = ast::cloneStructDecl(structDecl);
 
     std::lock_guard<std::mutex> lock(mutex_);
     stdlibSpecializations_.put(key, std::move(cached));

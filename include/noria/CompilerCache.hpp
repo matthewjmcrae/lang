@@ -8,6 +8,7 @@
 #include <optional>
 #include <string>
 #include <string_view>
+#include <variant>
 #include <vector>
 
 namespace noria {
@@ -46,14 +47,7 @@ namespace noria {
       ast::Module module;
     };
 
-    struct CachedSpecialization {
-      enum class Kind { Function, Struct };
-
-      Kind kind = Kind::Function;
-      ast::Function function;
-      ast::StructDecl structDecl;
-      std::vector<Type> functionTypeArgs;
-    };
+    using CachedSpecialization = std::variant<CachedFunctionSpecialization, ast::StructDecl>;
 
     mutable std::mutex mutex_;
     LFUCache<std::string, CachedParsedModule> parsedStdlibModules_;
