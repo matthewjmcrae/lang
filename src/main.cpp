@@ -436,7 +436,9 @@ namespace {
     }
   }
 
-  std::string llvmToolPath(std::string_view toolName) {
+  // Where to run an LLVM tool from: LLVM_BIN if it is set, otherwise Homebrew's LLVM, then PATH.
+  // The LLVM_BIN path is returned without checking it. nullopt means the tool was not found.
+  std::optional<std::string> llvmToolPath(std::string_view toolName) {
     const char* llvmBinEnv = std::getenv("LLVM_BIN");
     if (llvmBinEnv != nullptr) {
       return std::string(llvmBinEnv) + "/" + std::string(toolName);
@@ -454,13 +456,26 @@ namespace {
       return versionedHomebrewPath.string();
     }
 
-    // Return the full path: buildNativeExecutable checks that llc exists, and a bare name would
-    // be looked up in the current directory instead of PATH.
     if (const std::optional<std::filesystem::path> onPath = findOnPath(toolName)) {
       return onPath->string();
     }
 
-    return std::string(toolName);
+    return std::nullopt;
+  }
+
+  // Native builds always assemble with llc, so a missing llc is an error.
+  std::string requireLlcPath() {
+    const std::optional<std::string> llcPath = llvmToolPath("llc");
+    if (llcPath && pathExists(*llcPath)) {
+      return *llcPath;
+    }
+
+    const char* llvmBinEnv = std::getenv("LLVM_BIN");
+    const std::string searched = llvmBinEnv != nullptr
+                                     ? "in LLVM_BIN (" + std::string(llvmBinEnv) + ")"
+                                     : "in Homebrew's LLVM or on PATH";
+    throw noria::CompileError("native builds need LLVM's llc, but it was not found " + searched +
+                              "; install LLVM or set LLVM_BIN to the directory that contains llc");
   }
 
   // Homebrew LLVM's clang cannot link macOS host binaries (SDK / libSystem).
@@ -511,39 +526,36 @@ namespace {
     const std::filesystem::path outputPath = temp.path / "output.ll";
 
     writeOutput(inputPath, llvmIr);
-    runCommand({llvmToolPath("opt"), "-O" + std::to_string(optimizationLevel), "-S",
+    // If opt was not found, the bare name makes runCommand report "failed to launch opt".
+    runCommand({llvmToolPath("opt").value_or("opt"), "-O" + std::to_string(optimizationLevel), "-S",
                 inputPath.string(), "-o", outputPath.string()});
     return readFile(outputPath);
   }
 
   void buildNativeExecutable(const std::filesystem::path& outputPath, const std::string& llvmIr,
                              DriverTimer& timer) {
+    const std::string llcPath = requireLlcPath();
     const std::filesystem::path executable = outputPath.empty() ? "a.out" : outputPath;
     const ScopedTempDirectory temp;
     const std::filesystem::path llPath = temp.path / "program.ll";
     const std::filesystem::path objPath = temp.path / "program.o";
     const std::string targetTriple = noria::runtime::targetTriple();
-    const std::string llcPath = llvmToolPath("llc");
 
     writeOutput(llPath, llvmIr);
 
     // Homebrew `opt` can emit IR Apple clang cannot parse (e.g. target_memN memory
     // attributes). Assemble with the same LLVM's llc, then link with the host driver.
-    std::string linkInput = llPath.string();
-    if (pathExists(llcPath)) {
-      timer.time("llc", [&] {
-        runCommand({llcPath, "-relocation-model=pic", "-filetype=obj", llPath.string(), "-o",
-                    objPath.string()});
-      });
-      linkInput = objPath.string();
-    }
+    timer.time("llc", [&] {
+      runCommand({llcPath, "-relocation-model=pic", "-filetype=obj", llPath.string(), "-o",
+                  objPath.string()});
+    });
 
     std::vector<std::string> command{hostClangPath()};
     if (!targetTriple.empty()) {
       command.push_back("--target=" + targetTriple);
     }
     // Linux needs libm for llvm.sqrt.f64 / llvm.pow.f64; macOS provides them via libSystem.
-    command.push_back(linkInput);
+    command.push_back(objPath.string());
     command.push_back("-lm");
     command.push_back("-o");
     command.push_back(executable.string());

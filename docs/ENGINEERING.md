@@ -5,7 +5,7 @@ This document explains how Noria is built: the compiler architecture, the invari
 
 ## Engineering profile
 
-Noria is a statically typed language with a compiler written in C++20. The compiler owns the language front end and semantic pipeline, emits LLVM IR as text, optionally runs LLVM's optimizer, lowers IR to an object with `llc` when available, and delegates the final native link to the host Clang driver. The compiler invokes LLVM tools as subprocesses rather than linking against LLVM libraries.
+Noria is a statically typed language with a compiler written in C++20. The compiler owns the language front end and semantic pipeline, emits LLVM IR as text, optionally runs LLVM's optimizer, lowers IR to an object with `llc` for native builds, and delegates the final native link to the host Clang driver. The compiler invokes LLVM tools as subprocesses rather than linking against LLVM libraries.
 
 
 ## End-to-end architecture
@@ -36,9 +36,9 @@ LLVMGenerator ──► textual LLVM IR + runtime definitions
    │
    ├──► opt -O1/-O2/-O3 (optional)
    │
-   ├──► llc ──► target object (when the resolved tool exists)
+   ├──► llc ──► target object (native builds; required)
    ▼
-host clang ──► final native link (or direct IR compilation fallback)
+host clang ──► final native link
 ```
 
 ### Stage boundaries and invariants

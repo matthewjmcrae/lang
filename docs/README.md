@@ -113,8 +113,8 @@ The implementation tags are erased by monomorphization, there is no runtime bran
     ├─ Monomorphizer ──────> reachable, deduplicated specializations
     ├─ LLVMGenerator ──────> ownership-aware textual LLVM IR
     ├─ opt (optional) ─────> LLVM -O1/-O2/-O3 pipeline
-    ├─ llc (when found) ───> target object file
-    └─ host clang ─────────> final link; can consume IR if llc is unavailable
+    ├─ llc ────────────────> target object file
+    └─ host clang ─────────> final link of the object
 ```
 
 The public `compileSource()` facade can stop after tokens, AST, typed AST, or LLVM IR. The CLI remains responsible for files, options, optimization, and native linking; compiler stages remain usable directly from C++ tests.
@@ -127,7 +127,7 @@ Requirements:
 - a C++20 compiler
 - host `clang` for the CLI's native-executable mode
 - LLVM `opt` for `-O1` through `-O3`
-- LLVM `llc` for matched LLVM object emission and the full CI path; native builds fall back to letting host Clang consume IR when `llc` is unavailable
+- LLVM `llc` for native builds, which assemble the IR into an object before linking; `noria build` fails with an error when it cannot find `llc`
 - unoptimized IR emission requires neither LLVM libraries nor external LLVM tools
 - optionally `just` for convenience recipes and Valgrind for the Linux leak lane
 
