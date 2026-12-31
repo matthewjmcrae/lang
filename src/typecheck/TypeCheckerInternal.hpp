@@ -313,8 +313,10 @@ namespace noria::typecheck_detail {
     Type checkGenericStructLiteral(ExpressionChecker&, const ast::StructLiteral&, const ast::StructDecl&);
     Type checkConcreteStructLiteral(ExpressionChecker&, const ast::StructLiteral&, const StructInfo&,
                                     std::vector<Type>);
+    // Also fills the map with the type of each field value, keyed by field name.
     std::vector<Type> inferStructLiteralTypeArgs(ExpressionChecker&, const ast::StructLiteral&,
-                                                 const ast::StructDecl&);
+                                                 const ast::StructDecl&,
+                                                 std::unordered_map<std::string, Type>&);
     std::unordered_map<std::string, Type> checkStructLiteralFields(ExpressionChecker&,
                                                                     const ast::StructLiteral&,
                                                                     const StructInfo&);
