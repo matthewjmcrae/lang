@@ -13,6 +13,7 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 | **Default initialization is real initialization**  | A typed declaration may omit `= expr`; the compiler constructs the type's default value rather than leaving uninitialized storage. Heap defaults (`[T]`, ADTs, structs with managed fields) are owned and are dropped at scope exit or when overwritten.                                                                                                | `let n: i32;`, `let text: str;`, `let values: [i32];`               |
 | **Trailing return types are optional**             | Omitting `-> Type` asks the typechecker to infer one type from all returns. Recursive or otherwise underconstrained functions need an annotation. Annotations are recommended for functions frequently called by other parts of code so that developers can see the return type from the function header, but can be omitted for internal helper logic. | `fn answer() { return 42; }` infers `i32`.                          |
 | **Function keywords are enforced**                 | `fn`, `util`, `helper`, and `recfn` all declare a function, but only `fn` is unrestricted. A `util` has no loop, does not call itself and is at most 100 lines of code. A `recfn` calls itself. A `helper` is called by another function. Breaking a keyword's rule is a compile error.                                                                 | `recfn factorial(...) -> i32 { ... }`                               |
+| **Sealed containers are filled once**              | A `flat_map` or `flat_set`, and any container declared `sealed`, takes new elements only until its first other use. Adding to it after that is a compile error. See [Sealed containers](#sealed-containers).                                                                                                                                            | `sealed let ids: Sequence<i32>;`                                    |
 | **Type/name order is independent in declarations** | Parameters, struct fields, and typed locals accept either `name: Type` or `Type: name`.                                                                                                                                                                                                                                                                 | `left: i32` and `i32: left` are equivalent.                         |
 | **Top-level declaration order is independent**     | Struct and function declarations are collected before bodies are checked, enabling forward calls and mutual references where the types can be resolved. Imports alone must precede declarations.                                                                                                                                                        | `main` may call a later declared helper.                            |
 | **Names are case-insensitive**                     | The lexer lowercases identifiers and keywords. String contents retain their case.                                                                                                                                                                                                                                                                       | `val`, and `Val` are the same identifier.                           |
@@ -179,7 +180,7 @@ fn main() -> i32 {
 ## Dictionary (bst, chain_map and flat_map)
 
 `std::dictionary` exports a generic `Dictionary<K, V, I>` struct and tag-selected operation families. Omitting `I` defaults to `chain_map`, so `Dictionary<K, V>` is equivalent to `Dictionary<K, V, chain_map>`. \
-`chain_map` is the general-purpose hash table: each entry is its own node in a bucket's linked list, so growing relinks nodes and never moves an entry. `flat_map` keeps entries inline in one open-addressed array, which means fewer allocations, but growing moves every entry. It is meant for a table that is filled once and afterwards only read, updated in place or shrunk. \
+`chain_map` is the general-purpose hash table: each entry is its own node in a bucket's linked list, so growing relinks nodes and never moves an entry. `flat_map` keeps entries inline in one open-addressed array, which means fewer allocations, but growing moves every entry. The compiler therefore treats every `flat_map` as [sealed](#sealed-containers): it is filled once, and afterwards only read, updated in place with `dictionary_update`, or shrunk. \
 Indexing `d[k]` behaves like C++ `unordered_map`: a present key yields the value, a missing key inserts a default `V` and returns it, and `d[k] = v` inserts or updates (a managed occupant is dropped first). \ 
 Indexing a `Dictionary<K, str>` clones the string into an independent owned value.
 
@@ -188,6 +189,7 @@ Indexing a `Dictionary<K, str>` clones the string into an independent owned valu
 | `dictionary_new` | `fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I>` | Empty tree; samples seed type inference | Empty table (8 buckets); samples seed type inference | Empty table (cap 8); samples seed type inference |
 | `dictionary_len` | `fn dictionary_len<K, V, I>(d: Dictionary<K, V, I>) -> i32` | O(1) | O(1) | O(1) |
 | `dictionary_insert` | `fn dictionary_insert<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void` | Upsert; O(h) | Upsert; O(1) avg; doubles the buckets when len would exceed them | Upsert; O(1) avg; resize at 75% load |
+| `dictionary_update` | `fn dictionary_update<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void` | Overwrites an existing key; O(h); traps on missing key | Overwrites an existing key; O(1) avg; traps on missing key | Overwrites an existing key; O(1) avg; never resizes; traps on missing key |
 | `dictionary_contains` | `fn dictionary_contains<K, V, I>(d: Dictionary<K, V, I>, key: K) -> bool` | O(h) | O(1) avg | O(1) avg |
 | `dictionary_get` | `fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V` | O(h); traps on missing key | O(1) avg; traps on missing key | O(1) avg; traps on missing key |
 | `dictionary_get_or` | `fn dictionary_get_or<K, V, I>(d: Dictionary<K, V, I>, key: K, default: V) -> V` | O(h) | O(1) avg | O(1) avg |
@@ -215,7 +217,8 @@ fn main() -> i32 {
 
 ## Set (bst, chain_set and flat_set)
 
-`std::set` exports a generic `Set<T, I>` struct and tag-selected operation families. Omitting `I` defaults to the chain_set implementation, so `Set<T>` is equivalent to `Set<T, chain_set>`. \ Implementations reuse the dictionary bst, chain_map and flat_map storage layouts with a dummy `i32` value (same header, keys, and internal search paths as `Dictionary<T, i32, I>`). \ Indexing `s[x]` is a membership test (`bool`) and does not insert; `s[x] = expr` is rejected.
+`std::set` exports a generic `Set<T, I>` struct and tag-selected operation families. Omitting `I` defaults to the chain_set implementation, so `Set<T>` is equivalent to `Set<T, chain_set>`. \ Implementations reuse the dictionary bst, chain_map and flat_map storage layouts with a dummy `i32` value (same header, keys, and internal search paths as `Dictionary<T, i32, I>`). \ Indexing `s[x]` is a membership test (`bool`) and does not insert; `s[x] = expr` is rejected. \
+A `flat_set` is [sealed](#sealed-containers) like a `flat_map`: it is filled once, and afterwards only queried or shrunk.
 
 | Operation | Signature | bst | chain_set | flat_set |
 | --- | --- | --- | --- | --- |
@@ -272,6 +275,117 @@ fn main() -> i32 {
   heappush(s, 3);
   heappush(s, 7);
   return heappop(s);
+}
+```
+
+## Sealed containers
+
+A sealed container is filled once. It takes new elements only until its first other use; after
+that, adding to it is a compile error.
+
+Two kinds of container are sealed:
+
+- Every `flat_map` Dictionary and `flat_set` Set. Growing one moves all of its entries, so the
+  compiler only lets it grow while it is being filled. Use `chain_map` or `chain_set` for a table
+  that gains keys throughout its life.
+- Any `Sequence`, `Dictionary` or `Set` declared with `sealed`. The keyword goes in front of any
+  local declaration form, or in front of a parameter. Writing it on a `flat_map` or `flat_set` is
+  allowed and changes nothing. On any other type it is a compile error.
+
+```noria
+import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_new,
+                         dictionary_update};
+
+fn main() -> i32 {
+  let ages: Dictionary<str, i32, flat_map> = dictionary_new("", 0);
+  dictionary_insert(ages, "ada", 36);
+  dictionary_insert(ages, "alan", 41);
+
+  let age: i32 = dictionary_get(ages, "ada");   // first other use: `ages` is now sealed
+  dictionary_update(ages, "ada", age + 1);      // changing an existing key is still allowed
+  // dictionary_insert(ages, "grace", 85);      // compile error: `ages` is sealed
+  return dictionary_get(ages, "ada");
+}
+```
+
+```noria
+sealed let ids: Sequence<i32> = sequence_new(0);
+sealed names: Sequence<str>;
+sealed Dictionary<i32, i32>: totals;
+```
+
+### What adds, and what seals
+
+| Kind | Operations | Effect |
+| --- | --- | --- |
+| Adds | `dictionary_insert`, `set_insert`, `sequence_push`, `sequence_insert`, `heappush`, `d[k] = v`, and reading `d[k]` on a Dictionary (a missing key inserts a default) | Allowed while the container is open. A compile error once it is sealed |
+| Measures | `dictionary_len`, `set_len`, `sequence_len` | Allowed at any time. Does not seal |
+| Anything else | Every other use of the variable: reading, removing, `dictionary_update`, `sequence_set`, `s[i]` and `s[i] = v` on a Sequence, `s[x]` on a Set, copying it, returning it, passing it to any other function, or assigning to it | Seals the container. It never reopens |
+
+A container starts open only where it is created: a local declared without an initializer, or
+initialized by a direct call to `dictionary_new`, `set_new` or `sequence_new`. A local initialized
+from anything else (a copy, a function's result, a struct literal) is sealed from the start, and so
+is every parameter. A `flat_map` or `flat_set` reached through a struct field or an array element
+is always sealed: fill a local first, then store it.
+
+Because indexing a Dictionary counts as adding, the counting loop is a legal fill:
+
+```noria
+let counts: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+let i: i32 = 0;
+while i < len(values) {
+  counts[values[i]] = counts[values[i]] + 1;
+  i = i + 1;
+}
+```
+
+### Changing a sealed container
+
+| Container | After it is sealed |
+| --- | --- |
+| Sequence | `sequence_set` and `s[i] = v` change an element; `sequence_pop` and `sequence_remove` shrink it |
+| Dictionary | `dictionary_update` changes the value of an existing key and traps if the key is missing; `dictionary_remove` shrinks it. `dictionary_insert`, `d[k] = v` and reading `d[k]` are rejected because each can add a key; read with `dictionary_get` or `dictionary_get_or` |
+| Set | `set_remove` shrinks it. There is no value to change |
+| Heap over a Sequence | `heappop` and `heapify` |
+
+### Branches and loops
+
+The check follows control flow. After an `if`, a container is sealed if either branch that reaches
+the end sealed it. In a loop, a use that seals the container also applies to the next iteration, so
+this is rejected even though the insert is written first:
+
+```noria
+while i < n {
+  dictionary_insert(d, i, i);        // compile error: a later iteration gets here after line 3
+  if dictionary_contains(d, i + 1) {
+    hits = hits + 1;
+  }
+  i = i + 1;
+}
+```
+
+A container declared inside the loop body is a new container on each iteration, and a use on a
+path that returns from the function does not seal the paths that continue.
+
+### Functions
+
+A sealed container can be filled only by the function that declares it. Passing a `flat_map` or
+`flat_set` to a function seals it in the caller, and the callee's parameter is sealed too, so a
+helper cannot fill a table for its caller. Build the table in one function and return it instead.
+
+A variable declared `sealed` may only be passed to a parameter that is also declared `sealed`,
+which stops the callee from adding to it. Standard-library functions are exempt: the compiler
+already knows which of them add. A `sealed` parameter accepts any container, sealed or not.
+
+```noria
+fn total(sealed values: Sequence<i32>) -> i32 {
+  let sum: i32 = 0;
+  let i: i32 = 0;
+  while i < sequence_len(values) {
+    sum = sum + sequence_get(values, i);
+    i = i + 1;
+  }
+  return sum;
 }
 ```
 
@@ -405,7 +519,9 @@ A tagged generic family must provide an implementation for every tag used at cal
 Local variables may use the original `let name: Type = expr;` form, a shorthand
 typed form without `let`, or `let name = expr;` when the type can be inferred
 from the initializer. Bare `name = expr;` is treated as assignment, so the `let` keyword is required for initialization in this case. Declarations
-without an initializer must include an explicit type and are default-initialized.
+without an initializer must include an explicit type and are default-initialized. Any of these forms
+may be prefixed with `sealed` when the type is a standard container (see
+[Sealed containers](#sealed-containers)).
 
 ```noria
 let x: i32 = 42;
