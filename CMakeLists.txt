@@ -227,6 +227,23 @@ add_executable(fuzz_dictionary_test
 target_include_directories(fuzz_dictionary_test PRIVATE include)
 noria_configure_executable(fuzz_dictionary_test)
 
+# opt is needed only by the fuzz IR check and its test. LLVM_BIN is where the Justfile and
+# CI say the LLVM tools are.
+find_program(NORIA_OPT_EXECUTABLE opt HINTS ENV LLVM_BIN)
+if(NORIA_OPT_EXECUTABLE)
+  set(NORIA_FUZZ_OPT_PATH "${NORIA_OPT_EXECUTABLE}")
+else()
+  set(NORIA_FUZZ_OPT_PATH "")
+endif()
+
+add_executable(fuzz_verify_ir_test
+  tests/fuzz_verify_ir_test.cpp
+  tests/fuzz/verify_ir.cpp
+)
+
+target_include_directories(fuzz_verify_ir_test PRIVATE tests)
+noria_configure_executable(fuzz_verify_ir_test)
+
 if(NORIA_ENABLE_SANITIZERS)
   set(NORIA_EXAMPLES_NATIVE_ASAN "1")
 else()
@@ -257,6 +274,8 @@ add_test(
   NAME fuzz_dictionary
   COMMAND fuzz_dictionary_test ${CMAKE_SOURCE_DIR}/tests/fuzz/noria.dict
 )
+# With no opt the path is empty, and the test skips itself unless NORIA_REQUIRE_LLVM_TOOLS=1.
+add_test(NAME fuzz_verify_ir COMMAND fuzz_verify_ir_test "${NORIA_FUZZ_OPT_PATH}")
 add_test(
   NAME macos_leaks_classify
   COMMAND ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
@@ -283,6 +302,7 @@ set(NORIA_UNIT_TESTS
   constraints
   semantic_tables
   fuzz_dictionary
+  fuzz_verify_ir
   macos_leaks_classify
   corpus_count
 )
@@ -293,29 +313,52 @@ if(NORIA_BUILD_FUZZER)
     message(FATAL_ERROR "NORIA_BUILD_FUZZER requires Clang (libFuzzer)")
   endif()
 
-  add_library(noria_core_fuzz OBJECT ${NORIA_CORE_SOURCES})
-  target_include_directories(noria_core_fuzz PUBLIC include)
+  # ASan and UBSan together. -fno-sanitize-recover makes undefined behaviour stop the run,
+  # so the fuzzer records it as a finding instead of printing a warning and carrying on.
   # -O1 -g whatever the build type: fast enough to fuzz, with usable stack traces.
-  target_compile_options(noria_core_fuzz PRIVATE
+  set(NORIA_FUZZ_COMPILE_OPTIONS
     -Wall -Wextra -Wpedantic
     -O1 -g
-    -fsanitize=address,fuzzer-no-link
+    -fno-sanitize-recover=undefined
     -fno-omit-frame-pointer
   )
 
-  add_executable(noria_compile_fuzzer
-    tests/fuzz/compile_fuzzer.cpp
-    $<TARGET_OBJECTS:noria_core_fuzz>
+  add_library(noria_core_fuzz OBJECT ${NORIA_CORE_SOURCES})
+  target_include_directories(noria_core_fuzz PUBLIC include)
+  target_compile_options(noria_core_fuzz PRIVATE
+    ${NORIA_FUZZ_COMPILE_OPTIONS}
+    -fsanitize=address,undefined,fuzzer-no-link
   )
-  target_include_directories(noria_compile_fuzzer PRIVATE include)
-  target_compile_definitions(noria_compile_fuzzer PRIVATE
-    NORIA_FUZZ_STDLIB_DIR="${CMAKE_SOURCE_DIR}/stdlib"
-  )
-  target_compile_options(noria_compile_fuzzer PRIVATE
-    -Wall -Wextra -Wpedantic
-    -O1 -g
-    -fsanitize=address,fuzzer
-    -fno-omit-frame-pointer
-  )
-  target_link_options(noria_compile_fuzzer PRIVATE -fsanitize=address,fuzzer)
+
+  # Both targets share tests/fuzz/compile_fuzzer.cpp.
+  function(noria_add_fuzz_target target)
+    add_executable(${target}
+      tests/fuzz/compile_fuzzer.cpp
+      $<TARGET_OBJECTS:noria_core_fuzz>
+      ${ARGN}
+    )
+    target_include_directories(${target} PRIVATE include)
+    target_compile_definitions(${target} PRIVATE
+      NORIA_FUZZ_STDLIB_DIR="${CMAKE_SOURCE_DIR}/stdlib"
+    )
+    target_compile_options(${target} PRIVATE
+      ${NORIA_FUZZ_COMPILE_OPTIONS}
+      -fsanitize=address,undefined,fuzzer
+    )
+    target_link_options(${target} PRIVATE -fsanitize=address,undefined,fuzzer)
+  endfunction()
+
+  # Compiles each input and stops at IR.
+  noria_add_fuzz_target(noria_compile_fuzzer)
+
+  # Also asks opt whether the emitted IR is valid. Slower, so it is run nightly only.
+  if(NORIA_OPT_EXECUTABLE)
+    noria_add_fuzz_target(noria_ir_fuzzer tests/fuzz/verify_ir.cpp)
+    target_compile_definitions(noria_ir_fuzzer PRIVATE
+      NORIA_FUZZ_VERIFY_IR=1
+      NORIA_FUZZ_OPT_PATH="${NORIA_FUZZ_OPT_PATH}"
+    )
+  else()
+    message(STATUS "opt not found: noria_ir_fuzzer is not built (set LLVM_BIN)")
+  endif()
 endif()

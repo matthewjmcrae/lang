@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds and runs the libFuzzer target in tests/fuzz/compile_fuzzer.cpp.
+# Builds and runs the libFuzzer targets in tests/fuzz/compile_fuzzer.cpp.
 #
 # Usage:
 #   tests/fuzz/fuzz.sh build            configure and build the fuzzer in FUZZ_BUILD_DIR
@@ -11,6 +11,8 @@
 # Limits come from tests/fuzz/compile_fuzzer.options, the only place they are written.
 #
 # Environment:
+#   FUZZ_TARGET        which target: `compile` (default) stops at IR; `ir` also checks the
+#                      IR with opt, is slower, and keeps its own corpus and crash folders
 #   FUZZ_BUILD_DIR     build directory (default build-fuzz)
 #   LLVM_BIN           directory holding an LLVM clang++ with libFuzzer. Needed on macOS,
 #                      where Apple clang ships no libFuzzer.
@@ -24,12 +26,22 @@ FUZZ_BUILD_DIR="${FUZZ_BUILD_DIR:-build-fuzz}"
 if [[ "${FUZZ_BUILD_DIR}" != /* ]]; then
   FUZZ_BUILD_DIR="${ROOT_DIR}/${FUZZ_BUILD_DIR}"
 fi
-FUZZER="${FUZZ_BUILD_DIR}/noria_compile_fuzzer"
+FUZZ_TARGET="${FUZZ_TARGET:-compile}"
+case "${FUZZ_TARGET}" in
+  compile) target_suffix="" ;;
+  ir) target_suffix="-ir" ;;
+  *)
+    echo "fuzz: FUZZ_TARGET must be 'compile' or 'ir', not '${FUZZ_TARGET}'" >&2
+    exit 2
+    ;;
+esac
+FUZZER_NAME="noria_${FUZZ_TARGET}_fuzzer"
+FUZZER="${FUZZ_BUILD_DIR}/${FUZZER_NAME}"
 OPTIONS_FILE="${ROOT_DIR}/tests/fuzz/compile_fuzzer.options"
 DICTIONARY="${ROOT_DIR}/tests/fuzz/noria.dict"
 SEED_DIR="${ROOT_DIR}/tests/fuzz/corpus"
-WORK_CORPUS_DIR="${FUZZ_BUILD_DIR}/corpus"
-CRASH_DIR="${FUZZ_BUILD_DIR}/crashes"
+WORK_CORPUS_DIR="${FUZZ_BUILD_DIR}/corpus${target_suffix}"
+CRASH_DIR="${FUZZ_BUILD_DIR}/crashes${target_suffix}"
 
 usage() {
   echo "usage: $0 build | seed | run [seconds] | replay" >&2
@@ -65,7 +77,7 @@ build() {
   # NORIA_CMAKE_FLAGS is a space-separated flag list, as in the Justfile.
   # shellcheck disable=SC2086
   cmake -S "${ROOT_DIR}" -B "${FUZZ_BUILD_DIR}" "${configure_flags[@]}" ${NORIA_CMAKE_FLAGS:-}
-  cmake --build "${FUZZ_BUILD_DIR}" --target noria_compile_fuzzer --parallel
+  cmake --build "${FUZZ_BUILD_DIR}" --target "${FUZZER_NAME}" --parallel
 }
 
 # Fills `flags` with the limits. A first argument of `no-time-limit` leaves out
