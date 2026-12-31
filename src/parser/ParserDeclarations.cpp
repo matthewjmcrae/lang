@@ -93,8 +93,7 @@ namespace noria {
       decl.typeParams = parseTypeParameterList();
     }
 
-    const std::unordered_set<std::string> savedTypeParams = std::move(typeParamsInScope_);
-    typeParamsInScope_.clear();
+    const StateGuard typeParamScope(typeParamsInScope_, {});
     for (const auto& typeParam : decl.typeParams) {
       typeParamsInScope_.insert(typeParam.name);
     }
@@ -124,8 +123,6 @@ namespace noria {
       decl.fields.push_back(
           ast::StructField{field.name, std::move(field.type), field.location, currentVisibility});
     }
-
-    typeParamsInScope_ = std::move(savedTypeParams);
 
     return decl;
   }
@@ -175,8 +172,7 @@ namespace noria {
       function.typeParams = parseTypeParameterList();
     }
 
-    const std::unordered_set<std::string> savedTypeParams = std::move(typeParamsInScope_);
-    typeParamsInScope_.clear();
+    const StateGuard typeParamScope(typeParamsInScope_, {});
     for (const auto& typeParam : function.typeParams) {
       typeParamsInScope_.insert(typeParam.name);
     }
@@ -209,8 +205,6 @@ namespace noria {
     function.body = parseBlock();
     function.codeLineCount =
         countCodeLines(tokens_.subspan(firstTokenIndex, index_ - firstTokenIndex));
-
-    typeParamsInScope_ = std::move(savedTypeParams);
 
     return function;
   }
