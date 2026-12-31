@@ -199,6 +199,34 @@ run_native_stdout_test() {
   fi
 }
 
+# Like run_native_stdout_test, for a program that reads stdin or its arguments: the program
+# gets <stdin-file> as stdin and any further arguments as its command line.
+run_native_stdin_test() {
+  local source="$1"
+  local stdin_file="$2"
+  local expected_file="$3"
+  shift 3
+  local name
+  name="$(basename "${source}" .noria)"
+  local llvm_ir="${TEST_OUT_DIR}/${name}.ll"
+  local executable="${TEST_OUT_DIR}/${name}_stdin"
+  local actual_file="${TEST_OUT_DIR}/${name}.stdin.stdout"
+
+  set_case "native stdin ${source#${ROOT_DIR}/}"
+  if [[ -z "${CLANG}" ]]; then
+    echo "[noria-tests] skip stdin ${source#${ROOT_DIR}/}: clang not found"
+    return
+  fi
+
+  echo "[noria-tests] stdin ${source#${ROOT_DIR}/} < ${stdin_file#${ROOT_DIR}/}"
+  link_ir "${llvm_ir}" "${executable}"
+  NORIA_TEST_STDIN="${stdin_file}" run_linked_executable "${executable}" "$@" >"${actual_file}"
+
+  if ! diff -u "${expected_file}" "${actual_file}"; then
+    fail "stdout mismatch for ${source} with stdin ${stdin_file}"
+  fi
+}
+
 expect_compile_failure() {
   local source="$1"
   local name
