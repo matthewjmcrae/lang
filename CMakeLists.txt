@@ -308,6 +308,9 @@ if(NORIA_BUILD_FUZZER)
     $<TARGET_OBJECTS:noria_core_fuzz>
   )
   target_include_directories(noria_compile_fuzzer PRIVATE include)
+  target_compile_definitions(noria_compile_fuzzer PRIVATE
+    NORIA_FUZZ_STDLIB_DIR="${CMAKE_SOURCE_DIR}/stdlib"
+  )
   target_compile_options(noria_compile_fuzzer PRIVATE
     -Wall -Wextra -Wpedantic
     -O1 -g
