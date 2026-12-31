@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -191,6 +192,47 @@ namespace noria {
       }
     }
     return "";
+  }
+
+  // What a standard-library function does to the container passed as its first argument, as far
+  // as the fill-once rule for sealed containers is concerned (docs/SYNTAX.md, "Sealed containers").
+  enum class ContainerEffect : uint8_t {
+    Push,    // May add an element. Allowed only while the container is still open.
+    Neutral, // Reads the length only. Allowed at any time, and does not seal.
+    Seal,    // Everything else. The first such use seals the container.
+  };
+
+  struct ContainerEffectInfo {
+    std::string_view modulePath;
+    std::string_view functionName;
+    StandardContainer container;
+    ContainerEffect effect;
+  };
+
+  // Only the functions that push or are neutral are listed: a function that is absent seals, which
+  // is the safe answer for one this table has not been told about.
+  inline constexpr std::array<ContainerEffectInfo, 8> containerEffectTable{{
+      {"std::sequence", "sequence_push", StandardContainer::Sequence, ContainerEffect::Push},
+      {"std::sequence", "sequence_insert", StandardContainer::Sequence, ContainerEffect::Push},
+      {"std::sequence", "sequence_len", StandardContainer::Sequence, ContainerEffect::Neutral},
+      {"std::dictionary", "dictionary_insert", StandardContainer::Dictionary,
+       ContainerEffect::Push},
+      {"std::dictionary", "dictionary_len", StandardContainer::Dictionary,
+       ContainerEffect::Neutral},
+      {"std::set", "set_insert", StandardContainer::Set, ContainerEffect::Push},
+      {"std::set", "set_len", StandardContainer::Set, ContainerEffect::Neutral},
+      {"std::heap", "heappush", StandardContainer::Sequence, ContainerEffect::Push},
+  }};
+
+  // The entry for a function of that name, or null. The caller still has to check that the name
+  // resolves to the entry's module: a user function may share a standard-library name.
+  inline const ContainerEffectInfo* findContainerEffect(std::string_view functionName) {
+    for (const ContainerEffectInfo& info : containerEffectTable) {
+      if (info.functionName == functionName) {
+        return &info;
+      }
+    }
+    return nullptr;
   }
 
   // Returns a view into a table built once on first use, so callers pay no allocation. Empty for
