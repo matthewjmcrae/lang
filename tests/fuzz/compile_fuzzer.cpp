@@ -16,11 +16,21 @@ extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
     return 0;
   }
 
+  // Without a stdlib root, compileSource rejects every input that has an `import`, and the
+  // module resolver and standard library are never reached. CMake bakes in the repo's
+  // stdlib, so a finding reproduces from any working directory.
+  static const noria::CompileOptions options = [] {
+    noria::CompileOptions result;
+    result.stdlibRoot = NORIA_FUZZ_STDLIB_DIR;
+    return result;
+  }();
+
   const std::string_view source(reinterpret_cast<const char*>(data), size);
+  // Each input starts from an empty cache, so its result does not depend on earlier inputs.
   noria::processCompilerCache().clear();
 
   try {
-    (void)noria::compileSource(source, noria::StopAfter::Ir);
+    (void)noria::compileSource(source, noria::StopAfter::Ir, options);
   } catch (const noria::CompileError&) {
     // Expected for invalid inputs.
   } catch (const std::exception&) {
