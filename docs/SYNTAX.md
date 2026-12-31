@@ -12,7 +12,7 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 | **ADT implementation defaults**                    | An omitted final tag expands before type checking: `Sequence<T>` defaults to `arr`; `Dictionary<K, V>` and `Set<T>` default to `hashmap`. The shared standard-container registry defines these defaults by imported module, canonical ADT name, and full arity. `hashset` aliases `hashmap` and is considered idiomatic for Set implementations.        | `let seen: Set<str>;` creates an empty hashmap-backed set.          |
 | **Default initialization is real initialization**  | A typed declaration may omit `= expr`; the compiler constructs the type's default value rather than leaving uninitialized storage. Heap defaults (`[T]`, ADTs, structs with managed fields) are owned and are dropped at scope exit or when overwritten.                                                                                                | `let n: i32;`, `let text: str;`, `let values: [i32];`               |
 | **Trailing return types are optional**             | Omitting `-> Type` asks the typechecker to infer one type from all returns. Recursive or otherwise underconstrained functions need an annotation. Annotations are recommended for functions frequently called by other parts of code so that developers can see the return type from the function header, but can be omitted for internal helper logic. | `fn answer() { return 42; }` infers `i32`.                          |
-| **Function keywords are aliases**                  | `fn`, `util`, `helper`, and `recfn` lex as the same declaration. The spelling communicates intent; its only semantic effect is that any test may call a `util` function. It is advised to annotate function headers using these keywords to increase code readability.                                                                                                                             | `recfn factorial(...) -> i32 { ... }`                               |
+| **Function keywords are enforced**                 | `fn`, `util`, `helper`, and `recfn` all declare a function, but only `fn` is unrestricted. A `util` has no loop, does not call itself and is at most 100 lines of code. A `recfn` calls itself. A `helper` is called by another function. Any test may call a `util`. Breaking a keyword's rule is a compile error.                                                                 | `recfn factorial(...) -> i32 { ... }`                               |
 | **Type/name order is independent in declarations** | Parameters, struct fields, and typed locals accept either `name: Type` or `Type: name`.                                                                                                                                                                                                                                                                 | `left: i32` and `i32: left` are equivalent.                         |
 | **Top-level declaration order is independent**     | Struct and function declarations are collected before bodies are checked, enabling forward calls and mutual references where the types can be resolved. Imports alone must precede declarations.                                                                                                                                                        | `main` may call a later declared helper.                            |
 | **Names are case-insensitive**                     | The lexer lowercases identifiers and keywords. String contents retain their case.                                                                                                                                                                                                                                                                       | `val`, and `Val` are the same identifier.                           |
@@ -285,13 +285,37 @@ code calls often, so a reader can take the result type from the header; omit it 
 whose only job is to return whatever the body computes. A missing return type on a function not
 declared with `helper` is planned to become a compile error (see [Planned changes](#planned-changes)).
 
-`fn`, `util`, `helper`, and `recfn` are interchangeable function keywords. They all parse as the
-same declaration; the spellings exist for readability, with one exception: any test may call a
-`util` function (see [Tests](#tests)). The convention is `fn` for ordinary
-entry points and public operations, `util` for small, reusable operations (square, min, a cast
-wrapper), `helper` for logic that exists to serve one caller (merge, a partition step), and `recfn`
-for functions whose interesting structure is recursion. The compiler does not yet check that a
-`recfn` actually recurses; strict enforcement is planned (see [Planned changes](#planned-changes)).
+`fn`, `util`, `helper`, and `recfn` all declare a function. The keyword tells the reader what kind
+of function follows, and the compiler checks that the function matches it. The convention is `fn`
+for ordinary entry points and public operations, `util` for small, reusable operations (square,
+min, a cast wrapper), `helper` for logic that exists to serve one caller (merge, a partition step),
+and `recfn` for functions whose interesting structure is recursion.
+
+| Keyword  | Rule the compiler enforces |
+| -------- | -------------------------- |
+| `fn`     | None. Use it when no other keyword fits. |
+| `util`   | It contains no `while` loop, does not call itself, and is at most 100 lines of code. |
+| `recfn`  | Its body contains a call to itself. Recursion through another function does not count. |
+| `helper` | At least one function with a different name calls it. A `helper` that only calls itself does not count. |
+
+A function that breaks its keyword's rule is a compile error reported at the declaration:
+
+```text
+typecheck: function 'count_up' is declared 'util' but contains a loop
+typecheck: function 'countdown' is declared 'util' but calls itself
+typecheck: function 'total' is declared 'util' but has 101 lines of code; the limit is 100
+typecheck: function 'not_recursive' is declared 'recfn' but never calls itself
+typecheck: function 'unused' is declared 'helper' but no other function calls it
+```
+
+Details of the rules:
+
+- A line of code is a source line holding at least one token of the declaration, from the keyword
+  to the closing `}`. Blank lines and comment-only lines are not counted.
+- The rules are one-way. A `fn` may recurse, loop, be long, or go uncalled.
+- Calls are matched by name, so a call to any member of an `impl` family counts for the family.
+- A call from a function that is itself never called still counts for `helper`.
+- The keyword also decides what a test may call: any test may call a `util` (see [Tests](#tests)).
 
 Every function except `main` either can return `INVALID_INPUT` or is marked `[allvalid]` before
 its keyword; see [Invalid input](#invalid-input). The functions in this section never reject
@@ -1252,7 +1276,6 @@ Noria currently does not support:
 
 These are decided but not implemented. Current behavior is described in the sections above.
 
-- **`recfn` enforcement.** The compiler will reject a `recfn` that does not recurse. Today the keyword is a reading convention only.
 - **Required return types outside `helper`.** A function not declared with `helper` that omits its trailing `-> Type` will be a compile error. Today any function may omit it.
 - **A `strict` compiler flag for names.** Case folding exists for development speed: while prototyping, errors over trivial capitalization slow you down. A planned `strict` flag will turn case folding off.
 

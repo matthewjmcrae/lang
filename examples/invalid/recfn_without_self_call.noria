@@ -1,0 +1,11 @@
+[allvalid] fn one() -> i32 {
+  return 1;
+}
+
+[allvalid] recfn not_recursive(n: i32) -> i32 {
+  return n + one();
+}
+
+fn main() -> i32 {
+  return not_recursive(1);
+}

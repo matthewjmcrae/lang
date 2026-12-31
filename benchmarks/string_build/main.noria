@@ -9,7 +9,7 @@
   return (state >> 16) & 32767;
 }
 
-[allvalid] util hash_bytes(hash: i32, line: str) -> i32 {
+[allvalid] fn hash_bytes(hash: i32, line: str) -> i32 {
   let h: i32 = hash;
   let i: i32 = 0;
   while i < len(line) {

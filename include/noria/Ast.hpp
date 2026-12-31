@@ -335,6 +335,15 @@ namespace noria::ast {
     SourceLocation targetLocation;
   };
 
+  // The keyword a function was declared with. `fn` carries no rule; the type checker enforces what
+  // the others promise about the function (see docs/SYNTAX.md, "Functions").
+  enum class FunctionKeyword : uint8_t {
+    Fn,
+    Util,
+    Helper,
+    Recfn,
+  };
+
   struct Function {
     std::string name;
     // Empty after parsing means the function's return type must be inferred during type checking.
@@ -349,12 +358,13 @@ namespace noria::ast {
     // True when the body holds `return INVALID_INPUT;` or a `?` call. The parser sets it, so it
     // is known for every function before any body is type-checked.
     bool canReturnInvalidInput = false;
-
-    // Declared with the `util` keyword. Any test may call a util function.
-    bool isUtil = false;
     // Set only for `test` declarations. A test is a void, parameterless function named
     // `<test name>_test`, so the later stages treat it like any other function.
     std::optional<TestDecl> test;
+    FunctionKeyword keyword = FunctionKeyword::Fn;
+    // Source lines holding at least one token of the declaration, from its keyword to its closing
+    // brace. Blank and comment-only lines are not counted. Zero for a function that was not parsed.
+    uint32_t codeLineCount = 0;
   };
 
   struct ImportedName {

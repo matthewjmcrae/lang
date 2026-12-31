@@ -3,12 +3,49 @@
 #include "noria/Diagnostic.hpp"
 
 #include <optional>
+#include <span>
+#include <stddef.h>
+#include <stdint.h>
 #include <string>
+#include <string_view>
 #include <unordered_set>
 #include <utility>
 #include <vector>
 
 namespace noria {
+
+  namespace {
+
+    // The lexer gives every function keyword TokenKind::Fn and lowercases its text, so the spelling
+    // is the only record of which one was written.
+    ast::FunctionKeyword functionKeywordFromSpelling(std::string_view spelling) {
+      if (spelling == "util") {
+        return ast::FunctionKeyword::Util;
+      }
+      if (spelling == "helper") {
+        return ast::FunctionKeyword::Helper;
+      }
+      if (spelling == "recfn") {
+        return ast::FunctionKeyword::Recfn;
+      }
+      return ast::FunctionKeyword::Fn;
+    }
+
+    // Counts the lines that hold at least one of the tokens. The lexer emits no token for a blank
+    // or comment-only line, so those are left out.
+    uint32_t countCodeLines(std::span<const Token> declarationTokens) {
+      uint32_t codeLines = 0;
+      uint32_t previousLine = 0; // Lines start at 1, so this matches no token.
+      for (const Token& token : declarationTokens) {
+        if (token.location.line != previousLine) {
+          ++codeLines;
+          previousLine = token.location.line;
+        }
+      }
+      return codeLines;
+    }
+
+  } // namespace
 
   ast::ImportDecl Parser::parseImportDecl() {
     const Token& importToken = expect(TokenKind::Import, "expected import declaration");
@@ -125,14 +162,14 @@ namespace noria {
   }
 
   ast::Function Parser::parseFunction() {
+    const size_t firstTokenIndex = index_;
     const Token& fnToken = expect(TokenKind::Fn, "expected function declaration");
     const Token& name = expect(TokenKind::Identifier, "expected function name");
 
     ast::Function function;
     function.name = name.text;
     function.location = fnToken.location;
-    // `fn`, `util`, `helper` and `recfn` lex alike; only `util` changes what tests may call.
-    function.isUtil = fnToken.text == "util";
+    function.keyword = functionKeywordFromSpelling(fnToken.text);
 
     if (peek().kind == TokenKind::Less) {
       function.typeParams = parseTypeParameterList();
@@ -172,6 +209,8 @@ namespace noria {
     bodyCanReturnInvalidInput_ = false;
     function.body = parseBlock();
     function.canReturnInvalidInput = bodyCanReturnInvalidInput_;
+    function.codeLineCount =
+        countCodeLines(tokens_.subspan(firstTokenIndex, index_ - firstTokenIndex));
 
     typeParamsInScope_ = std::move(savedTypeParams);
 

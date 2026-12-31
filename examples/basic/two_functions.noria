@@ -1,4 +1,4 @@
-[allvalid] helper constant_value() -> i32 {
+[allvalid] fn constant_value() -> i32 {
   return 7;
 }
 

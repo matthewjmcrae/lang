@@ -50,6 +50,8 @@ namespace {
     procedure.name = "notify";
     procedure.returnType = noria::Type::voidType();
     procedure.location = loc;
+    procedure.keyword = FunctionKeyword::Helper;
+    procedure.codeLineCount = 3;
     procedure.body.push_back(std::make_unique<ReturnStatement>(nullptr, loc));
     module.functions.push_back(std::move(procedure));
 
@@ -99,6 +101,9 @@ int main() {
       dynamic_cast<const noria::ast::ReturnStatement*>(cloned.functions[1].body[0].get());
   expect(clonedBareReturn != nullptr && !clonedBareReturn->expression,
          "clone preserves bare return statements");
+  expect(cloned.functions[1].keyword == noria::ast::FunctionKeyword::Helper,
+         "clone preserves the declaration keyword");
+  expect(cloned.functions[1].codeLineCount == 3, "clone preserves the code line count");
 
   if (failures != 0) {
     std::cerr << failures << " AST clone test failure(s)\n";

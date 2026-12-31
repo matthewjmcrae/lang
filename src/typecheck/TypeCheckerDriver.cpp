@@ -149,6 +149,7 @@ namespace noria {
     for (size_t index = 0; index < firstTest; ++index) {
       requireInvalidInputMarker(module.functions[index]);
     }
+    checkFunctionKeywordRules(module);
 
     structs_.collectStructDecls(module);
     inferFunctionReturnTypes(module);

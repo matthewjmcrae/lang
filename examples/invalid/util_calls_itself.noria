@@ -1,0 +1,10 @@
+[allvalid] util countdown(n: i32) -> i32 {
+  if n <= 0 {
+    return 0;
+  }
+  return countdown(n - 1);
+}
+
+fn main() -> i32 {
+  return countdown(3);
+}

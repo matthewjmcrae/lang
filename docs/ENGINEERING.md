@@ -49,7 +49,7 @@ host clang ──► final native link (or direct IR compilation fallback)
 | Parser | Build declarations and expression/statement trees with explicit precedence | AST ownership is unique; imports precede declarations; syntax is structurally valid |
 | Module resolver | Load bundled `std::` sources, reject cycles/private imports, merge selected exports | Every merged symbol retains its module of origin |
 | ADT defaulting | Use the standard-container registry to expand omitted implementation arguments | `Sequence`, `Dictionary`, and `Set` reach semantic analysis with concrete tags |
-| Type checker | Collect declarations, infer returns/type arguments, enforce visibility and constraints | Every concrete function has a return type and every expression/place use is valid |
+| Type checker | Collect declarations, infer returns/type arguments, enforce visibility, constraints and function-keyword rules | Every concrete function has a return type, every expression/place use is valid, and every `util`, `recfn` and `helper` keeps its keyword's rule |
 | Monomorphizer | Materialize reachable generic functions/structs and rewrite applications | No generic template reaches code generation; specializations are deterministic and deduplicated |
 | Code generator | Lower checked AST, runtime checks, ownership, and layouts to LLVM | Emitted functions have explicit terminators and managed paths carry correct clone/drop behavior |
 | CLI/toolchain | File I/O, executable/stdlib discovery, `opt`, `llc`, native linking | Front-end logic remains callable without subprocesses through `compileSource()`; native linking uses an explicit host target triple |
@@ -136,11 +136,17 @@ Optional return annotations make this more involved than a single pass. Unannota
 
 All value returns must converge on the same type, bare and value returns cannot mix, and every control-flow path that can complete must contain an explicit return. Loops are treated conservatively as able to terminate, even `while true`, which favors sound, predictable checking over clever reachability proofs.
 
+### Function keywords are checked once, on source declarations
+
+`fn`, `util`, `helper` and `recfn` share one token kind, so the parser records the spelling on `ast::Function` as a `FunctionKeyword`, together with the declaration's count of code lines. `checkFunctionKeywordRules` in `src/typecheck/FunctionKeywordRules.cpp` then enforces the rules in [SYNTAX.md](SYNTAX.md#functions) at the start of the full-module check.
+
+Calls are plain names in the AST, so "calls itself" and "is called by another function" are name checks over the merged module and need no type information. The check runs before monomorphization and is not repeated on specializations, which are copies of declarations that have already been checked.
+
 ### Tests are ordinary functions until the last moment
 
 A `test` declaration (`@add`, a `/INV: <invariant>` line, then `test add_negative() { ... }`) parses into an `ast::Function` named `add_negative_test` with an `ast::TestDecl` (the test's name and its target), a void return, and no parameters. Monomorphization, AST clones, and codegen need no test-specific paths. The lexer turns `/INV:` and the rest of its line into one `Invariant` token, so the parser can require exactly one between `@target` and `test`; ordinary `//` comments stay invisible to it.
 
-The type checker owns the test rules. It moves tests behind every other function (keeping source order), checks their declarations, and checks their bodies last. Inside a test body, a call must be to the target, written `@target(...)`, to `assert`, or to a function every definition of which was declared `util` (the parser records the keyword in `ast::Function::isUtil`; it has no other effect). Tests are not registered as callable signatures. With `TestMode::Strip`, the compiler's default, the checker then truncates the specialization requests recorded while checking tests and erases the tests. Moving tests to the end first means the erase never shifts the module index of a generic family. Truncating means a specialization needed only by a test is never materialized in a normal build.
+The type checker owns the test rules. It moves tests behind every other function (keeping source order), checks their declarations, and checks their bodies last. Inside a test body, a call must be to the target, written `@target(...)`, to `assert`, or to a function every definition of which was declared `util` (`ast::Function::keyword`). Tests are not registered as callable signatures. With `TestMode::Strip`, the compiler's default, the checker then truncates the specialization requests recorded while checking tests and erases the tests. Moving tests to the end first means the erase never shifts the module index of a generic family. Truncating means a specialization needed only by a test is never materialized in a normal build.
 
 With `TestMode::Run` (`noria test`), the pipeline skips the `main` entry-point check. Codegen omits the program's `main` and emits a runner `main` that calls each test, reads a module-level failure flag that a failed `assert` sets, and returns 1 if any test failed. The checker walks the call graphs of each target and of each `util` function a test calls, and rejects any that reach `main`, so leaving it out cannot break a call.
 
@@ -307,7 +313,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 282 accepted programs and 194 negative programs (167 semantic failures and 27 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 282 accepted programs and 199 negative programs (172 semantic failures and 27 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

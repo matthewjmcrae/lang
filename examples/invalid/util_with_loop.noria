@@ -1,0 +1,13 @@
+[allvalid] util count_up(limit: i32) -> i32 {
+  let total: i32 = 0;
+  if limit > 0 {
+    while total < limit {
+      total = total + 1;
+    }
+  }
+  return total;
+}
+
+fn main() -> i32 {
+  return count_up(3);
+}

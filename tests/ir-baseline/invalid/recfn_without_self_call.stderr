@@ -1,0 +1,1 @@
+noria: error: examples/invalid/recfn_without_self_call.noria:5:1: typecheck: function 'not_recursive' is declared 'recfn' but never calls itself
