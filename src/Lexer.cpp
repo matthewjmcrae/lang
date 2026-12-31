@@ -133,6 +133,8 @@ namespace noria {
         {"return", TokenKind::Return},
         {"let", TokenKind::Let},         {"if", TokenKind::If},
         {"else", TokenKind::Else},       {"while", TokenKind::While},
+        {"for", TokenKind::For},         {"break", TokenKind::Break},
+        {"continue", TokenKind::Continue},
         {"as", TokenKind::As},           {"impl", TokenKind::Impl},
         {"private", TokenKind::Private}, {"public", TokenKind::Public},
         {"true", TokenKind::True},       {"false", TokenKind::False},
@@ -265,7 +267,7 @@ namespace noria {
   }
 
   std::string_view tokenKindName(TokenKind kind) {
-    static constexpr std::array<std::pair<TokenKind, std::string_view>, 52> names{{
+    static constexpr std::array<std::pair<TokenKind, std::string_view>, 55> names{{
         {TokenKind::End, "end of file"}, {TokenKind::Identifier, "identifier"},
         {TokenKind::Integer, "integer"}, {TokenKind::Float, "float"},
         {TokenKind::String, "string"},   {TokenKind::Import, "import"},
@@ -277,6 +279,8 @@ namespace noria {
         {TokenKind::Semicolon, ";"},     {TokenKind::Dot, "."},
         {TokenKind::Let, "let"},         {TokenKind::If, "if"},
         {TokenKind::Else, "else"},       {TokenKind::While, "while"},
+        {TokenKind::For, "for"},         {TokenKind::Break, "break"},
+        {TokenKind::Continue, "continue"},
         {TokenKind::True, "true"},       {TokenKind::False, "false"},
         {TokenKind::Colon, ":"},         {TokenKind::ColonColon, "::"},
         {TokenKind::Comma, ","},         {TokenKind::Equal, "="},
