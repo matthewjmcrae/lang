@@ -5,6 +5,8 @@
 run_native_exit_test() {
   local source="$1"
   local expected_exit="$2"
+  # Optional CPU-time limit in seconds, for programs whose only failure mode is being too slow.
+  local cpu_seconds="${3:-}"
   local name
   name="$(basename "${source}" .noria)"
   local llvm_ir="${TEST_OUT_DIR}/${name}.ll"
@@ -16,16 +18,26 @@ run_native_exit_test() {
     return
   fi
 
-  echo "[noria-tests] native ${source#${ROOT_DIR}/} -> exit ${expected_exit}"
+  echo "[noria-tests] native ${source#${ROOT_DIR}/} -> exit ${expected_exit}${cpu_seconds:+ within ${cpu_seconds}s CPU}"
   link_ir "${llvm_ir}" "${executable}"
 
   local actual_exit
-  if run_linked_executable "${executable}"; then
+  if [[ -n "${cpu_seconds}" ]]; then
+    if (ulimit -t "${cpu_seconds}" && run_linked_executable "${executable}"); then
+      actual_exit=0
+    else
+      actual_exit="$?"
+    fi
+  elif run_linked_executable "${executable}"; then
     actual_exit=0
   else
     actual_exit="$?"
   fi
 
+  # 152 is 128 + SIGXCPU (24): the kernel stopped the program at the CPU-time limit.
+  if [[ -n "${cpu_seconds}" && "${actual_exit}" == 152 ]]; then
+    fail "used more than ${cpu_seconds}s of CPU time: ${source}"
+  fi
   if [[ "${actual_exit}" != "${expected_exit}" ]]; then
     fail "expected exit ${expected_exit}, got ${actual_exit} for ${source}"
   fi

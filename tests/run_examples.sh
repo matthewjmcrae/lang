@@ -981,6 +981,9 @@ grep -c 'define %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_bst_ops.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_ops.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_ops.noria" 0
+# Takes milliseconds when keys that share their low bits spread across buckets, and seconds when
+# they pile into a few chains.
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_strided_keys.noria" 0 2
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_bool.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_flat_map_alias.noria" 0
