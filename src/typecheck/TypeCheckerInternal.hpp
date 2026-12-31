@@ -39,6 +39,9 @@ namespace noria::typecheck_detail {
   struct PlaceInfo {
     std::string name;
     Type type;
+    // The place itself when it is `d[k]` on a Dictionary, else null. Assigning to it may add a
+    // key, and the statement reports that push once it has checked the right-hand side.
+    const ast::IndexExpression* dictionaryElement = nullptr;
   };
 
   struct StructFieldInfo {
@@ -509,6 +512,7 @@ namespace noria::typecheck_detail {
       explicit PlaceVisitor(PlaceChecker&);
       const std::string& name() const { return name_; }
       Type type() const { return type_; }
+      const ast::IndexExpression* dictionaryElement() const { return dictionaryElement_; }
       void visit(const ast::IdentifierExpression&) override;
       void visit(const ast::IntegerLiteral&) override;
       void visit(const ast::FloatLiteral&) override;
@@ -533,6 +537,7 @@ namespace noria::typecheck_detail {
       PlaceChecker& state_;
       std::string name_;
       Type type_;
+      const ast::IndexExpression* dictionaryElement_ = nullptr;
     };
 
     TypeRelations& relations_;
