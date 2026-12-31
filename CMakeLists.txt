@@ -116,7 +116,7 @@ noria_configure_executable(noria_bench)
 
 add_executable(type_representation_test
   tests/type_representation_test.cpp
-  src/Types.cpp
+  $<TARGET_OBJECTS:noria_core>
 )
 
 target_include_directories(type_representation_test PRIVATE include)
@@ -124,7 +124,7 @@ noria_configure_executable(type_representation_test)
 
 add_executable(builtin_registry_test
   tests/builtin_registry_test.cpp
-  src/Types.cpp
+  $<TARGET_OBJECTS:noria_core>
 )
 
 target_include_directories(builtin_registry_test PRIVATE include)
@@ -132,9 +132,7 @@ noria_configure_executable(builtin_registry_test)
 
 add_executable(visitor_smoke_test
   tests/visitor_smoke_test.cpp
-  src/AstPrinter.cpp
-  src/AstVisitor.cpp
-  src/Types.cpp
+  $<TARGET_OBJECTS:noria_core>
 )
 
 target_include_directories(visitor_smoke_test PRIVATE include)
@@ -188,7 +186,7 @@ noria_configure_executable(module_resolver_test)
 
 add_executable(diagnostic_location_test
   tests/diagnostic_location_test.cpp
-  src/Diagnostic.cpp
+  $<TARGET_OBJECTS:noria_core>
 )
 
 target_include_directories(diagnostic_location_test PRIVATE include)
@@ -204,8 +202,7 @@ noria_configure_executable(generics_test)
 
 add_executable(constraints_test
   tests/constraints_test.cpp
-  src/Constraints.cpp
-  src/Types.cpp
+  $<TARGET_OBJECTS:noria_core>
 )
 
 target_include_directories(constraints_test PRIVATE include)
@@ -213,7 +210,7 @@ noria_configure_executable(constraints_test)
 
 add_executable(semantic_tables_test
   tests/semantic_tables_test.cpp
-  src/Types.cpp
+  $<TARGET_OBJECTS:noria_core>
 )
 
 target_include_directories(semantic_tables_test PRIVATE include)
