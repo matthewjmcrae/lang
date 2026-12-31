@@ -170,6 +170,78 @@ fi
 grep -q "stdlib root does not exist" "${cli_orphan_stderr}" ||
   fail "orphan noria did not report a missing stdlib"
 
+set_case "noria build runs the llc found on PATH"
+# The driver tries LLVM_BIN, then Homebrew's LLVM, then PATH, so this case
+# can only reach PATH on a machine without Homebrew LLVM.
+if [[ -e /opt/homebrew/opt/llvm/bin/llc || -e /opt/homebrew/opt/llvm@15/bin/llc ]]; then
+  echo "[noria-tests] skip llc PATH lookup check: Homebrew llc takes precedence over PATH" >&2
+else
+  cli_fake_llc_bin="${TEST_OUT_DIR}/cli-fake-llc-bin"
+  cli_fake_llc_marker="${TEST_OUT_DIR}/cli-fake-llc.ran"
+  rm -rf "${cli_fake_llc_bin}" "${cli_fake_llc_marker}"
+  mkdir -p "${cli_fake_llc_bin}"
+  cat >"${cli_fake_llc_bin}/llc" <<EOF
+#!/bin/sh
+touch "${cli_fake_llc_marker}"
+exit 1
+EOF
+  chmod +x "${cli_fake_llc_bin}/llc"
+  if (
+    unset LLVM_BIN
+    export PATH="${cli_fake_llc_bin}:${PATH}"
+    run_noria build "${ROOT_DIR}/examples/basic/return_answer.noria" \
+      -o "${TEST_OUT_DIR}/cli-fake-llc"
+  ) >/dev/null 2>&1; then
+    fail "noria build succeeded although the llc on PATH exits 1"
+  fi
+  [[ -e "${cli_fake_llc_marker}" ]] || fail "noria build did not run the llc found on PATH"
+fi
+
+set_case "noria build fails when llc is missing"
+# LLVM_BIN takes precedence over Homebrew and PATH, so an empty LLVM_BIN
+# directory hides any other llc.
+cli_no_llc_bin="${TEST_OUT_DIR}/cli-no-llc-bin"
+cli_no_llc_stderr="${TEST_OUT_DIR}/cli-no-llc.stderr"
+rm -rf "${cli_no_llc_bin}"
+mkdir -p "${cli_no_llc_bin}"
+if (
+  export LLVM_BIN="${cli_no_llc_bin}"
+  run_noria build "${ROOT_DIR}/examples/basic/return_answer.noria" -o "${TEST_OUT_DIR}/cli-no-llc"
+) >/dev/null 2>"${cli_no_llc_stderr}"; then
+  fail "noria build succeeded without llc"
+fi
+grep -Fq "llc, but it was not found in LLVM_BIN (${cli_no_llc_bin})" "${cli_no_llc_stderr}" ||
+  fail "noria build did not say which LLVM_BIN lacks llc"
+grep -Fq "install LLVM or set LLVM_BIN" "${cli_no_llc_stderr}" ||
+  fail "noria build did not say how to provide llc"
+
+# A zero file-size limit lets noria open its output but makes every write to a
+# regular file fail. SIGXFSZ is ignored so the write returns an error instead of
+# killing noria, and stderr goes through a pipe because the limit covers it too.
+set_case "noria reports a failed write to the output file"
+cli_write_failure_ir="${TEST_OUT_DIR}/cli-write-failure.ll"
+cli_write_failure_stderr="${TEST_OUT_DIR}/cli-write-failure.stderr"
+if (
+  trap '' XFSZ
+  ulimit -f 0
+  run_noria "${ROOT_DIR}/examples/basic/return_answer.noria" -o "${cli_write_failure_ir}"
+) 2>&1 | cat >"${cli_write_failure_stderr}"; then
+  fail "noria exited 0 although writing the output file failed"
+fi
+grep -q "noria: error: failed to write output file" "${cli_write_failure_stderr}" ||
+  fail "noria did not report the failed write to the output file"
+
+set_case "noria reports a failed write to stdout"
+if (
+  trap '' XFSZ
+  ulimit -f 0
+  run_noria "${ROOT_DIR}/examples/basic/return_answer.noria" >"${cli_write_failure_ir}"
+) 2>&1 | cat >"${cli_write_failure_stderr}"; then
+  fail "noria exited 0 although writing to stdout failed"
+fi
+grep -q "noria: error: failed to write output to stdout" "${cli_write_failure_stderr}" ||
+  fail "noria did not report the failed write to stdout"
+
 phase "compile basic examples"
 for source in "${ROOT_DIR}"/examples/basic/*.noria; do
   compile_example "${source}"
@@ -1203,21 +1275,25 @@ grep -c 'define i32 @kind$s.i32$tag.arr' "${TEST_OUT_DIR}/generic_impl_select_ta
 grep -c 'define i32 @kind$s.i32$tag.list' "${TEST_OUT_DIR}/generic_impl_select_tag.ll" | grep -q "^1$"
 
 if [[ -n "${CLANG}" ]]; then
-  phase "direct build examples/basic/factorial.noria"
-  set_case "examples/basic/factorial.noria"
-  DIRECT_BUILD_STDOUT="${TEST_OUT_DIR}/factorial_direct.stdout"
-  DIRECT_BUILD_STDERR="${TEST_OUT_DIR}/factorial_direct.stderr"
-  run_noria build "${ROOT_DIR}/examples/basic/factorial.noria" -o "${TEST_OUT_DIR}/factorial_direct" \
-    >"${DIRECT_BUILD_STDOUT}" 2>"${DIRECT_BUILD_STDERR}"
-  [[ ! -s "${DIRECT_BUILD_STDOUT}" ]]
-  [[ ! -s "${DIRECT_BUILD_STDERR}" ]]
-  if "${TEST_OUT_DIR}/factorial_direct"; then
-    actual_exit=0
+  if [[ -n "${LLC}" ]]; then
+    phase "direct build examples/basic/factorial.noria"
+    set_case "examples/basic/factorial.noria"
+    DIRECT_BUILD_STDOUT="${TEST_OUT_DIR}/factorial_direct.stdout"
+    DIRECT_BUILD_STDERR="${TEST_OUT_DIR}/factorial_direct.stderr"
+    run_noria build "${ROOT_DIR}/examples/basic/factorial.noria" -o "${TEST_OUT_DIR}/factorial_direct" \
+      >"${DIRECT_BUILD_STDOUT}" 2>"${DIRECT_BUILD_STDERR}"
+    [[ ! -s "${DIRECT_BUILD_STDOUT}" ]]
+    [[ ! -s "${DIRECT_BUILD_STDERR}" ]]
+    if "${TEST_OUT_DIR}/factorial_direct"; then
+      actual_exit=0
+    else
+      actual_exit="$?"
+    fi
+    if [[ "${actual_exit}" != "120" ]]; then
+      fail "expected exit 120, got ${actual_exit} for direct build"
+    fi
   else
-    actual_exit="$?"
-  fi
-  if [[ "${actual_exit}" != "120" ]]; then
-    fail "expected exit 120, got ${actual_exit} for direct build"
+    echo "[noria-tests] skip direct build: llc not found; set LLVM_BIN or add llc to PATH" >&2
   fi
 
   if [[ -n "${OPT}" ]]; then
@@ -1226,22 +1302,26 @@ if [[ -n "${CLANG}" ]]; then
     run_noria -O2 "${ROOT_DIR}/examples/basic/variables.noria" -o "${TEST_OUT_DIR}/variables.opt.ll"
     grep -q "ret i32 7" "${TEST_OUT_DIR}/variables.opt.ll"
 
-    phase "optimized direct build examples/basic/factorial.noria"
-    set_case "examples/basic/factorial.noria"
-    OPTIMIZED_DIRECT_BUILD_STDOUT="${TEST_OUT_DIR}/factorial_optimized.stdout"
-    OPTIMIZED_DIRECT_BUILD_STDERR="${TEST_OUT_DIR}/factorial_optimized.stderr"
-    run_noria build -O2 "${ROOT_DIR}/examples/basic/factorial.noria" \
-      -o "${TEST_OUT_DIR}/factorial_optimized" \
-      >"${OPTIMIZED_DIRECT_BUILD_STDOUT}" 2>"${OPTIMIZED_DIRECT_BUILD_STDERR}"
-    [[ ! -s "${OPTIMIZED_DIRECT_BUILD_STDOUT}" ]]
-    [[ ! -s "${OPTIMIZED_DIRECT_BUILD_STDERR}" ]]
-    if "${TEST_OUT_DIR}/factorial_optimized"; then
-      actual_exit=0
+    if [[ -n "${LLC}" ]]; then
+      phase "optimized direct build examples/basic/factorial.noria"
+      set_case "examples/basic/factorial.noria"
+      OPTIMIZED_DIRECT_BUILD_STDOUT="${TEST_OUT_DIR}/factorial_optimized.stdout"
+      OPTIMIZED_DIRECT_BUILD_STDERR="${TEST_OUT_DIR}/factorial_optimized.stderr"
+      run_noria build -O2 "${ROOT_DIR}/examples/basic/factorial.noria" \
+        -o "${TEST_OUT_DIR}/factorial_optimized" \
+        >"${OPTIMIZED_DIRECT_BUILD_STDOUT}" 2>"${OPTIMIZED_DIRECT_BUILD_STDERR}"
+      [[ ! -s "${OPTIMIZED_DIRECT_BUILD_STDOUT}" ]]
+      [[ ! -s "${OPTIMIZED_DIRECT_BUILD_STDERR}" ]]
+      if "${TEST_OUT_DIR}/factorial_optimized"; then
+        actual_exit=0
+      else
+        actual_exit="$?"
+      fi
+      if [[ "${actual_exit}" != "120" ]]; then
+        fail "expected exit 120, got ${actual_exit} for optimized direct build"
+      fi
     else
-      actual_exit="$?"
-    fi
-    if [[ "${actual_exit}" != "120" ]]; then
-      fail "expected exit 120, got ${actual_exit} for optimized direct build"
+      echo "[noria-tests] skip optimized direct build: llc not found; set LLVM_BIN or add llc to PATH" >&2
     fi
 
     phase "optimized integer safety acceptance programs"

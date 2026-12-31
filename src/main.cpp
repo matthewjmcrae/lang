@@ -16,6 +16,7 @@
 #include <optional>
 #include <spawn.h>
 #include <sstream>
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <string_view>
@@ -46,6 +47,7 @@ namespace {
     OutputMode outputMode = OutputMode::LlvmIr;
     uint32_t optimizationLevel = 0;
     bool timePhases = false;
+    bool showHelp = false;
   };
 
   // Times driver-side phases (opt, llc, link) into the same list as compileSource's phases.
@@ -278,8 +280,8 @@ namespace {
     }
 
     if (arg == "-h" || arg == "--help") {
-      printUsage(argv[0], std::cout);
-      std::exit(0);
+      options.showHelp = true;
+      return true;
     }
 
     return false;
@@ -290,6 +292,9 @@ namespace {
 
     for (int index{1}; index < argc; ++index) {
       if (parseOptionToken(options, index, argc, argv)) {
+        if (options.showHelp) {
+          return options; // --help ignores the rest of the command line
+        }
         continue;
       }
 
@@ -300,7 +305,7 @@ namespace {
     }
 
     if (options.inputPath.empty()) {
-      printUsage(displayName(argv[0]), std::cerr);
+      printUsage(argv[0], std::cerr);
       throw noria::CompileError("missing input file");
     }
 
@@ -324,7 +329,10 @@ namespace {
 
   void writeOutput(const std::filesystem::path& path, const std::string& text) {
     if (path.empty()) {
-      std::cout << text;
+      std::cout << text << std::flush;
+      if (!std::cout) {
+        throw noria::CompileError("failed to write output to stdout");
+      }
       return;
     }
 
@@ -333,6 +341,11 @@ namespace {
       throw noria::CompileError("failed to open output file: " + path.string());
     }
     file << text;
+    // close() flushes the buffer, so a failed write, such as on a full disk, shows up here.
+    file.close();
+    if (!file) {
+      throw noria::CompileError("failed to write output file: " + path.string());
+    }
   }
 
   std::string joinCommand(const std::vector<std::string>& args) {
@@ -396,7 +409,36 @@ namespace {
     return std::filesystem::exists(path, error) && !error;
   }
 
-  std::string llvmToolPath(std::string_view toolName) {
+  // Finds an executable named toolName in PATH, as posix_spawnp would for a bare name.
+  std::optional<std::filesystem::path> findOnPath(std::string_view toolName) {
+    const char* pathEnv = std::getenv("PATH");
+    if (pathEnv == nullptr) {
+      return std::nullopt;
+    }
+
+    std::string_view remaining(pathEnv);
+    while (true) {
+      const size_t colon = remaining.find(':');
+      const std::string_view dirView = remaining.substr(0, colon);
+      const std::filesystem::path dir = dirView.empty()
+                                            ? std::filesystem::path(".")
+                                            : std::filesystem::path(std::string(dirView));
+      const std::filesystem::path candidate = dir / std::string(toolName);
+      std::error_code error;
+      if (std::filesystem::is_regular_file(candidate, error) &&
+          access(candidate.c_str(), X_OK) == 0) {
+        return candidate;
+      }
+      if (colon == std::string_view::npos) {
+        return std::nullopt;
+      }
+      remaining.remove_prefix(colon + 1);
+    }
+  }
+
+  // Where to run an LLVM tool from: LLVM_BIN if it is set, otherwise Homebrew's LLVM, then PATH.
+  // The LLVM_BIN path is returned without checking it. nullopt means the tool was not found.
+  std::optional<std::string> llvmToolPath(std::string_view toolName) {
     const char* llvmBinEnv = std::getenv("LLVM_BIN");
     if (llvmBinEnv != nullptr) {
       return std::string(llvmBinEnv) + "/" + std::string(toolName);
@@ -414,7 +456,26 @@ namespace {
       return versionedHomebrewPath.string();
     }
 
-    return std::string(toolName);
+    if (const std::optional<std::filesystem::path> onPath = findOnPath(toolName)) {
+      return onPath->string();
+    }
+
+    return std::nullopt;
+  }
+
+  // Native builds always assemble with llc, so a missing llc is an error.
+  std::string requireLlcPath() {
+    const std::optional<std::string> llcPath = llvmToolPath("llc");
+    if (llcPath && pathExists(*llcPath)) {
+      return *llcPath;
+    }
+
+    const char* llvmBinEnv = std::getenv("LLVM_BIN");
+    const std::string searched = llvmBinEnv != nullptr
+                                     ? "in LLVM_BIN (" + std::string(llvmBinEnv) + ")"
+                                     : "in Homebrew's LLVM or on PATH";
+    throw noria::CompileError("native builds need LLVM's llc, but it was not found " + searched +
+                              "; install LLVM or set LLVM_BIN to the directory that contains llc");
   }
 
   // Homebrew LLVM's clang cannot link macOS host binaries (SDK / libSystem).
@@ -465,39 +526,36 @@ namespace {
     const std::filesystem::path outputPath = temp.path / "output.ll";
 
     writeOutput(inputPath, llvmIr);
-    runCommand({llvmToolPath("opt"), "-O" + std::to_string(optimizationLevel), "-S",
+    // If opt was not found, the bare name makes runCommand report "failed to launch opt".
+    runCommand({llvmToolPath("opt").value_or("opt"), "-O" + std::to_string(optimizationLevel), "-S",
                 inputPath.string(), "-o", outputPath.string()});
     return readFile(outputPath);
   }
 
   void buildNativeExecutable(const std::filesystem::path& outputPath, const std::string& llvmIr,
                              DriverTimer& timer) {
+    const std::string llcPath = requireLlcPath();
     const std::filesystem::path executable = outputPath.empty() ? "a.out" : outputPath;
     const ScopedTempDirectory temp;
     const std::filesystem::path llPath = temp.path / "program.ll";
     const std::filesystem::path objPath = temp.path / "program.o";
     const std::string targetTriple = noria::runtime::targetTriple();
-    const std::string llcPath = llvmToolPath("llc");
 
     writeOutput(llPath, llvmIr);
 
     // Homebrew `opt` can emit IR Apple clang cannot parse (e.g. target_memN memory
     // attributes). Assemble with the same LLVM's llc, then link with the host driver.
-    std::string linkInput = llPath.string();
-    if (pathExists(llcPath)) {
-      timer.time("llc", [&] {
-        runCommand({llcPath, "-relocation-model=pic", "-filetype=obj", llPath.string(), "-o",
-                    objPath.string()});
-      });
-      linkInput = objPath.string();
-    }
+    timer.time("llc", [&] {
+      runCommand({llcPath, "-relocation-model=pic", "-filetype=obj", llPath.string(), "-o",
+                  objPath.string()});
+    });
 
     std::vector<std::string> command{hostClangPath()};
     if (!targetTriple.empty()) {
       command.push_back("--target=" + targetTriple);
     }
     // Linux needs libm for llvm.sqrt.f64 / llvm.pow.f64; macOS provides them via libSystem.
-    command.push_back(linkInput);
+    command.push_back(objPath.string());
     command.push_back("-lm");
     command.push_back("-o");
     command.push_back(executable.string());
@@ -608,6 +666,10 @@ namespace {
 
   void runCompiler(int argc, char** argv) {
     const Options options = parseOptions(argc, argv);
+    if (options.showHelp) {
+      printUsage(argv[0], std::cout);
+      return;
+    }
     const std::string source = readFile(options.inputPath);
     noria::PhaseTimings timings;
     noria::CompileOptions compileOptions = compileOptionsFor(options);
@@ -627,9 +689,6 @@ namespace {
 int main(int argc, char** argv) {
   try {
     runCompiler(argc, argv);
-  } catch (const noria::CompileError& error) {
-    std::cerr << "noria: error: " << error.what() << "\n";
-    return 1;
   } catch (const std::exception& error) {
     std::cerr << "noria: error: " << error.what() << "\n";
     return 1;
