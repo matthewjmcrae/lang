@@ -282,8 +282,10 @@ if(NORIA_BUILD_FUZZER)
 
   add_library(noria_core_fuzz OBJECT ${NORIA_CORE_SOURCES})
   target_include_directories(noria_core_fuzz PUBLIC include)
+  # -O1 -g whatever the build type: fast enough to fuzz, with usable stack traces.
   target_compile_options(noria_core_fuzz PRIVATE
     -Wall -Wextra -Wpedantic
+    -O1 -g
     -fsanitize=address,fuzzer-no-link
     -fno-omit-frame-pointer
   )
@@ -295,6 +297,7 @@ if(NORIA_BUILD_FUZZER)
   target_include_directories(noria_compile_fuzzer PRIVATE include)
   target_compile_options(noria_compile_fuzzer PRIVATE
     -Wall -Wextra -Wpedantic
+    -O1 -g
     -fsanitize=address,fuzzer
     -fno-omit-frame-pointer
   )

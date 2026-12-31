@@ -5,6 +5,7 @@ set positional-arguments
 llvm_bin := env_var_or_default("LLVM_BIN", "")
 build_dir := env_var_or_default("BUILD_DIR", "build")
 sanitize_build_dir := env_var_or_default("SANITIZE_BUILD_DIR", "build-sanitize")
+fuzz_build_dir := env_var_or_default("FUZZ_BUILD_DIR", "build-fuzz")
 cmake_flags := env_var_or_default("NORIA_CMAKE_FLAGS", "")
 noria := build_dir + "/noria"
 
@@ -33,6 +34,18 @@ valgrind: build
     NORIA_PREFIX="valgrind --leak-check=full --error-exitcode=1" ctest --test-dir {{build_dir}} --output-on-failure
 
 full: test sanitize leak
+
+# Fuzz the compiler with libFuzzer (docs/ENGINEERING.md, "Fuzzing"). `just fuzz 60` runs for
+# 60 seconds instead of the default in tests/fuzz/compile_fuzzer.options.
+# Needs an LLVM clang: on macOS set LLVM_BIN to a Homebrew LLVM's bin directory.
+fuzz seconds="":
+    FUZZ_BUILD_DIR={{fuzz_build_dir}} LLVM_BIN={{llvm_bin}} tests/fuzz/fuzz.sh build
+    FUZZ_BUILD_DIR={{fuzz_build_dir}} tests/fuzz/fuzz.sh run {{seconds}}
+
+# Build the fuzzer and run every checked-in fuzz input once, with no mutation. CI runs this.
+fuzz-replay:
+    FUZZ_BUILD_DIR={{fuzz_build_dir}} LLVM_BIN={{llvm_bin}} tests/fuzz/fuzz.sh build
+    FUZZ_BUILD_DIR={{fuzz_build_dir}} tests/fuzz/fuzz.sh replay
 
 ctest: build
     ctest --test-dir {{build_dir}} --output-on-failure
@@ -96,6 +109,8 @@ help:
     @echo "  just leak"
     @echo "  just full"
     @echo "  just valgrind"
+    @echo "  just fuzz             # libFuzzer on the compiler; just fuzz 60 for a 60 s run"
+    @echo "  just fuzz-replay      # run the checked-in fuzz inputs once"
     @echo "  just bench            # compiler-speed + runtime suites, combined summary"
     @echo "  just bench-frontend   # compiler speed only (rounds=100 trials=5)"
     @echo "  just bench-runtime    # Noria vs C++ vs Rust run time (--profile all, --only, --size)"
