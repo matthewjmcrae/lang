@@ -235,14 +235,23 @@ namespace noria::monomorphize_detail {
     const auto grouped = groupFunctionRequestsByEnclosingFunction(unique);
     const auto functionIndexes = concreteFunctionIndexByName(module);
 
-    for (const auto& [functionName, functionRequests] : grouped) {
-      const auto functionIndex = functionIndexes.find(functionName);
-      if (functionIndex == functionIndexes.end()) {
-        throwMissingRewrite(functionRequests.front());
+    // Check requests in the order they were recorded and rewrite functions in declaration order,
+    // not map order, so which internal error is reported depends only on the source.
+    for (const SpecializationRequest& request : unique) {
+      if (!functionIndexes.contains(request.enclosingFunction)) {
+        throwMissingRewrite(request);
+      }
+    }
+
+    for (ast::Function& function : module.functions) {
+      const auto group = grouped.find(function.name);
+      if (!function.typeParams.empty() || group == grouped.end()) {
+        continue;
       }
 
+      const std::vector<SpecializationRequest>& functionRequests = group->second;
       CallSiteMutator rewriter(functionRequests);
-      rewriter.rewriteFunction(module.functions.at(functionIndex->second));
+      rewriter.rewriteFunction(function);
       if (!rewriter.allMatched()) {
         const std::vector<bool>& matched = rewriter.matched();
         for (std::size_t index{}; index < matched.size(); ++index) {
