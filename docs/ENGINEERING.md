@@ -224,6 +224,12 @@ Strings are null-terminated byte strings for libc interoperability. Literal glob
 
 This is compact and makes printing straightforward, but it means `len` is O(n), strings cannot contain embedded nulls as first-class data, and indexing is byte-based rather than Unicode-aware.
 
+### Standard input
+
+`read_char`, `read_line` and `input_done` are builtins over libc `getchar`, defined once in the runtime IR. `input_done` has to look one byte ahead, because libc reports the end of input only after a read fails. The runtime keeps that byte in a private global instead of calling `ungetc`, which would need the platform's `stdin` symbol. `read_char` takes the held byte first, so the lookahead is invisible to programs. Once the end is seen it stays recorded, and every later read reports it.
+
+`read_line` returns a new owned heap string with the usual header, and doubles its buffer as the line grows. A `str` cannot hold a NUL byte, so a NUL in a line traps rather than silently cutting the line short. `read_char` returns the NUL as `0`.
+
 ### Arrays
 
 An array value points to one allocation:
@@ -260,6 +266,7 @@ The compiler rejects invalid constant operations where possible and emits runtim
 - shift counts outside `0..31`
 - array, string, Sequence, Dictionary, and Set bounds/missing-value misuse
 - allocation/reallocation failure
+- a NUL byte in a line read by `read_line`
 - NaN, infinity, or out-of-range `f64 as i32` conversion
 
 Runtime failures use a stable trap path with exit status 70 and diagnostic text. Platform-specific trap definitions cover macOS and Linux on x86-64 and ARM64.
