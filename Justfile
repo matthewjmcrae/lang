@@ -34,9 +34,6 @@ valgrind: build
 
 full: test sanitize leak
 
-ctest: build
-    ctest --test-dir {{build_dir}} --output-on-failure
-
 # Both benchmark suites with one combined summary (build-bench/summary.md); CI runs this.
 # Arguments go to the runtime suite, e.g. `just bench --profile all --only sieve`.
 # FRONTEND_ROUNDS / FRONTEND_TRIALS size the compiler-speed part (defaults 20 / 3).
@@ -89,21 +86,7 @@ format:
     if [[ -n "{{llvm_bin}}" ]]; then clang_format="{{llvm_bin}}/clang-format"; else clang_format="$(command -v clang-format)"; fi; "${clang_format}" -i include/noria/*.hpp src/*.cpp
 
 help:
-    @echo "Common recipes:"
-    @echo "  just build"
-    @echo "  just test"
-    @echo "  just sanitize"
-    @echo "  just leak"
-    @echo "  just full"
-    @echo "  just valgrind"
-    @echo "  just bench            # compiler-speed + runtime suites, combined summary"
-    @echo "  just bench-frontend   # compiler speed only (rounds=100 trials=5)"
-    @echo "  just bench-runtime    # Noria vs C++ vs Rust run time (--profile all, --only, --size)"
-    @echo "  just tokens examples/basic/lexer_smoke.noria"
-    @echo "  just ast examples/basic/factorial.noria"
-    @echo "  just ir examples/basic/factorial.noria build/factorial.ll -O2"
-    @echo "  just native examples/basic/factorial.noria build/factorial -O2"
-    @echo "  just run examples/basic/factorial.noria build/factorial -O2"
+    @just --list
 
 ir-check: build
     BUILD_DIR={{build_dir}} tests/ir_baseline.sh
