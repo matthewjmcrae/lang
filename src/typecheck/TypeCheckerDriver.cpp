@@ -252,8 +252,18 @@ namespace noria {
     inferringReturnTypes_ = true;
     while (!pendingReturnTypeFunctions_.empty()) {
       bool madeProgress = false;
-      std::vector<std::string> pendingNames(pendingReturnTypeFunctions_.begin(),
-                                            pendingReturnTypeFunctions_.end());
+      // Attempt families in declaration order, not set order, so the error reported depends only
+      // on the source. Each attempt below already scans every function, so the linear search that
+      // skips a family's later bodies adds no asymptotic cost.
+      std::vector<std::string> pendingNames;
+      pendingNames.reserve(pendingReturnTypeFunctions_.size());
+      for (const ast::Function& function : module.functions) {
+        if (!function.returnType && pendingReturnTypeFunctions_.contains(function.name) &&
+            std::find(pendingNames.begin(), pendingNames.end(), function.name) ==
+                pendingNames.end()) {
+          pendingNames.push_back(function.name);
+        }
+      }
       for (const std::string& name : pendingNames) {
         bool allResolved = true;
         std::vector<std::pair<std::size_t, Type>> inferred;
@@ -297,7 +307,9 @@ namespace noria {
         continue;
       }
 
-      const std::string& name = *pendingReturnTypeFunctions_.begin();
+      // Nothing was resolved this round, so pendingNames still lists every pending family. Blame
+      // the first one declared.
+      const std::string& name = pendingNames.front();
       const auto function = std::find_if(module.functions.begin(), module.functions.end(),
                                          [&](const ast::Function& candidate) {
                                            return candidate.name == name && !candidate.returnType;

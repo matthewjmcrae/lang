@@ -11,6 +11,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -79,8 +80,17 @@ namespace noria {
       collectConcreteFunctionSignature(function);
     }
 
-    for (const auto& [name, family] : environment().genericFunctions) {
-      validateGenericFunctionFamily(name, family);
+    // Validate families in declaration order, not map order, so the mismatch reported depends only
+    // on the source. Each family is validated once, at its first body.
+    for (size_t index{}; index < module.functions.size(); ++index) {
+      const ast::Function& function = module.functions[index];
+      if (function.typeParams.empty()) {
+        continue;
+      }
+      const std::vector<size_t>& family = environment().genericFunctions.at(function.name);
+      if (family.front() == index) {
+        validateGenericFunctionFamily(function.name, family);
+      }
     }
   }
 

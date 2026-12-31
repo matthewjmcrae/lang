@@ -1,0 +1,40 @@
+// No function in this cycle can be inferred. The error blames the first one declared, 'mercury'.
+fn mercury(n: i32) {
+  return venus(n);
+}
+
+fn venus(n: i32) {
+  return earth(n);
+}
+
+fn earth(n: i32) {
+  return mars(n);
+}
+
+fn mars(n: i32) {
+  return jupiter(n);
+}
+
+fn jupiter(n: i32) {
+  return saturn(n);
+}
+
+fn saturn(n: i32) {
+  return uranus(n);
+}
+
+fn uranus(n: i32) {
+  return neptune(n);
+}
+
+fn neptune(n: i32) {
+  return pluto(n);
+}
+
+fn pluto(n: i32) {
+  return mercury(n);
+}
+
+fn main() -> i32 {
+  return 0;
+}
