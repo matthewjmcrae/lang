@@ -232,6 +232,12 @@ grep -q "2:21: typecheck: integer literal out of ui32 range" \
   "${TEST_OUT_DIR}/unsigned_literal_negative.stderr"
 grep -q "typecheck: integer literal out of ui8 range" \
   "${TEST_OUT_DIR}/unsigned_literal_too_large.stderr"
+grep -q "typecheck: arithmetic operator requires matching numeric operands, got ui32 and i32" \
+  "${TEST_OUT_DIR}/unsigned_mixed_operands.stderr"
+grep -q "typecheck: unary negation requires a signed operand, got ui32" \
+  "${TEST_OUT_DIR}/unsigned_negate.stderr"
+grep -q "typecheck: integer shift count out of range (expected 0..7)" \
+  "${TEST_OUT_DIR}/unsigned_shift_literal_too_large.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got bool and bool" \
   "${TEST_OUT_DIR}/ordered_compare_bool.stderr"
 grep -q "typecheck: array element type cannot be a struct" \
@@ -323,7 +329,7 @@ grep -q "typecheck: unknown type 'widget'" \
 phase "phase 1 operator diagnostics"
 grep -q "typecheck: logical operator requires bool operands, got i32 and bool" \
   "${TEST_OUT_DIR}/logical_non_bool.stderr"
-grep -q "typecheck: integer operator requires i32 operands, got bool and bool" \
+grep -q "typecheck: integer operator requires matching integer operands, got bool and bool" \
   "${TEST_OUT_DIR}/bitwise_non_integer.stderr"
 grep -q "typecheck: cannot cast bool to f64" \
   "${TEST_OUT_DIR}/cast_bad_type.stderr"
@@ -628,6 +634,12 @@ grep -q "cast.fail" "${TEST_OUT_DIR}/cast_f64_to_i32_too_large.ll"
 phase "unsigned integers"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_literals.noria" \
   "${ROOT_DIR}/examples/basic/unsigned_literals.expected"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_arithmetic.noria" \
+  "${ROOT_DIR}/examples/basic/unsigned_arithmetic.expected"
+run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_divide_zero_runtime.noria" 70 \
+  "integer division by zero"
+run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_shift_too_large_runtime.noria" 70 \
+  "integer shift count out of range (expected 0..7)"
 
 phase "phase 2 stdout acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/print_adjacent.noria" \
@@ -1275,6 +1287,15 @@ if [[ -n "${CLANG}" ]]; then
     run_optimized_native_failure_test \
       "${ROOT_DIR}/examples/basic/integer_shift_right_too_large_runtime.noria" \
       70 "integer shift count out of range"
+
+    phase "optimized unsigned integers"
+    run_optimized_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_arithmetic.noria" \
+      "${ROOT_DIR}/examples/basic/unsigned_arithmetic.expected"
+    run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_divide_zero_runtime.noria" \
+      70 "integer division by zero"
+    run_optimized_native_failure_test \
+      "${ROOT_DIR}/examples/basic/unsigned_shift_too_large_runtime.noria" \
+      70 "integer shift count out of range (expected 0..7)"
 
     phase "optimized f64 NaN inequality"
     run_optimized_native_exit_test "${ROOT_DIR}/examples/basic/float_nan_not_equal.noria" 0

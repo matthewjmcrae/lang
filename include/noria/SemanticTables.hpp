@@ -72,7 +72,7 @@ namespace noria {
 
   enum class IntegerSafetyRule {
     None,
-    SignedDivisionOrRemainder,
+    DivisionOrRemainder, // Divisor must be nonzero; a signed MIN / -1 must not overflow.
     ShiftCount,
   };
 
@@ -93,9 +93,11 @@ namespace noria {
     BinaryTypeCheckRule typeCheckRule;
     bool shortCircuit = false;
     bool comparison = false;
-    std::string_view LLVMIntegerInstruction;
+    std::string_view LLVMIntegerInstruction; // Signed integers.
+    std::string_view LLVMUnsignedIntegerInstruction;
     std::string_view LLVMFloatInstruction;
-    std::string_view LLVMIntegerPredicate;
+    std::string_view LLVMIntegerPredicate; // Signed integers and bool.
+    std::string_view LLVMUnsignedIntegerPredicate;
     std::string_view LLVMFloatPredicate;
     IntegerSafetyRule integerSafetyRule = IntegerSafetyRule::None;
   };
@@ -228,28 +230,32 @@ namespace noria {
   // Indexed by the enumerator's value: entries must stay in declaration order.
   inline const std::array<BinaryOperatorInfo, NUM_BINARY_OPS>& binaryOperatorTable() {
     static const std::array<BinaryOperatorInfo, NUM_BINARY_OPS> table = {{
-        {"+", BinaryTypeCheckRule::Numeric, false, false, "add", "fadd", "", ""},
-        {"-", BinaryTypeCheckRule::Numeric, false, false, "sub", "fsub", "", ""},
-        {"*", BinaryTypeCheckRule::Numeric, false, false, "mul", "fmul", "", ""},
-        {"/", BinaryTypeCheckRule::Numeric, false, false, "sdiv", "fdiv", "", "",
-         IntegerSafetyRule::SignedDivisionOrRemainder},
-        {"%", BinaryTypeCheckRule::Integer, false, false, "srem", "", "", "",
-         IntegerSafetyRule::SignedDivisionOrRemainder},
-        {"&&", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
-        {"||", BinaryTypeCheckRule::Logical, true, false, "", "", "", ""},
-        {"&", BinaryTypeCheckRule::Integer, false, false, "and", "", "", ""},
-        {"|", BinaryTypeCheckRule::Integer, false, false, "or", "", "", ""},
-        {"^", BinaryTypeCheckRule::Integer, false, false, "xor", "", "", ""},
-        {"<<", BinaryTypeCheckRule::Integer, false, false, "shl", "", "", "",
+        {"+", BinaryTypeCheckRule::Numeric, false, false, "add", "add", "fadd", "", "", ""},
+        {"-", BinaryTypeCheckRule::Numeric, false, false, "sub", "sub", "fsub", "", "", ""},
+        {"*", BinaryTypeCheckRule::Numeric, false, false, "mul", "mul", "fmul", "", "", ""},
+        {"/", BinaryTypeCheckRule::Numeric, false, false, "sdiv", "udiv", "fdiv", "", "", "",
+         IntegerSafetyRule::DivisionOrRemainder},
+        {"%", BinaryTypeCheckRule::Integer, false, false, "srem", "urem", "", "", "", "",
+         IntegerSafetyRule::DivisionOrRemainder},
+        {"&&", BinaryTypeCheckRule::Logical, true, false, "", "", "", "", "", ""},
+        {"||", BinaryTypeCheckRule::Logical, true, false, "", "", "", "", "", ""},
+        {"&", BinaryTypeCheckRule::Integer, false, false, "and", "and", "", "", "", ""},
+        {"|", BinaryTypeCheckRule::Integer, false, false, "or", "or", "", "", "", ""},
+        {"^", BinaryTypeCheckRule::Integer, false, false, "xor", "xor", "", "", "", ""},
+        {"<<", BinaryTypeCheckRule::Integer, false, false, "shl", "shl", "", "", "", "",
          IntegerSafetyRule::ShiftCount},
-        {">>", BinaryTypeCheckRule::Integer, false, false, "ashr", "", "", "",
+        {">>", BinaryTypeCheckRule::Integer, false, false, "ashr", "lshr", "", "", "", "",
          IntegerSafetyRule::ShiftCount},
-        {"<", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "slt", "olt"},
-        {"<=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sle", "ole"},
-        {">", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sgt", "ogt"},
-        {">=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "sge", "oge"},
-        {"==", BinaryTypeCheckRule::Equality, false, true, "", "", "eq", "oeq"},
-        {"!=", BinaryTypeCheckRule::Equality, false, true, "", "", "ne", "une"},
+        {"<", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "", "slt", "ult",
+         "olt"},
+        {"<=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "", "sle", "ule",
+         "ole"},
+        {">", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "", "sgt", "ugt",
+         "ogt"},
+        {">=", BinaryTypeCheckRule::OrderedComparison, false, true, "", "", "", "sge", "uge",
+         "oge"},
+        {"==", BinaryTypeCheckRule::Equality, false, true, "", "", "", "eq", "eq", "oeq"},
+        {"!=", BinaryTypeCheckRule::Equality, false, true, "", "", "", "ne", "ne", "une"},
     }};
     return table;
   }
@@ -382,6 +388,49 @@ namespace noria {
       return *expectedType;
     }
     return Type::i32();
+  }
+
+  // How an expected integer type reaches the integer literals inside an operator expression.
+  // The type checker and codegen both follow these rules, in the same order.
+
+  // An arithmetic or bitwise result has its operands' type, so an expected integer type for the
+  // whole expression is expected of each operand. A comparison's result type says nothing about
+  // its operands.
+  inline std::optional<Type> integerOperandHint(const BinaryOperatorInfo& info,
+                                                const std::optional<Type>& expectedType) {
+    const bool resultHasOperandType = info.typeCheckRule == BinaryTypeCheckRule::Numeric ||
+                                      info.typeCheckRule == BinaryTypeCheckRule::Integer;
+    if (resultHasOperandType && expectedType && isIntegerType(*expectedType)) {
+      return expectedType;
+    }
+    return std::nullopt;
+  }
+
+  // Negation and bitwise not give their operand's type.
+  inline std::optional<Type> integerOperandHint(const UnaryOperatorInfo& info,
+                                                const std::optional<Type>& expectedType) {
+    if (info.typeCheckRule != UnaryTypeCheckRule::Boolean && expectedType &&
+        isIntegerType(*expectedType)) {
+      return expectedType;
+    }
+    return std::nullopt;
+  }
+
+  // The operand checked second takes an integer type from the one checked first, so the literal
+  // in `x + 1` has x's type.
+  inline std::optional<Type> integerPeerHint(const Type& firstOperand,
+                                             const std::optional<Type>& operandHint) {
+    if (isIntegerType(firstOperand)) {
+      return firstOperand;
+    }
+    return operandHint;
+  }
+
+  // A lone integer literal on the left is checked after the right operand, so `1 + x` works like
+  // `x + 1`. A literal emits no instructions, so codegen still evaluates in source order.
+  inline bool rightOperandFirst(const ast::BinaryExpression& binary) {
+    return dynamic_cast<const ast::IntegerLiteral*>(binary.left.get()) != nullptr &&
+           dynamic_cast<const ast::IntegerLiteral*>(binary.right.get()) == nullptr;
   }
 
   inline const std::array<ImplementationTagInfo, NUM_IMPLEMENTATION_TAGS>&

@@ -56,8 +56,22 @@ namespace noria {
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::BinaryExpression& binary) {
-    const Type left = state_.checkRvalue(*binary.left);
-    const Type right = state_.checkRvalue(*binary.right);
+    const BinaryOperatorInfo* info = binaryOperatorInfo(binary.op);
+    if (info == nullptr) {
+      throw CompileError("typecheck: internal error: unknown binary operator");
+    }
+
+    // Codegen uses the same order and hints, so each literal gets the type checked here.
+    const std::optional<Type> operandHint = integerOperandHint(*info, expectedType_);
+    Type left;
+    Type right;
+    if (rightOperandFirst(binary)) {
+      right = state_.checkRvalue(*binary.right, operandHint);
+      left = state_.checkRvalue(*binary.left, integerPeerHint(right, operandHint));
+    } else {
+      left = state_.checkRvalue(*binary.left, operandHint);
+      right = state_.checkRvalue(*binary.right, integerPeerHint(left, operandHint));
+    }
     result_ = state_.checkBinaryExpression(binary, left, right);
   }
 
@@ -97,7 +111,8 @@ namespace noria {
 
   void ExpressionChecker::rejectStaticallyInvalidIntegerOperation(const ast::BinaryExpression& binary,
                                                             const Type& result) const {
-    if (result != Type::i32()) {
+    const IntegerTypeInfo* integer = integerTypeInfo(result);
+    if (integer == nullptr) {
       return;
     }
 
@@ -112,9 +127,11 @@ namespace noria {
     }
 
     if (info->integerSafetyRule == IntegerSafetyRule::ShiftCount) {
-      if (right->negative || right->magnitude >= 32) {
-        throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
-                                            "integer shift count out of range (expected 0..31)"));
+      if (right->negative || right->magnitude >= integer->bitWidth) {
+        throw CompileError(formatDiagnostic(
+            binary.location, DiagnosticStage::TypeCheck,
+            "integer shift count out of range (expected 0.." +
+                std::to_string(integer->bitWidth - 1) + ")"));
       }
       return;
     }
@@ -126,11 +143,11 @@ namespace noria {
       throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck, message));
     }
 
+    // Only a signed MIN / -1 overflows.
     const auto* left = dynamic_cast<const ast::IntegerLiteral*>(binary.left.get());
-    const uint64_t minimumMagnitude =
-        static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) + 1;
-    if (left == nullptr || !left->negative || left->magnitude != minimumMagnitude ||
-        !right->negative || right->magnitude != 1) {
+    if (!integer->isSigned || left == nullptr || !left->negative ||
+        left->magnitude != integerMaxValue(*integer) + 1 || !right->negative ||
+        right->magnitude != 1) {
       return;
     }
 
@@ -194,8 +211,8 @@ namespace noria {
     if (left == Type::f64() && right == Type::f64()) {
       return Type::f64();
     }
-    if (left == Type::i32() && right == Type::i32()) {
-      return Type::i32();
+    if (left == right && isIntegerType(left)) {
+      return left;
     }
     throw CompileError(
         formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
@@ -243,17 +260,18 @@ namespace noria {
 
   Type ExpressionChecker::checkIntegerBinaryExpression(const ast::BinaryExpression& binary,
                                                  const Type& left, const Type& right) const {
-    if (left != Type::i32() || right != Type::i32()) {
+    if (left != right || !isIntegerType(left)) {
       throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
-                                          "integer operator requires i32 operands, got " +
+                                          "integer operator requires matching integer operands, "
+                                          "got " +
                                               left.name() + " and " + right.name()));
     }
-    return Type::i32();
+    return left;
   }
 
   Type ExpressionChecker::checkOrderedComparisonExpression(const ast::BinaryExpression& binary,
                                                      const Type& left, const Type& right) const {
-    if (left == right && (left == Type::i32() || left == Type::f64())) {
+    if (left == right && (isIntegerType(left) || left == Type::f64())) {
       return Type::boolean();
     }
     throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
@@ -264,18 +282,23 @@ namespace noria {
 
   Type ExpressionChecker::checkEqualityExpression(const ast::BinaryExpression& binary, const Type& left,
                                             const Type& right) const {
-    if (left == right && (left == Type::i32() || left == Type::f64() || left == Type::boolean() ||
-                          left == Type::str())) {
+    if (left == right && (isIntegerType(left) || left == Type::f64() ||
+                          left == Type::boolean() || left == Type::str())) {
       return Type::boolean();
     }
     throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
-                                        "equality requires matching i32, f64, bool, or str "
+                                        "equality requires matching integer, f64, bool, or str "
                                         "operands, got " +
                                             left.name() + " and " + right.name()));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::UnaryExpression& unary) {
-    const Type operandType = state_.checkRvalue(*unary.operand);
+    const UnaryOperatorInfo* info = unaryOperatorInfo(unary.op);
+    if (info == nullptr) {
+      throw CompileError("typecheck: internal error: unknown unary operator");
+    }
+    const Type operandType =
+        state_.checkRvalue(*unary.operand, integerOperandHint(*info, expectedType_));
     result_ = state_.checkUnaryExpression(unary, operandType);
   }
 
@@ -308,6 +331,12 @@ namespace noria {
       return operandType;
     }
 
+    if (isUnsignedIntegerType(operandType)) {
+      throw CompileError(
+          formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
+                           "unary negation requires a signed operand, got " + operandType.name()));
+    }
+
     throw CompileError(
         formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
                          "unary negation requires numeric operand, got " + operandType.name()));
@@ -326,13 +355,13 @@ namespace noria {
 
   Type ExpressionChecker::checkIntegerUnaryExpression(const ast::UnaryExpression& unary,
                                                 const Type& operandType) const {
-    if (operandType == Type::i32()) {
-      return Type::i32();
+    if (isIntegerType(operandType)) {
+      return operandType;
     }
 
     throw CompileError(
         formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
-                         "unary operator requires i32 operand, got " + operandType.name()));
+                         "unary operator requires an integer operand, got " + operandType.name()));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CastExpression& castExpression) {

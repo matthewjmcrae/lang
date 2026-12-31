@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unsigned_negate.noria:3:13: typecheck: unary negation requires a signed operand, got ui32

@@ -283,7 +283,8 @@ namespace noria::codegen_detail {
     };
 
     Value generateBinaryExpression(const ast::BinaryExpression&, IREmitter&,
-                                   FunctionCodegenContext&) const;
+                                   FunctionCodegenContext&,
+                                   const std::optional<Type>& expectedType) const;
     Value generateShortCircuitBinaryExpression(const ast::BinaryExpression&, IREmitter&,
                                                FunctionCodegenContext&) const;
     Value generateStringConcatExpression(const Value&, const Value&, IREmitter&,

@@ -44,12 +44,13 @@ namespace noria::codegen_detail {
   }
 
   void ExpressionEmitter::ExpressionVisitor::visit(const ast::UnaryExpression& unary) {
-    const Value operand = state_.generateRvalue(*unary.operand, emitter_, context_);
-    const std::string result = emitter_.freshTemp();
     const UnaryOperatorInfo* info = unaryOperatorInfo(unary.op);
     if (info == nullptr) {
       throw CompileError("codegen: internal error: unknown unary operator");
     }
+    const Value operand = state_.generateRvalue(*unary.operand, emitter_, context_,
+                                                integerOperandHint(*info, expectedType_));
+    const std::string result = emitter_.freshTemp();
 
     if (info->codegenRule == UnaryCodegenRule::Negate) {
       if (operand.type == Type::f64()) {
@@ -57,8 +58,8 @@ namespace noria::codegen_detail {
         result_ = Value{result, Type::f64()};
         return;
       }
-      emitter_.line(result + " = sub i32 0, " + operand.text);
-      result_ = Value{result, Type::i32()};
+      emitter_.line(result + " = sub " + LLVMType(operand.type) + " 0, " + operand.text);
+      result_ = Value{result, operand.type};
       return;
     }
 
@@ -69,8 +70,8 @@ namespace noria::codegen_detail {
     }
 
     if (info->codegenRule == UnaryCodegenRule::BitNot) {
-      emitter_.line(result + " = xor i32 " + operand.text + ", -1");
-      result_ = Value{result, Type::i32()};
+      emitter_.line(result + " = xor " + LLVMType(operand.type) + " " + operand.text + ", -1");
+      result_ = Value{result, operand.type};
       return;
     }
 
@@ -82,7 +83,7 @@ namespace noria::codegen_detail {
   }
 
   void ExpressionEmitter::ExpressionVisitor::visit(const ast::BinaryExpression& binary) {
-    result_ = state_.generateBinaryExpression(binary, emitter_, context_);
+    result_ = state_.generateBinaryExpression(binary, emitter_, context_, expectedType_);
   }
 
   void ExpressionEmitter::ExpressionVisitor::visit(const ast::IdentifierExpression& identifier) {
