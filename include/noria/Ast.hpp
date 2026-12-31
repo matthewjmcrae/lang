@@ -28,14 +28,27 @@ namespace noria::ast {
 
   inline Expression::~Expression() = default;
 
+  // An integer literal as written: its magnitude, and whether the parser folded a leading '-'
+  // into it. The value is not one signed number because a ui64 literal can exceed int64_t.
   struct IntegerLiteral final : Expression {
+    IntegerLiteral(uint64_t magnitude, bool negative, SourceLocation location)
+        : Expression(location), magnitude(magnitude), negative(negative && magnitude != 0) {}
+
+    // For a value that fits int64_t, such as one built by a test.
     IntegerLiteral(int64_t value, SourceLocation location)
-        : Expression(location), value(value) {}
+        : IntegerLiteral(value < 0 ? 0 - static_cast<uint64_t>(value) : static_cast<uint64_t>(value),
+                         value < 0, location) {}
 
     void accept(AstVisitor& visitor) const override { visitor.visit(*this); }
     void accept(AstMutator& visitor) override { visitor.visit(*this); }
 
-    int64_t value;
+    // The value in decimal. LLVM IR accepts this form for every integer type.
+    std::string decimalText() const {
+      return (negative ? "-" : "") + std::to_string(magnitude);
+    }
+
+    uint64_t magnitude;
+    bool negative; // Never set for zero, so "-0" and "0" are the same literal.
   };
 
   struct FloatLiteral final : Expression {

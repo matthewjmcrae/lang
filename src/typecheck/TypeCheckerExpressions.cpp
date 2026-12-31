@@ -31,8 +31,9 @@ namespace noria {
         expectedType_(std::move(expectedType)) {}
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::IntegerLiteral& integer) {
-    if (integer.value < std::numeric_limits<int32_t>::min() ||
-        integer.value > std::numeric_limits<int32_t>::max()) {
+    const uint64_t largestMagnitude =
+        static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) + (integer.negative ? 1 : 0);
+    if (integer.magnitude > largestMagnitude) {
       throw CompileError(formatDiagnostic(integer.location, DiagnosticStage::TypeCheck,
                                           "integer literal out of i32 range"));
     }
@@ -112,14 +113,14 @@ namespace noria {
     }
 
     if (info->integerSafetyRule == IntegerSafetyRule::ShiftCount) {
-      if (right->value < 0 || right->value >= 32) {
+      if (right->negative || right->magnitude >= 32) {
         throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
                                             "integer shift count out of range (expected 0..31)"));
       }
       return;
     }
 
-    if (right->value == 0) {
+    if (right->magnitude == 0) {
       const std::string message = binary.op == ast::BinaryOperator::Divide
                                       ? "integer division by zero"
                                       : "integer remainder by zero";
@@ -127,8 +128,10 @@ namespace noria {
     }
 
     const auto* left = dynamic_cast<const ast::IntegerLiteral*>(binary.left.get());
-    if (left == nullptr || left->value != std::numeric_limits<int32_t>::min() ||
-        right->value != -1) {
+    const uint64_t minimumMagnitude =
+        static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) + 1;
+    if (left == nullptr || !left->negative || left->magnitude != minimumMagnitude ||
+        !right->negative || right->magnitude != 1) {
       return;
     }
 

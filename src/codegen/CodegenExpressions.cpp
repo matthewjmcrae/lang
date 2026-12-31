@@ -28,7 +28,7 @@ namespace noria::codegen_detail {
         expectedType_(std::move(expectedType)), ownership_(ownership) {}
 
   void ExpressionEmitter::ExpressionVisitor::visit(const ast::IntegerLiteral& integer) {
-    result_ = Value{std::to_string(integer.value), Type::i32()};
+    result_ = Value{integer.decimalText(), Type::i32()};
   }
 
   void ExpressionEmitter::ExpressionVisitor::visit(const ast::FloatLiteral& floating) {
