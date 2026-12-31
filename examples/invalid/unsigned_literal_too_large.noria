@@ -1,0 +1,4 @@
+fn main() -> i32 {
+  let byte: ui8 = 256;
+  return 0;
+}

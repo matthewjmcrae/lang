@@ -16,8 +16,10 @@ namespace noria {
     std::optional<Type> builtinTypeFromName(std::string_view name) {
       using TypeFactory = Type (*)();
       static const std::unordered_map<std::string_view, TypeFactory> builtinTypes = {
-          {"i32", Type::i32}, {"f64", Type::f64},       {"bool", Type::boolean},
-          {"str", Type::str}, {"void", Type::voidType}, {"__rt_ptr", Type::rawPtr},
+          {"i32", Type::i32},   {"ui8", Type::ui8},   {"ui16", Type::ui16},
+          {"ui32", Type::ui32}, {"ui64", Type::ui64}, {"f64", Type::f64},
+          {"bool", Type::boolean}, {"str", Type::str}, {"void", Type::voidType},
+          {"__rt_ptr", Type::rawPtr},
       };
 
       if (const auto type = builtinTypes.find(name); type != builtinTypes.end()) {

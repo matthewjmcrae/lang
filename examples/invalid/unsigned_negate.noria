@@ -1,0 +1,5 @@
+fn main() -> i32 {
+  let count: ui32 = 1;
+  print_int(-count);
+  return 0;
+}

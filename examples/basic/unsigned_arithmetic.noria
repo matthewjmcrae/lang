@@ -1,0 +1,28 @@
+fn main() -> i32 {
+  let big: ui32 = 4000000000;
+  print_int(big / 3);
+  println();
+  print_int(big % 7);
+  println();
+  print_int(big >> 30);
+  println();
+  print_int(4294967295 - big);
+  println();
+  let zero: ui32 = 0;
+  print_int(zero - 1);
+  println();
+  let byte: ui8 = 255;
+  print_int(byte + 1);
+  println();
+  let mask: ui8 = ~0;
+  print_int(mask);
+  println();
+  let wide: ui64 = 1;
+  print_int(wide << 63);
+  println();
+  if big > 1 {
+    print("unsigned compare");
+  }
+  println();
+  return 0;
+}

@@ -333,9 +333,10 @@ namespace noria::codegen_detail {
       emitter.line(result + " = fadd double " + left.text + ", " + right.text);
       return Value{result, Type::f64()};
     }
-    if (left.type == Type::i32()) {
-      emitter.line(result + " = add i32 " + left.text + ", " + right.text);
-      return Value{result, Type::i32()};
+    if (isIntegerType(left.type)) {
+      emitter.line(result + " = add " + LLVMType(left.type) + " " + left.text + ", " +
+                   right.text);
+      return Value{result, left.type};
     }
     throw CompileError("codegen: internal error: unsupported collection element addition");
   }

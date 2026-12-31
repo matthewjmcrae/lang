@@ -1,0 +1,35 @@
+struct Pixel {
+  level: ui8;
+}
+
+fn widest() -> ui64 {
+  return 18446744073709551615;
+}
+
+fn show(value: ui32) -> void {
+  print_int(value);
+  println();
+  return;
+}
+
+fn main() -> i32 {
+  let byte: ui8 = 255;
+  let half: ui16 = 65535;
+  let word: ui32 = 4294967295;
+  print_int(byte);
+  println();
+  print_int(half);
+  println();
+  print_int(word);
+  println();
+  print_int(widest());
+  println();
+  show(4000000000);
+  let unset: ui64;
+  print_int(unset);
+  println();
+  let pixel: Pixel;
+  print_int(pixel.level);
+  println();
+  return 0;
+}

@@ -36,6 +36,10 @@ namespace noria {
   Type::~Type() = default;
 
   Type Type::i32() { return Type(I32Payload{}); }
+  Type Type::ui8() { return Type(UI8Payload{}); }
+  Type Type::ui16() { return Type(UI16Payload{}); }
+  Type Type::ui32() { return Type(UI32Payload{}); }
+  Type Type::ui64() { return Type(UI64Payload{}); }
   Type Type::f64() { return Type(F64Payload{}); }
   Type Type::boolean() { return Type(BoolPayload{}); }
   Type Type::str() { return Type(StrPayload{}); }
@@ -62,6 +66,14 @@ namespace noria {
           using Payload = std::decay_t<decltype(payload)>;
           if constexpr (std::is_same_v<Payload, I32Payload>) {
             return TypeKind::I32;
+          } else if constexpr (std::is_same_v<Payload, UI8Payload>) {
+            return TypeKind::UI8;
+          } else if constexpr (std::is_same_v<Payload, UI16Payload>) {
+            return TypeKind::UI16;
+          } else if constexpr (std::is_same_v<Payload, UI32Payload>) {
+            return TypeKind::UI32;
+          } else if constexpr (std::is_same_v<Payload, UI64Payload>) {
+            return TypeKind::UI64;
           } else if constexpr (std::is_same_v<Payload, F64Payload>) {
             return TypeKind::F64;
           } else if constexpr (std::is_same_v<Payload, BoolPayload>) {
@@ -134,6 +146,10 @@ namespace noria {
     case TypeKind::TypeParam: return typeParameterName() == other.typeParameterName();
     case TypeKind::ImplTag: return implementationTagValue() == other.implementationTagValue();
     case TypeKind::I32:
+    case TypeKind::UI8:
+    case TypeKind::UI16:
+    case TypeKind::UI32:
+    case TypeKind::UI64:
     case TypeKind::F64:
     case TypeKind::Bool:
     case TypeKind::Str:

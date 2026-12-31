@@ -24,6 +24,10 @@ namespace noria {
 
   enum class TypeKind {
     I32,
+    UI8,
+    UI16,
+    UI32,
+    UI64,
     F64,
     Bool,
     Str,
@@ -49,6 +53,10 @@ namespace noria {
     ~Type();
 
     static Type i32();
+    static Type ui8();
+    static Type ui16();
+    static Type ui32();
+    static Type ui64();
     static Type f64();
     static Type boolean();
     static Type str();
@@ -76,6 +84,10 @@ namespace noria {
 
   private:
     struct I32Payload {};
+    struct UI8Payload {};
+    struct UI16Payload {};
+    struct UI32Payload {};
+    struct UI64Payload {};
     struct F64Payload {};
     struct BoolPayload {};
     struct StrPayload {};
@@ -101,9 +113,10 @@ namespace noria {
     struct RawPtrPayload {};
     struct VoidPayload {};
 
-    using Storage = std::variant<I32Payload, F64Payload, BoolPayload, StrPayload, ArrayPayload,
-                                 StructPayload, TypeParameterPayload, ImplementationTagPayload,
-                                 RawPtrPayload, VoidPayload>;
+    using Storage = std::variant<I32Payload, UI8Payload, UI16Payload, UI32Payload, UI64Payload,
+                                 F64Payload, BoolPayload, StrPayload, ArrayPayload, StructPayload,
+                                 TypeParameterPayload, ImplementationTagPayload, RawPtrPayload,
+                                 VoidPayload>;
 
     explicit Type(Storage storage);
 

@@ -108,7 +108,7 @@ The implementation is correspondingly split across `src/typecheck/TypeCheckerDri
 
 - builtin name, visibility, arity, parameter kinds, return kind, and mismatch style
 - binary/unary operator type rules and LLVM lowering metadata
-- type display/LLVM/mangling data
+- type display/LLVM/mangling data, and each integer type's bit width and signedness
 - implementation-tag constraints
 - standard ADT identity, full type-argument arity, default implementation tags, and hidden ownership operations
 
@@ -257,10 +257,11 @@ Mixed-size dictionary key/value slots use aligned byte offsets. This avoids the 
 The compiler rejects invalid constant operations where possible and emits runtime guards when operands are dynamic. Checked cases include:
 
 - integer divide/remainder by zero and `INT_MIN / -1` overflow
-- shift counts outside `0..31`
+- shift counts outside `0` to one less than the operand's bit width
 - array, string, Sequence, Dictionary, and Set bounds/missing-value misuse
 - allocation/reallocation failure
-- NaN, infinity, or out-of-range `f64 as i32` conversion
+- NaN, infinity, or out-of-range `f64` to integer conversion
+- integer-to-integer casts whose value the target type cannot hold
 
 Runtime failures use a stable trap path with exit status 70 and diagnostic text. Platform-specific trap definitions cover macOS and Linux on x86-64 and ARM64.
 
@@ -290,7 +291,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 277 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 287 accepted programs and 180 negative programs (158 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

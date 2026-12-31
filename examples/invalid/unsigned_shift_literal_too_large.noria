@@ -1,0 +1,5 @@
+fn main() -> i32 {
+  let byte: ui8 = 1;
+  print_int(byte << 8);
+  return 0;
+}

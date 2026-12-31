@@ -239,6 +239,10 @@ namespace noria {
   inline Type builtinTypeFromKind(TypeKind kind) {
     switch (kind) {
     case TypeKind::I32: return Type::i32();
+    case TypeKind::UI8: return Type::ui8();
+    case TypeKind::UI16: return Type::ui16();
+    case TypeKind::UI32: return Type::ui32();
+    case TypeKind::UI64: return Type::ui64();
     case TypeKind::F64: return Type::f64();
     case TypeKind::Bool: return Type::boolean();
     case TypeKind::Str: return Type::str();

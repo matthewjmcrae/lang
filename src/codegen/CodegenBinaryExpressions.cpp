@@ -12,7 +12,8 @@ namespace noria::codegen_detail {
 
   Value ExpressionEmitter::generateBinaryExpression(const ast::BinaryExpression& binary,
                                                     IREmitter& emitter,
-                                                    FunctionCodegenContext& context) const {
+                                                    FunctionCodegenContext& context,
+                                                    const std::optional<Type>& expectedType) const {
 
     const BinaryOperatorInfo* info = binaryOperatorInfo(binary.op);
     if (info == nullptr) {
@@ -23,10 +24,22 @@ namespace noria::codegen_detail {
       return generateShortCircuitBinaryExpression(binary, emitter, context);
     }
 
-    const Value left = generateRvalue(*binary.left, emitter, context, std::nullopt,
-                                      LLVMGenerator::OwnershipMode::Borrow);
-    const Value right = generateRvalue(*binary.right, emitter, context, std::nullopt,
-                                       LLVMGenerator::OwnershipMode::Borrow);
+    // Same operand order and hints as the type checker, so each literal gets the type it checked.
+    const std::optional<Type> operandHint = integerOperandHint(*info, expectedType);
+    Value left;
+    Value right;
+    if (rightOperandFirst(binary)) {
+      right = generateRvalue(*binary.right, emitter, context, operandHint,
+                             LLVMGenerator::OwnershipMode::Borrow);
+      left = generateRvalue(*binary.left, emitter, context, integerPeerHint(right.type, operandHint),
+                            LLVMGenerator::OwnershipMode::Borrow);
+    } else {
+      left = generateRvalue(*binary.left, emitter, context, operandHint,
+                            LLVMGenerator::OwnershipMode::Borrow);
+      right = generateRvalue(*binary.right, emitter, context,
+                             integerPeerHint(left.type, operandHint),
+                             LLVMGenerator::OwnershipMode::Borrow);
+    }
 
     if (binary.op == ast::BinaryOperator::Add && left.type == Type::str() &&
         right.type == Type::str()) {
@@ -115,9 +128,12 @@ namespace noria::codegen_detail {
       return Value{result, Type::boolean()};
     }
 
-    const std::string integerType = left.type == Type::boolean() ? "i1" : "i32";
-    emitter.line(result + " = icmp " + std::string(info->LLVMIntegerPredicate) + " " + integerType +
-                 " " + left.text + ", " + right.text);
+    // Integers and bool. Only unsigned integers compare differently.
+    const std::string_view predicate = isUnsignedIntegerType(left.type)
+                                           ? info->LLVMUnsignedIntegerPredicate
+                                           : info->LLVMIntegerPredicate;
+    emitter.line(result + " = icmp " + std::string(predicate) + " " + LLVMType(left.type) + " " +
+                 left.text + ", " + right.text);
     return Value{result, Type::boolean()};
   }
 
@@ -137,35 +153,51 @@ namespace noria::codegen_detail {
       return Value{result, Type::f64()};
     }
 
-    if (info->integerSafetyRule == IntegerSafetyRule::SignedDivisionOrRemainder) {
+    const IntegerTypeInfo* integer = integerTypeInfo(left.type);
+    if (integer == nullptr) {
+      throw CompileError("codegen: internal error: numeric operator on " + left.type.name());
+    }
+    const std::string integerType = LLVMType(left.type);
+
+    if (info->integerSafetyRule == IntegerSafetyRule::DivisionOrRemainder) {
       const bool division = binary.op == ast::BinaryOperator::Divide;
       const std::string operation = division ? "division" : "remainder";
       const std::string divisorNonZero = emitter.freshTemp();
-      emitter.line(divisorNonZero + " = icmp ne i32 " + right.text + ", 0");
+      emitter.line(divisorNonZero + " = icmp ne " + integerType + " " + right.text + ", 0");
       memory_.emitTrapUnless(divisorNonZero, "integer.divisor", emitter, context,
                              "integer " + operation + " by zero\n");
 
-      const std::string leftIsMin = emitter.freshTemp();
-      emitter.line(leftIsMin + " = icmp eq i32 " + left.text + ", " +
-                   std::to_string(std::numeric_limits<int32_t>::min()));
-      const std::string rightIsNegativeOne = emitter.freshTemp();
-      emitter.line(rightIsNegativeOne + " = icmp eq i32 " + right.text + ", -1");
-      const std::string overflows = emitter.freshTemp();
-      emitter.line(overflows + " = and i1 " + leftIsMin + ", " + rightIsNegativeOne);
-      const std::string noOverflow = emitter.freshTemp();
-      emitter.line(noOverflow + " = xor i1 " + overflows + ", true");
-      memory_.emitTrapUnless(noOverflow, "integer.overflow", emitter, context,
-                             "integer " + operation + " overflow\n");
+      // Only a signed MIN / -1 overflows: the quotient is one past the maximum.
+      if (integer->isSigned) {
+        const std::string minimum = "-" + std::to_string(integerMaxValue(*integer) + 1);
+        const std::string leftIsMin = emitter.freshTemp();
+        emitter.line(leftIsMin + " = icmp eq " + integerType + " " + left.text + ", " + minimum);
+        const std::string rightIsNegativeOne = emitter.freshTemp();
+        emitter.line(rightIsNegativeOne + " = icmp eq " + integerType + " " + right.text +
+                     ", -1");
+        const std::string overflows = emitter.freshTemp();
+        emitter.line(overflows + " = and i1 " + leftIsMin + ", " + rightIsNegativeOne);
+        const std::string noOverflow = emitter.freshTemp();
+        emitter.line(noOverflow + " = xor i1 " + overflows + ", true");
+        memory_.emitTrapUnless(noOverflow, "integer.overflow", emitter, context,
+                               "integer " + operation + " overflow\n");
+      }
     } else if (info->integerSafetyRule == IntegerSafetyRule::ShiftCount) {
+      // Unsigned compare, so a negative signed count is out of range too.
+      const std::string bitWidth = std::to_string(integer->bitWidth);
       const std::string countInRange = emitter.freshTemp();
-      emitter.line(countInRange + " = icmp ult i32 " + right.text + ", 32");
+      emitter.line(countInRange + " = icmp ult " + integerType + " " + right.text + ", " +
+                   bitWidth);
       memory_.emitTrapUnless(countInRange, "integer.shift", emitter, context,
-                             "integer shift count out of range (expected 0..31)\n");
+                             "integer shift count out of range (expected 0.." +
+                                 std::to_string(integer->bitWidth - 1) + ")\n");
     }
 
-    emitter.line(result + " = " + std::string(info->LLVMIntegerInstruction) + " i32 " + left.text +
+    const std::string_view instruction = integer->isSigned ? info->LLVMIntegerInstruction
+                                                           : info->LLVMUnsignedIntegerInstruction;
+    emitter.line(result + " = " + std::string(instruction) + " " + integerType + " " + left.text +
                  ", " + right.text);
-    return Value{result, Type::i32()};
+    return Value{result, left.type};
   }
 
 } // namespace noria::codegen_detail

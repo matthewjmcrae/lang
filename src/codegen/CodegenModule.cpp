@@ -65,7 +65,7 @@ namespace noria::codegen_detail {
     if (type == Type::f64()) {
       return "0.0";
     }
-    if (type.kind() == TypeKind::I32) {
+    if (isIntegerType(type)) {
       return "0";
     }
     if (type.kind() == TypeKind::RawPtr) {

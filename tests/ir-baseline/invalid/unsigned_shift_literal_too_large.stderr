@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unsigned_shift_literal_too_large.noria:3:18: typecheck: integer shift count out of range (expected 0..7)

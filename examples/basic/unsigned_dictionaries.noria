@@ -1,0 +1,18 @@
+import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_new};
+
+fn main() -> i32 {
+  let ids: Dictionary<ui64, i32> = dictionary_new(0 as ui64, 0);
+  dictionary_insert(ids, 18446744073709551615, 1);
+  dictionary_insert(ids, 7, 2);
+  print_int(dictionary_get(ids, 18446744073709551615));
+  println();
+  ids[4000000000] = 3;
+  print_int(ids[4000000000]);
+  println();
+
+  let ordered: Dictionary<ui32, i32, bst> = dictionary_new(0 as ui32, 0);
+  dictionary_insert(ordered, 4000000000, 4);
+  print_int(dictionary_get(ordered, 4000000000));
+  println();
+  return 0;
+}

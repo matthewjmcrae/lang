@@ -29,8 +29,8 @@ namespace noria {
       return binaryOperatorFromSymbol(tokenKindName(kind));
     }
 
-    int64_t parseIntegerToken(const Token& integer) {
-      int64_t value = 0;
+    uint64_t parseIntegerToken(const Token& integer) {
+      uint64_t value = 0;
       const auto* begin = integer.text.data();
       const auto* end = integer.text.data() + integer.text.size();
       const auto result = std::from_chars(begin, end, value);
@@ -204,11 +204,11 @@ namespace noria {
       const Token& opToken = advance();
       if (peek().kind == TokenKind::Integer) {
         const Token& integer = advance();
-        const int64_t magnitude = parseIntegerToken(integer);
-        if (magnitude > static_cast<int64_t>(std::numeric_limits<int32_t>::max()) + 1)
+        const uint64_t magnitude = parseIntegerToken(integer);
+        if (magnitude > static_cast<uint64_t>(std::numeric_limits<int32_t>::max()) + 1)
           throw CompileError(
               formatDiagnostic(integer.location, "integer literal out of i32 range"));
-        return std::make_unique<ast::IntegerLiteral>(-magnitude, opToken.location);
+        return std::make_unique<ast::IntegerLiteral>(magnitude, true, opToken.location);
       }
 
       auto operand = parseUnary();
@@ -322,7 +322,8 @@ namespace noria {
 
     if (peek().kind == TokenKind::Integer) {
       const Token& integer = advance();
-      return std::make_unique<ast::IntegerLiteral>(parseIntegerToken(integer), integer.location);
+      return std::make_unique<ast::IntegerLiteral>(parseIntegerToken(integer), false,
+                                                   integer.location);
     }
 
     throw CompileError(formatDiagnostic(peek().location, "expected expression"));

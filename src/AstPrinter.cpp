@@ -92,7 +92,7 @@ namespace noria {
 
       void visit(const ast::IntegerLiteral& node) override {
         printIndent(out_, indent_);
-        out_ << "Integer " << node.value << "\n";
+        out_ << "Integer " << node.decimalText() << "\n";
       }
 
       void visit(const ast::FloatLiteral& node) override {

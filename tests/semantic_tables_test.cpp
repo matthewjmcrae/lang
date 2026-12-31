@@ -82,15 +82,15 @@ int main() {
   const noria::BinaryOperatorInfo* divideInfo = noria::binaryOperatorInfo(BinaryOperator::Divide);
   expect(divideInfo != nullptr, "divide operator info exists");
   if (divideInfo != nullptr) {
-    expect(divideInfo->integerSafetyRule == noria::IntegerSafetyRule::SignedDivisionOrRemainder,
-           "divide checks signed division safety");
+    expect(divideInfo->integerSafetyRule == noria::IntegerSafetyRule::DivisionOrRemainder,
+           "divide checks division safety");
   }
 
   const noria::BinaryOperatorInfo* moduloInfo = noria::binaryOperatorInfo(BinaryOperator::Modulo);
   expect(moduloInfo != nullptr, "modulo operator info exists");
   if (moduloInfo != nullptr) {
-    expect(moduloInfo->integerSafetyRule == noria::IntegerSafetyRule::SignedDivisionOrRemainder,
-           "modulo checks signed remainder safety");
+    expect(moduloInfo->integerSafetyRule == noria::IntegerSafetyRule::DivisionOrRemainder,
+           "modulo checks remainder safety");
   }
 
   const noria::BinaryOperatorInfo* shlInfo = noria::binaryOperatorInfo(BinaryOperator::Shl);
@@ -162,7 +162,8 @@ int main() {
   if (hashInfo != nullptr) {
     expectText(hashInfo->name, "hash", "hash operation name");
     expect(hashInfo->supportedTypeKinds ==
-               std::vector<TypeKind>{TypeKind::I32, TypeKind::Bool, TypeKind::Str},
+               std::vector<TypeKind>{TypeKind::I32, TypeKind::UI8, TypeKind::UI16, TypeKind::UI32,
+                                     TypeKind::UI64, TypeKind::Bool, TypeKind::Str},
            "hash supported type kinds");
   }
 

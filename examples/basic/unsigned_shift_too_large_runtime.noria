@@ -1,0 +1,6 @@
+fn main() -> i32 {
+  let count: ui8 = 8;
+  let one: ui8 = 1;
+  print_int(one << count);
+  return 0;
+}

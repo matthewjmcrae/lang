@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unsigned_literal_negative.noria:2:21: typecheck: integer literal out of ui32 range

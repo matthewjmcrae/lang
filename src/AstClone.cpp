@@ -15,7 +15,7 @@ namespace noria::ast {
       std::unique_ptr<Statement> takeStatement() { return std::move(statement_); }
 
       void visit(const IntegerLiteral& node) override {
-        expression_ = std::make_unique<IntegerLiteral>(node.value, node.location);
+        expression_ = std::make_unique<IntegerLiteral>(node.magnitude, node.negative, node.location);
       }
 
       void visit(const FloatLiteral& node) override {

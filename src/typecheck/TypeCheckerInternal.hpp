@@ -189,6 +189,7 @@ namespace noria::typecheck_detail {
   private:
     void requireBuiltinCallable(const ast::CallExpression&, const BuiltinSignature&) const;
     Type checkLenBuiltin(ExpressionChecker&, const ast::CallExpression&);
+    Type checkPrintIntBuiltin(ExpressionChecker&, const ast::CallExpression&);
     Type checkRtSizeofBuiltin(const ast::CallExpression&) const;
     Type checkRtHashBuiltin(ExpressionChecker&, const ast::CallExpression&);
     Type checkRtLoadBuiltin(ExpressionChecker&, const ast::CallExpression&, const BuiltinSignature&);

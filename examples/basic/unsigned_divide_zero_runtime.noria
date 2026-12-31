@@ -1,0 +1,6 @@
+fn main() -> i32 {
+  let zero: ui64 = 0;
+  let one: ui64 = 1;
+  print_int(one / zero);
+  return 0;
+}

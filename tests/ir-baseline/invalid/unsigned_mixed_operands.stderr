@@ -1,0 +1,1 @@
+noria: error: examples/invalid/unsigned_mixed_operands.noria:4:19: typecheck: arithmetic operator requires matching numeric operands, got ui32 and i32
