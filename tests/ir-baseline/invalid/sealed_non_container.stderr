@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sealed_non_container.noria:2:3: typecheck: 'sealed' applies only to Sequence, Dictionary and Set, but 'count' has type i32

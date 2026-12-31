@@ -6,7 +6,7 @@
 
 namespace noria::typecheck_detail {
 
-  bool ScopeStack::declare(const std::string& name, Type type) {
+  bool ScopeStack::declare(const std::string& name, Type type, uint32_t sealSlot) {
     if (scopes_.empty()) {
       push();
     }
@@ -15,11 +15,11 @@ namespace noria::typecheck_detail {
     if (scope.contains(name)) {
       return false;
     }
-    scope.emplace(name, std::move(type));
+    scope.emplace(name, LocalInfo{std::move(type), sealSlot});
     return true;
   }
 
-  Type ScopeStack::lookup(const std::string& name, SourceLocation location) const {
+  const LocalInfo& ScopeStack::find(const std::string& name, SourceLocation location) const {
     for (auto scope = scopes_.rbegin(); scope != scopes_.rend(); ++scope) {
       const auto local = scope->find(name);
       if (local != scope->end()) {
@@ -28,6 +28,16 @@ namespace noria::typecheck_detail {
     }
     throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
                                         "unknown local variable '" + name + "'"));
+  }
+
+  uint32_t ScopeStack::sealSlot(const std::string& name) const {
+    for (auto scope = scopes_.rbegin(); scope != scopes_.rend(); ++scope) {
+      const auto local = scope->find(name);
+      if (local != scope->end()) {
+        return local->second.sealSlot;
+      }
+    }
+    return untrackedSealSlot;
   }
 
   void SpecializationRegistry::registerFunction(std::string name, std::vector<Type> typeArgs) {

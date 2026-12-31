@@ -1,0 +1,1 @@
+noria: error: examples/invalid/flat_map_insert_through_field.noria:9:3: typecheck: cannot add to this flat_map with dictionary_insert: only a local variable can be filled, before its first other use; fill a local, then store or return it

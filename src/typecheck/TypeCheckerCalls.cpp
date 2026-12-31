@@ -71,6 +71,9 @@ namespace noria {
         throw CompileError(formatDiagnostic(call.arguments[index]->location,
                                             DiagnosticStage::TypeCheck, out.str()));
       }
+      if (seals().hasKeywordVariables()) {
+        relations_.requireSealedParameter(call, index, signature.sealedParameters[index]);
+      }
     }
 
     return signature.returnType;
@@ -89,8 +92,16 @@ namespace noria {
 
     const ast::Function& signature = declarations_.genericFunctionAt(family.front());
     std::unordered_map<std::string, Type> bindings;
-    const std::vector<Type> typeArgs = inferGenericCallTypeArgs(
-        expressions, call, signature, specializedNestedImplCall, expectedType, bindings);
+    // A registered push or length query reports what it does to its container itself, so its
+    // first argument is not also counted as a use.
+    const ContainerEffectInfo* containerEffect = relations_.containerEffectOfCallee(call.callee);
+    const std::vector<Type> typeArgs = [&] {
+      const SealTracker::OperandExemption exemption(
+          seals(), containerEffect != nullptr && !call.arguments.empty() ? call.arguments[0].get()
+                                                                         : nullptr);
+      return inferGenericCallTypeArgs(expressions, call, signature, specializedNestedImplCall,
+                                      expectedType, bindings);
+    }();
 
     if (environment().activeModule == nullptr) {
       throw CompileError(
@@ -105,6 +116,17 @@ namespace noria {
     }
 
     relations_.checkSpecializationConstraints(call.callee, typeArgs, call.location);
+    if (containerEffect != nullptr && containerEffect->effect == ContainerEffect::Push) {
+      relations_.recordContainerPush(*call.arguments[0], PushForm::Call, call.callee,
+                                     containerEffect->container,
+                                     findImplTag(typeArgs) == ImplementationTag::FlatMap,
+                                     call.location);
+    }
+    if (seals().hasKeywordVariables()) {
+      for (size_t index = 0; index < call.arguments.size(); ++index) {
+        relations_.requireSealedParameter(call, index, selected->parameters[index].sealed);
+      }
+    }
     specializations().recordFunctionRequest(
         SpecializationRequest{call.callee, typeArgs, call.location, session().currentFunctionName});
     if (!selected->returnType) {

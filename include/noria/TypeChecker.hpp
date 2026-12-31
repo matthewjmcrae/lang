@@ -14,6 +14,8 @@ namespace noria {
   struct FunctionSignature {
     Type returnType;
     std::vector<Type> parameterTypes;
+    // Parallel to parameterTypes: whether the parameter was declared `sealed`.
+    std::vector<bool> sealedParameters;
   };
 
   class TypeChecker {

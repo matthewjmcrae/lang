@@ -1,0 +1,1 @@
+noria: error: examples/invalid/flat_set_insert_after_seal.noria:7:5: typecheck: cannot add to 'seen' with set_insert: 'seen' is a flat_set and was sealed by its use on line 6; use chain_set to add elements later

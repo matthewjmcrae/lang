@@ -1,7 +1,7 @@
 import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
 
 // The sealed marker has to survive specialization of the generic function.
-fn grow<T, I>(sealed values: Sequence<T, I>, extra: T) -> i32 {
+fn grow<T, I>(sealed values: Sequence<T, I>, extra: T) -> i32 impl arr {
   sequence_push(values, extra);
   return sequence_len(values);
 }

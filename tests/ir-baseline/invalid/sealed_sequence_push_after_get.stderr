@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sealed_sequence_push_after_get.noria:7:3: typecheck: cannot add to 'nums' with sequence_push: 'nums' is declared sealed and was sealed by its use on line 6

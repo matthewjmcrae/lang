@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/sealed_not_declaration.noria:2:10: expected a local declaration after 'sealed'

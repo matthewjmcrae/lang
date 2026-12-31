@@ -424,9 +424,9 @@ expect_sealed_error flat_map_insert_into_copy \
 expect_sealed_error flat_map_insert_through_field \
   "9:3: typecheck: cannot add to this flat_map with dictionary_insert: only a local variable can be filled"
 expect_sealed_error flat_map_index_write_after_seal \
-  "7:3: typecheck: cannot add to 'd' with an index assignment: 'd' is a flat_map and was sealed by its use on line 6"
+  "7:4: typecheck: cannot add to 'd' with an index assignment: 'd' is a flat_map and was sealed by its use on line 6"
 expect_sealed_error flat_map_index_read_after_seal \
-  "typecheck: cannot add to 'd' with an index read, which inserts a default value for a missing key: 'd' is a flat_map and was sealed by its use on line 6; read with dictionary_get or dictionary_get_or"
+  "7:19: typecheck: cannot add to 'd' with an index read, which inserts a default value for a missing key: 'd' is a flat_map and was sealed by its use on line 6; read with dictionary_get or dictionary_get_or"
 expect_sealed_error flat_set_insert_after_seal \
   "7:5: typecheck: cannot add to 'seen' with set_insert: 'seen' is a flat_set and was sealed by its use on line 6; use chain_set to add elements later"
 expect_sealed_error flat_map_insert_after_assignment \
@@ -434,7 +434,7 @@ expect_sealed_error flat_map_insert_after_assignment \
 expect_sealed_error sealed_sequence_push_after_get \
   "7:3: typecheck: cannot add to 'nums' with sequence_push: 'nums' is declared sealed and was sealed by its use on line 6"
 expect_sealed_error sealed_argument_unmarked_parameter \
-  "typecheck: 'nums' is declared sealed, so parameter 'values' of 'grow' must be declared sealed"
+  "11:15: typecheck: 'nums' is declared sealed, but parameter 1 of 'grow' is not: declare that parameter sealed"
 expect_sealed_error sealed_generic_parameter_push \
   "5:3: typecheck: cannot add to 'values' with sequence_push: 'values' is a sealed parameter"
 expect_sealed_error sealed_non_container \

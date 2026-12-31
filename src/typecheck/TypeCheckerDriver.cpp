@@ -214,6 +214,8 @@ namespace noria {
   std::optional<Type> TypeCheckDriver::inferFunctionReturnType(const ast::Function& function) {
     scopes().clear();
     session().currentFunctionName = function.name;
+    // Inference only looks at return expressions, so it cannot follow what seals a container.
+    relations_.beginSealTracking(false);
     auto scope = scopes().frame();
     for (const auto& parameter : function.parameters) {
       scopes().declare(parameter.name, parameter.type);
@@ -384,6 +386,8 @@ namespace noria {
     }
 
     const bool allowInternal = declarations_.isStdlibContext();
+    // The standard library builds its containers out of raw handles, outside the fill-once rule.
+    relations_.beginSealTracking(!allowInternal);
     if (*function.returnType != Type::voidType()) {
       relations_.requireKnownType(*function.returnType, function.location, nullptr, false,
                                   allowInternal);
@@ -397,7 +401,8 @@ namespace noria {
       relations_.requireKnownType(parameter.type, parameter.location, nullptr, false, allowInternal);
       const Type parameterType = parameter.type;
 
-      if (!scopes().declare(parameter.name, parameterType)) {
+      if (!scopes().declare(parameter.name, parameterType,
+                            relations_.sealSlotForParameter(parameter))) {
         throw CompileError(formatDiagnostic(parameter.location, DiagnosticStage::TypeCheck,
                                             "duplicate parameter '" + parameter.name + "'"));
       }
