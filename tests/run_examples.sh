@@ -1174,6 +1174,7 @@ phase "phase 6 generic struct acceptance programs"
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_box.noria" 42
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_two_params.noria" 7
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_nested.noria" 15
+run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_nested_close.noria" 10
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_reuse.noria" 3
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_array_field.noria" 6
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_infer.noria" 42

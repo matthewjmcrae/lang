@@ -43,8 +43,30 @@ namespace noria {
       }
     }
 
-    expect(TokenKind::Greater, "expected '>' after type arguments");
+    expectTypeArgumentsClose();
     return typeArgs;
+  }
+
+  // The lexer reads '>>' as a shift and '>=' as a comparison, but in Box<Box<i32>> or
+  // `let b: Box<i32>= ...` the first '>' closes the type arguments. Consume only that '>' and
+  // make the rest of the token the current one, one column later, as C++11, Java and Rust do.
+  //
+  // The rest goes in splitRemainder_, not into tokens_. A speculative parse that splits '>>' and
+  // then rewinds must see the original shift again, and rewind() restores splitRemainder_ too.
+  void Parser::expectTypeArgumentsClose() {
+    const Token& current = peek();
+    if (current.kind != TokenKind::Shr && current.kind != TokenKind::GreaterEqual) {
+      expect(TokenKind::Greater, "expected '>' after type arguments");
+      return;
+    }
+
+    // current is a token from tokens_: a remainder is '>' or '=', so it is never split again.
+    const TokenKind remainderKind =
+        current.kind == TokenKind::Shr ? TokenKind::Greater : TokenKind::Equal;
+    SourceLocation remainderLocation = current.location;
+    ++remainderLocation.column;
+    splitRemainder_ = &splitRemainderStorage_.emplace_back(
+        Token{remainderKind, current.text.substr(1), std::move(remainderLocation)});
   }
 
   bool Parser::isClearSimpleTypeName(std::string_view name) const {

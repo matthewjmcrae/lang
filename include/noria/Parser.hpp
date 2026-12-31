@@ -4,7 +4,9 @@
 #include "noria/Token.hpp"
 #include "noria/Types.hpp"
 
+#include <deque>
 #include <span>
+#include <stddef.h>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -15,6 +17,9 @@ namespace noria {
   class Parser {
   public:
     explicit Parser(std::span<const Token> tokens);
+    // A copy's splitRemainder_ would point into the original's splitRemainderStorage_.
+    Parser(const Parser&) = delete;
+    Parser& operator=(const Parser&) = delete;
 
     ast::Module parseModule();
 
@@ -30,11 +35,22 @@ namespace noria {
     bool match(TokenKind kind);
     const Token& expect(TokenKind kind, std::string_view message);
 
+    // Where the parser is in the token stream. Take one before a speculative parse and pass it
+    // to rewind() to backtrack. It includes any split token, so a rewind never leaves half of a
+    // '>>' behind.
+    struct Position {
+      size_t tokenIndex;
+      const Token* splitRemainder;
+    };
+    Position currentPosition() const;
+    void rewind(Position saved);
+
     ast::Function parseFunction();
     ast::StructDecl parseStructDecl();
     ast::ImportDecl parseImportDecl();
     std::vector<ast::TypeParameter> parseTypeParameterList();
     std::vector<Type> parseTypeArguments();
+    void expectTypeArgumentsClose();
     std::vector<ast::Parameter> parseFunctionParameters();
     std::vector<std::unique_ptr<ast::Statement>> parseBlock();
     std::unique_ptr<ast::Statement> parseStatement();
@@ -81,6 +97,14 @@ namespace noria {
 
     std::span<const Token> tokens_;
     std::size_t index_ = 0;
+    // When a type argument list ends on the first '>' of a '>>' or '>=' token, the rest of that
+    // token ('>' or '=') is the current token in place of tokens_[index_] until it is consumed.
+    // tokens_ is never changed, so a rewind to before the split sees the whole token again.
+    const Token* splitRemainder_ = nullptr;
+    // Owns every split remainder; it grows only when a token is split. A deque keeps references
+    // to them valid as more are added: advance() and expect() return references that callers
+    // hold, and so does a saved Position.
+    std::deque<Token> splitRemainderStorage_;
     bool structLiteralAllowed_ = true;
     std::unordered_set<std::string> typeParamsInScope_;
     std::unordered_set<std::string> structNames_;
