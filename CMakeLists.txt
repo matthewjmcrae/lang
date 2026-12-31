@@ -219,6 +219,14 @@ add_executable(semantic_tables_test
 target_include_directories(semantic_tables_test PRIVATE include)
 noria_configure_executable(semantic_tables_test)
 
+add_executable(fuzz_dictionary_test
+  tests/fuzz_dictionary_test.cpp
+  $<TARGET_OBJECTS:noria_core>
+)
+
+target_include_directories(fuzz_dictionary_test PRIVATE include)
+noria_configure_executable(fuzz_dictionary_test)
+
 if(NORIA_ENABLE_SANITIZERS)
   set(NORIA_EXAMPLES_NATIVE_ASAN "1")
 else()
@@ -246,6 +254,10 @@ add_test(NAME generics COMMAND generics_test)
 add_test(NAME constraints COMMAND constraints_test)
 add_test(NAME semantic_tables COMMAND semantic_tables_test)
 add_test(
+  NAME fuzz_dictionary
+  COMMAND fuzz_dictionary_test ${CMAKE_SOURCE_DIR}/tests/fuzz/noria.dict
+)
+add_test(
   NAME macos_leaks_classify
   COMMAND ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
 )
@@ -270,6 +282,7 @@ set(NORIA_UNIT_TESTS
   generics
   constraints
   semantic_tables
+  fuzz_dictionary
   macos_leaks_classify
   corpus_count
 )
