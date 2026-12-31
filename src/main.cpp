@@ -47,6 +47,7 @@ namespace {
     OutputMode outputMode = OutputMode::LlvmIr;
     uint32_t optimizationLevel = 0;
     bool timePhases = false;
+    bool showHelp = false;
   };
 
   // Times driver-side phases (opt, llc, link) into the same list as compileSource's phases.
@@ -279,8 +280,8 @@ namespace {
     }
 
     if (arg == "-h" || arg == "--help") {
-      printUsage(argv[0], std::cout);
-      std::exit(0);
+      options.showHelp = true;
+      return true;
     }
 
     return false;
@@ -291,6 +292,9 @@ namespace {
 
     for (int index{1}; index < argc; ++index) {
       if (parseOptionToken(options, index, argc, argv)) {
+        if (options.showHelp) {
+          return options; // --help ignores the rest of the command line
+        }
         continue;
       }
 
@@ -301,7 +305,7 @@ namespace {
     }
 
     if (options.inputPath.empty()) {
-      printUsage(displayName(argv[0]), std::cerr);
+      printUsage(argv[0], std::cerr);
       throw noria::CompileError("missing input file");
     }
 
@@ -650,6 +654,10 @@ namespace {
 
   void runCompiler(int argc, char** argv) {
     const Options options = parseOptions(argc, argv);
+    if (options.showHelp) {
+      printUsage(argv[0], std::cout);
+      return;
+    }
     const std::string source = readFile(options.inputPath);
     noria::PhaseTimings timings;
     noria::CompileOptions compileOptions = compileOptionsFor(options);
@@ -669,9 +677,6 @@ namespace {
 int main(int argc, char** argv) {
   try {
     runCompiler(argc, argv);
-  } catch (const noria::CompileError& error) {
-    std::cerr << "noria: error: " << error.what() << "\n";
-    return 1;
   } catch (const std::exception& error) {
     std::cerr << "noria: error: " << error.what() << "\n";
     return 1;
