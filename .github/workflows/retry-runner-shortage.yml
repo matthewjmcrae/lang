@@ -25,10 +25,17 @@ permissions:
 jobs:
   rerun:
     name: Rerun jobs that never got a runner
-    # At most two reruns, so a long outage does not queue jobs forever.
+    # Each attempt waits about 15 minutes for a runner before GitHub cancels
+    # it, so the cap on attempts sets how long an outage we ride out. A push
+    # to main gets up to 8 attempts (about 2 hours), because nobody is watching
+    # a merged commit to rerun it by hand. A PR gets 3 attempts, since its
+    # author is there to rerun it. Either way a long outage does not queue jobs
+    # forever.
     if: >-
       github.event.workflow_run.conclusion != 'success' &&
-      github.event.workflow_run.run_attempt < 3
+      github.event.workflow_run.run_attempt < (
+        (github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_branch == 'main') && 8 || 3)
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
