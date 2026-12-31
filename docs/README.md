@@ -62,7 +62,7 @@ fn main() -> i32{
 
 Several choices are intentionally unusual:
 
-- The public container abstraction is the **ADT name** (`Sequence`, `Dictionary`, or `Set`), not the backing-container name. `arr`, `list`, `bst`, `chain_map`, `chain_set`, `flat_map`, and `flat_set` are compile-time implementation tags: changing a tag changes representation and complexity, not the API.
+- The public container abstraction is the **ADT name** (`Sequence`, `Dictionary`, or `Set`), not the backing-container name. `arr`, `list`, `bst`, `chain_map`, `chain_set`, `flat_map`, and `flat_set` are compile-time implementation tags: changing a tag changes representation and complexity, not the API. The exception is `flat_map` and `flat_set`, which the compiler treats as [sealed](SYNTAX.md#sealed-containers): they are filled once, so a program that adds keys later compiles with `chain_map` but not with `flat_map`.
 - The last implementation argument has an ADT-specific default from the shared container registry: `Sequence<T>` uses `arr`; `Dictionary<K, V>` and `Set<T>` use `chain_map` (`chain_set` and `flat_set` are the Set spellings of `chain_map` and `flat_map`).
 - Typed declarations can put the name or type first: `value: i32` and `i32: value` are equivalent.
 - `fn`, `helper`, `util`, and `recfn` are function declaration keywords that describe the function body in the function header. The compiler enforces them: a `util` is short and loop-free, a `recfn` calls itself, and a `helper` is called by another function.
