@@ -1,0 +1,8 @@
+fn main() -> i32 {
+  let five: i32 = 5;
+  print_float(-5 as f64);
+  println();
+  print_float(-five as f64);
+  println();
+  return 0;
+}

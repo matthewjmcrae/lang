@@ -602,6 +602,8 @@ grep -q "fcmp une double" "${TEST_OUT_DIR}/float_nan_not_equal.ll"
 grep -q "fcmp oeq double" "${TEST_OUT_DIR}/float_nan_not_equal.ll"
 run_native_exit_test "${ROOT_DIR}/examples/basic/cast_roundtrip.noria" 42
 run_native_exit_test "${ROOT_DIR}/examples/basic/cast_precision_loss.noria" 0
+run_native_stdout_test "${ROOT_DIR}/examples/basic/cast_negative_literal.noria" \
+  "${ROOT_DIR}/examples/basic/cast_negative_literal.expected"
 run_native_exit_test "${ROOT_DIR}/examples/basic/math_builtins.noria" 1
 
 phase "checked f64 to i32 casts"
