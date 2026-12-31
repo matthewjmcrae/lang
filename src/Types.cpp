@@ -198,7 +198,7 @@ namespace noria {
     if (const TypeKindInfo* info = typeKindInfo(type.kind()); info && !info->LLVMName.empty()) {
       return std::string(info->LLVMName);
     }
-    return "";
+    internalError(DiagnosticStage::Codegen, "type '" + type.name() + "' has no LLVM type");
   }
 
 } // namespace noria

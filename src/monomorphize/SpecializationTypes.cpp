@@ -124,7 +124,7 @@ namespace noria {
     if (const TypeKindInfo* info = typeKindInfo(type.kind()); info && !info->mangleAtom.empty()) {
       return std::string(info->mangleAtom);
     }
-    return "unknown";
+    internalError(DiagnosticStage::Monomorphize, "type '" + type.name() + "' has no mangled name");
   }
 
   std::string mangleSpecialization(std::string_view templateName,
