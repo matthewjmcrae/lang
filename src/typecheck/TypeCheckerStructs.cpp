@@ -8,7 +8,6 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
-#include <limits>
 #include <optional>
 #include <sstream>
 #include <unordered_map>

@@ -7,7 +7,6 @@
 #include "noria/SemanticTables.hpp"
 
 #include "TypeCheckerSupport.hpp"
-#include <algorithm>
 #include <limits>
 #include <optional>
 #include <sstream>
