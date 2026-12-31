@@ -1,1 +1,1 @@
-noria: error: std::mathx:1:21: import: module 'std::mathx' does not export 'cube'
+noria: error: examples/invalid_syntax/import_unknown_export.noria:1:21: import: module 'std::mathx' does not export 'cube'

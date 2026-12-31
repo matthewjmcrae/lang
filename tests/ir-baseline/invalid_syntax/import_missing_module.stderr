@@ -1,1 +1,1 @@
-noria: error: std::nope:1:1: import: unknown module 'std::nope'
+noria: error: examples/invalid_syntax/import_missing_module.noria:1:1: import: unknown module 'std::nope'

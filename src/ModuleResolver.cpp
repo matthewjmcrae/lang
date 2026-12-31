@@ -130,6 +130,7 @@ namespace noria {
       }
     }
 
+    // For errors in a module's own declarations, whose location lies inside modulePath.
     [[noreturn]] void throwResolverError(SourceLocation location, const std::string& modulePath,
                                          std::string_view message) {
       SourceLocation diagnosticLocation = location;
@@ -137,6 +138,13 @@ namespace noria {
         diagnosticLocation.file = modulePath;
       }
       throw CompileError(formatDiagnostic(diagnosticLocation, DiagnosticStage::Import, message));
+    }
+
+    // For errors at an import declaration. The location is in the importing file, so it must
+    // keep that file's name rather than take the imported module's path.
+    [[noreturn]] void throwImportSiteError(const SourceLocation& importLocation,
+                                           std::string_view message) {
+      throw CompileError(formatDiagnostic(importLocation, DiagnosticStage::Import, message));
     }
 
     std::optional<std::string> moduleFileName(const std::vector<std::string>& path) {
@@ -166,8 +174,8 @@ namespace noria {
       }
 
       const std::string modulePath = formatModulePath(importPath);
-      throwResolverError(location, modulePath,
-                         "module '" + modulePath + "' is internal and cannot be imported");
+      throwImportSiteError(location,
+                           "module '" + modulePath + "' is internal and cannot be imported");
     }
 
     std::optional<const ast::Function*> findFunction(const ast::Module& module,
@@ -388,27 +396,26 @@ namespace noria {
           cyclePath << segment;
         }
         cyclePath << " -> " << modulePath;
-        throwResolverError(location, modulePath, "import cycle detected: " + cyclePath.str());
+        throwImportSiteError(location, "import cycle detected: " + cyclePath.str());
       }
 
       void validateLoadableModulePath(const std::vector<std::string>& path,
                                       const std::string& modulePath,
                                       SourceLocation location) const {
         if (path[0] != "std") {
-          throwResolverError(location, modulePath,
-                             "unsupported module root '" + path[0] +
-                                 "'; only 'std' imports are supported");
+          throwImportSiteError(location, "unsupported module root '" + path[0] +
+                                             "'; only 'std' imports are supported");
         }
 
         if (path.size() < 2) {
-          throwResolverError(location, modulePath, "unsupported module path '" + modulePath + "'");
+          throwImportSiteError(location, "unsupported module path '" + modulePath + "'");
         }
       }
 
       ast::Module parseModuleSource(const std::string& modulePath, SourceLocation location) {
         const std::optional<std::string> source = provider_.loadModuleSource(modulePath);
         if (!source.has_value()) {
-          throwResolverError(location, modulePath, "unknown module '" + modulePath + "'");
+          throwImportSiteError(location, "unknown module '" + modulePath + "'");
         }
 
         Lexer lexer(*source, modulePath);
@@ -446,8 +453,8 @@ namespace noria {
           if (existingOrigin->second == modulePath) {
             return;
           }
-          throwResolverError(importedName.location, modulePath,
-                             "duplicate symbol '" + importedName.name + "'");
+          throwImportSiteError(importedName.location,
+                               "duplicate symbol '" + importedName.name + "'");
         }
 
         for (ast::Function& function : cloneFunctionFamily(sourceModule, importedName.name)) {
@@ -463,8 +470,8 @@ namespace noria {
           if (existingOrigin->second == modulePath) {
             return;
           }
-          throwResolverError(importedName.location, modulePath,
-                             "duplicate symbol '" + importedName.name + "'");
+          throwImportSiteError(importedName.location,
+                               "duplicate symbol '" + importedName.name + "'");
         }
 
         merged.structs.push_back(
@@ -485,8 +492,8 @@ namespace noria {
         return;
       }
 
-      throwResolverError(importedName.location, modulePath,
-                         "module '" + modulePath + "' does not export '" + importedName.name + "'");
+      throwImportSiteError(importedName.location, "module '" + modulePath + "' does not export '" +
+                                                      importedName.name + "'");
     }
 
     void mergeHiddenContainerOperation(ast::Module& merged, const ast::Module& sourceModule,

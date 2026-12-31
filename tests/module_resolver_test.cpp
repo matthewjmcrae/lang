@@ -118,8 +118,8 @@ fn b_fn() -> i32 { return a_fn(); }
         noria::resolveImports(parseModule(R"(import std::b::{b_fn}; fn main() -> i32 { return b_fn(); })"),
                               noria::CompileOptions{}, provider);
       },
-      "cycle diagnostic names both modules",
-      "std::b:2:1: import: import cycle detected: std::b -> std::a -> std::b");
+      "cycle diagnostic points at the import in std::a that closes the cycle",
+      "std::a:2:1: import: import cycle detected: std::b -> std::a -> std::b");
 
   MemoryModuleSourceProvider diamondProvider;
   diamondProvider.addModule("std::d", R"(
