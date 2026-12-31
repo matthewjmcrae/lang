@@ -76,7 +76,7 @@ Noria currently includes:
 - `i32`, `f64`, `bool`, `str`, `void`, heap allocated arrays `[T]`, structs, and generic structs/functions
 - explicit or inferred local types, type/name order-independent declarations, recursive calls, and inferred return types
 - arithmetic, comparison, bitwise, short-circuit logical, unary, indexing, field access, and explicit `as` casts
-- `if` / `else if` / `else`, `while`, lexical scopes, and explicit returns on all completing paths
+- `if` / `else if` / `else`, `while`, `for`, `break`, `continue`, lexical scopes, and explicit returns on all completing paths
 - module-private struct fields and selective `import std::<path>::{...}` declarations
 - compile-time implementation tags and constraints for generic implementation families
 - checked bounds, allocation, integer division/remainder, shift, and float-to-integer conversion failures

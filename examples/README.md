@@ -24,7 +24,7 @@ They cover:
 - Arithmetic and comparisons
 - Local variables and assignment
 - `if` / `else`
-- `while` loops
+- `while` and `for` loops, `break` and `continue`
 - Functions and function calls
 - Void procedures and explicit returns
 - Recursion and mutual recursion
@@ -84,7 +84,8 @@ They cover:
 - Assignment type mismatches
 - Return type mismatches
 - Missing return paths and invalid void returns
-- Non-boolean `if` / `while` conditions
+- Non-boolean `if` / `while` / `for` conditions
+- `break` or `continue` outside a loop
 - Wrong function argument counts
 - Wrong function argument types
 - Invalid boolean arithmetic
