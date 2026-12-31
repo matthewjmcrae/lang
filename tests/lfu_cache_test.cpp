@@ -49,6 +49,17 @@ int main() {
   expect(get(cloneCache, "a") == std::optional<std::string>("value"),
          "get retains the cached value while promoting it");
 
+  noria::LFUCache<std::string, std::string> rejectCache(2);
+  rejectCache.put("a", "A");
+  rejectCache.put("b", "B");
+  const auto rejected = rejectCache.getIf(
+      "a", [](const std::string&) { return false; },
+      [](const std::string& value) { return value; });
+  expect(!rejected, "getIf returns nothing for a rejected entry");
+  rejectCache.put("c", "C");
+  expect(!rejectCache.contains("a") && rejectCache.contains("b"),
+         "a rejected getIf does not promote the entry");
+
   noria::LFUCache<std::string, std::string> duplicateCache(1);
   expect(duplicateCache.put("a", "first"), "first insertion succeeds");
   expect(!duplicateCache.put("a", "second"), "duplicate insertion is rejected");

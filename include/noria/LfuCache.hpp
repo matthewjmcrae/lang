@@ -21,8 +21,17 @@ namespace noria {
     template <typename Clone>
     auto get(const Key& key, Clone clone)
         -> std::optional<std::invoke_result_t<Clone, const Value&>> {
+      return getIf(
+          key, [](const Value&) { return true; }, std::move(clone));
+    }
+
+    // Like get, but returns nullopt when accept(value) is false. A rejected read does not count
+    // as a use, so it does not promote the entry.
+    template <typename Accept, typename Clone>
+    auto getIf(const Key& key, Accept accept, Clone clone)
+        -> std::optional<std::invoke_result_t<Clone, const Value&>> {
       const auto found = keyNode_.find(key);
-      if (found == keyNode_.end()) {
+      if (found == keyNode_.end() || !accept(found->second.entry->second)) {
         return std::nullopt;
       }
 
