@@ -48,6 +48,8 @@ test-output/
 /*_PLAN.md
 /*_IMPLEMENTATION_LOG.md
 /OWNERSHIP_CI_HANDOFF.md
+# Which PRs the pr-reviewer agent has reviewed (docs/agents/PR_REVIEWER.md)
+/PR_REVIEW_STATE.tsv
 /tests/fuzz/
 /examples/future/
 
