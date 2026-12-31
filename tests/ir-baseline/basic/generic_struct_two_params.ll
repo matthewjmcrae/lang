@@ -104,6 +104,48 @@ finish:
   ret i32 %masked
 }
 
+define { i1, i32 } @noria_parse_int(ptr %text) {
+entry:
+  %first = load i8, ptr %text
+  %negative = icmp eq i8 %first, 45
+  %start = zext i1 %negative to i64
+  br label %next
+next:
+  %index = phi i64 [ %start, %entry ], [ %index1, %accept ]
+  %magnitude = phi i64 [ 0, %entry ], [ %grown, %accept ]
+  %cp = getelementptr i8, ptr %text, i64 %index
+  %byte = load i8, ptr %cp
+  %at_end = icmp eq i8 %byte, 0
+  br i1 %at_end, label %finish, label %digit
+digit:
+  %ch = zext i8 %byte to i64
+  %d = sub i64 %ch, 48
+  %is_digit = icmp ult i64 %d, 10
+  br i1 %is_digit, label %grow, label %invalid
+grow:
+  %scaled = mul i64 %magnitude, 10
+  %grown = add i64 %scaled, %d
+  %too_big = icmp ugt i64 %grown, 2147483648
+  br i1 %too_big, label %invalid, label %accept
+accept:
+  %index1 = add i64 %index, 1
+  br label %next
+finish:
+  %no_digits = icmp eq i64 %index, %start
+  br i1 %no_digits, label %invalid, label %sign
+sign:
+  %negated = sub i64 0, %magnitude
+  %signed = select i1 %negative, i64 %negated, i64 %magnitude
+  %above_max = icmp sgt i64 %signed, 2147483647
+  br i1 %above_max, label %invalid, label %valid
+valid:
+  %value = trunc i64 %signed to i32
+  %result = insertvalue { i1, i32 } { i1 false, i32 undef }, i32 %value, 1
+  ret { i1, i32 } %result
+invalid:
+  ret { i1, i32 } { i1 true, i32 0 }
+}
+
 define void @__noria.rt.drop_str(ptr %bytes) {
 entry:
   %base = getelementptr i8, ptr %bytes, i64 -4
