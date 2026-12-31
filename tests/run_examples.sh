@@ -197,6 +197,33 @@ EOF
   [[ -e "${cli_fake_llc_marker}" ]] || fail "noria build did not run the llc found on PATH"
 fi
 
+# A zero file-size limit lets noria open its output but makes every write to a
+# regular file fail. SIGXFSZ is ignored so the write returns an error instead of
+# killing noria, and stderr goes through a pipe because the limit covers it too.
+set_case "noria reports a failed write to the output file"
+cli_write_failure_ir="${TEST_OUT_DIR}/cli-write-failure.ll"
+cli_write_failure_stderr="${TEST_OUT_DIR}/cli-write-failure.stderr"
+if (
+  trap '' XFSZ
+  ulimit -f 0
+  run_noria "${ROOT_DIR}/examples/basic/return_answer.noria" -o "${cli_write_failure_ir}"
+) 2>&1 | cat >"${cli_write_failure_stderr}"; then
+  fail "noria exited 0 although writing the output file failed"
+fi
+grep -q "noria: error: failed to write output file" "${cli_write_failure_stderr}" ||
+  fail "noria did not report the failed write to the output file"
+
+set_case "noria reports a failed write to stdout"
+if (
+  trap '' XFSZ
+  ulimit -f 0
+  run_noria "${ROOT_DIR}/examples/basic/return_answer.noria" >"${cli_write_failure_ir}"
+) 2>&1 | cat >"${cli_write_failure_stderr}"; then
+  fail "noria exited 0 although writing to stdout failed"
+fi
+grep -q "noria: error: failed to write output to stdout" "${cli_write_failure_stderr}" ||
+  fail "noria did not report the failed write to stdout"
+
 phase "compile basic examples"
 for source in "${ROOT_DIR}"/examples/basic/*.noria; do
   compile_example "${source}"

@@ -325,7 +325,10 @@ namespace {
 
   void writeOutput(const std::filesystem::path& path, const std::string& text) {
     if (path.empty()) {
-      std::cout << text;
+      std::cout << text << std::flush;
+      if (!std::cout) {
+        throw noria::CompileError("failed to write output to stdout");
+      }
       return;
     }
 
@@ -334,6 +337,11 @@ namespace {
       throw noria::CompileError("failed to open output file: " + path.string());
     }
     file << text;
+    // close() flushes the buffer, so a failed write, such as on a full disk, shows up here.
+    file.close();
+    if (!file) {
+      throw noria::CompileError("failed to write output file: " + path.string());
+    }
   }
 
   std::string joinCommand(const std::vector<std::string>& args) {
