@@ -170,6 +170,33 @@ fi
 grep -q "stdlib root does not exist" "${cli_orphan_stderr}" ||
   fail "orphan noria did not report a missing stdlib"
 
+set_case "noria build runs the llc found on PATH"
+# The driver tries LLVM_BIN, then Homebrew's LLVM, then PATH, so this case
+# can only reach PATH on a machine without Homebrew LLVM.
+if [[ -e /opt/homebrew/opt/llvm/bin/llc || -e /opt/homebrew/opt/llvm@15/bin/llc ]]; then
+  echo "[noria-tests] skip llc PATH lookup check: Homebrew llc takes precedence over PATH" >&2
+else
+  cli_fake_llc_bin="${TEST_OUT_DIR}/cli-fake-llc-bin"
+  cli_fake_llc_marker="${TEST_OUT_DIR}/cli-fake-llc.ran"
+  rm -rf "${cli_fake_llc_bin}" "${cli_fake_llc_marker}"
+  mkdir -p "${cli_fake_llc_bin}"
+  cat >"${cli_fake_llc_bin}/llc" <<EOF
+#!/bin/sh
+touch "${cli_fake_llc_marker}"
+exit 1
+EOF
+  chmod +x "${cli_fake_llc_bin}/llc"
+  if (
+    unset LLVM_BIN
+    export PATH="${cli_fake_llc_bin}:${PATH}"
+    run_noria build "${ROOT_DIR}/examples/basic/return_answer.noria" \
+      -o "${TEST_OUT_DIR}/cli-fake-llc"
+  ) >/dev/null 2>&1; then
+    fail "noria build succeeded although the llc on PATH exits 1"
+  fi
+  [[ -e "${cli_fake_llc_marker}" ]] || fail "noria build did not run the llc found on PATH"
+fi
+
 phase "compile basic examples"
 for source in "${ROOT_DIR}"/examples/basic/*.noria; do
   compile_example "${source}"

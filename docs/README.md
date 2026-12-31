@@ -165,7 +165,7 @@ Inspect front-end output:
 ./build/noria --emit-ast examples/basic/factorial.noria
 ```
 
-Set `LLVM_BIN` to the LLVM tool directory when `opt` and `llc` are not in their default locations. Keeping both tools from the same LLVM installation avoids dialect mismatches between optimized IR and object emission; final linking still uses the host Clang driver so platform SDK and system-library discovery remain native to the host.
+The compiler looks for `opt` and `llc` in `LLVM_BIN` if it is set, otherwise in Homebrew's LLVM and then on `PATH`. Set `LLVM_BIN` to the LLVM tool directory to choose a specific installation. Keeping both tools from the same LLVM installation avoids dialect mismatches between optimized IR and object emission; final linking still uses the host Clang driver so platform SDK and system-library discovery remain native to the host.
 
 ## Verification
 

@@ -16,6 +16,7 @@
 #include <optional>
 #include <spawn.h>
 #include <sstream>
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <string_view>
@@ -396,6 +397,33 @@ namespace {
     return std::filesystem::exists(path, error) && !error;
   }
 
+  // Finds an executable named toolName in PATH, as posix_spawnp would for a bare name.
+  std::optional<std::filesystem::path> findOnPath(std::string_view toolName) {
+    const char* pathEnv = std::getenv("PATH");
+    if (pathEnv == nullptr) {
+      return std::nullopt;
+    }
+
+    std::string_view remaining(pathEnv);
+    while (true) {
+      const size_t colon = remaining.find(':');
+      const std::string_view dirView = remaining.substr(0, colon);
+      const std::filesystem::path dir = dirView.empty()
+                                            ? std::filesystem::path(".")
+                                            : std::filesystem::path(std::string(dirView));
+      const std::filesystem::path candidate = dir / std::string(toolName);
+      std::error_code error;
+      if (std::filesystem::is_regular_file(candidate, error) &&
+          access(candidate.c_str(), X_OK) == 0) {
+        return candidate;
+      }
+      if (colon == std::string_view::npos) {
+        return std::nullopt;
+      }
+      remaining.remove_prefix(colon + 1);
+    }
+  }
+
   std::string llvmToolPath(std::string_view toolName) {
     const char* llvmBinEnv = std::getenv("LLVM_BIN");
     if (llvmBinEnv != nullptr) {
@@ -412,6 +440,12 @@ namespace {
         std::filesystem::path("/opt/homebrew/opt/llvm@15/bin") / std::string(toolName);
     if (pathExists(versionedHomebrewPath)) {
       return versionedHomebrewPath.string();
+    }
+
+    // Return the full path: buildNativeExecutable checks that llc exists, and a bare name would
+    // be looked up in the current directory instead of PATH.
+    if (const std::optional<std::filesystem::path> onPath = findOnPath(toolName)) {
+      return onPath->string();
     }
 
     return std::string(toolName);
