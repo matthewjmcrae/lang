@@ -46,7 +46,7 @@ host clang ──► final native link (or direct IR compilation fallback)
 | Stage | Primary responsibility | Invariant on success |
 | --- | --- | --- |
 | Lexer | Normalize identifiers, recognize literals/operators, preserve locations | Every token has file/line/column data; unknown characters fail locally |
-| Parser | Build declarations and expression/statement trees with explicit precedence | AST ownership is unique; imports precede declarations; syntax is structurally valid |
+| Parser | Build declarations and expression/statement trees with explicit precedence | AST ownership is unique; imports precede declarations; syntax is structurally valid; nesting is at most 128 levels deep (`Parser::maxNestingDepth`) |
 | Module resolver | Load bundled `std::` sources, reject cycles/private imports, merge selected exports | Every merged symbol retains its module of origin |
 | ADT defaulting | Use the standard-container registry to expand omitted implementation arguments | `Sequence`, `Dictionary`, and `Set` reach semantic analysis with concrete tags |
 | Type checker | Collect declarations, infer returns/type arguments, enforce visibility, constraints and function-keyword rules | Every concrete function has a return type, every expression/place use is valid, and every `util`, `recfn` and `helper` keeps its keyword's rule |

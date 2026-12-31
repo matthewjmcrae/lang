@@ -65,6 +65,7 @@ namespace noria {
   }
 
   Type Parser::parseTypeAnnotation(std::string_view message) {
+    const NestingGuard nesting(*this);
     if (peek().kind == TokenKind::LeftBracket) {
       advance();
       Type elementType = parseTypeAnnotation("expected array element type");

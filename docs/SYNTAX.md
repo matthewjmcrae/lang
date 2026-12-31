@@ -1032,6 +1032,8 @@ Noria currently does not support:
 - `[T]` arrays whose element type `T` is a struct
 - nested `Sequence`, `Dictionary`, or `Set` element types
 
+Nesting is limited to 128 levels. Blocks, parenthesised expressions, array literals, call arguments, index expressions, runs of unary operators (`!!x`) and nested types all count towards the same limit. An `else if` chain does not: each `else if` is at the level of the first `if`. Deeper input is rejected with `nesting is deeper than 128 levels`.
+
 ## Planned changes
 
 These are decided but not implemented. Current behavior is described in the sections above.

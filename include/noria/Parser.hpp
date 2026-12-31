@@ -5,6 +5,7 @@
 #include "noria/Types.hpp"
 
 #include <span>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <unordered_set>
@@ -18,11 +19,31 @@ namespace noria {
 
     ast::Module parseModule();
 
+    // Deepest nesting the parser accepts. Blocks, parenthesised and bracketed expressions,
+    // call arguments, runs of unary operators and nested types all count towards it. The
+    // parser is recursive descent, so every level uses stack; without a limit a deeply
+    // nested input overflows it. Measured on an unoptimised ASan build with an 8 MB stack,
+    // nested parentheses overflow at about 670 levels, so 128 leaves a factor of five.
+    static constexpr uint32_t maxNestingDepth = 128;
+
   private:
     struct TypedBinding {
       std::string name;
       Type type;
       SourceLocation location;
+    };
+
+    // Counts one level of nesting for as long as it is alive. Constructing it past
+    // maxNestingDepth throws a CompileError.
+    class NestingGuard {
+    public:
+      explicit NestingGuard(Parser& parser);
+      ~NestingGuard();
+      NestingGuard(const NestingGuard&) = delete;
+      NestingGuard& operator=(const NestingGuard&) = delete;
+
+    private:
+      Parser& parser_;
     };
 
     const Token& peek(std::size_t offset = 0) const;
@@ -82,6 +103,7 @@ namespace noria {
     std::span<const Token> tokens_;
     std::size_t index_ = 0;
     bool structLiteralAllowed_ = true;
+    uint32_t nestingDepth_ = 0;
     std::unordered_set<std::string> typeParamsInScope_;
     std::unordered_set<std::string> structNames_;
   };

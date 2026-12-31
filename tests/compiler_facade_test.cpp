@@ -80,7 +80,7 @@ namespace {
       noria::compileSource(source, noria::StopAfter::Ast);
       expect(false, message);
     } catch (const noria::CompileError& error) {
-      expect(std::string_view(error.what()).find("nesting is deeper than 256 levels") !=
+      expect(std::string_view(error.what()).find("nesting is deeper than 128 levels") !=
                  std::string_view::npos,
              message);
     }
@@ -784,19 +784,19 @@ fn main() -> i32 {
   }
 
   {
-    // The parser is recursive descent, so every level of nesting uses stack. Past 256 levels
+    // The parser is recursive descent, so every level of nesting uses stack. Past 128 levels
     // it must report an error instead of overflowing the stack (#162).
     expectNestingTooDeep("fn main() -> i32 { return " + repeated("(", 100000) + "1" +
                              repeated(")", 100000) + "; }\n",
                          "100,000 nested parentheses are a compile error");
 
-    // Inside a function body the block is level 1 and the initializer level 2, so 254
-    // operators reach the limit exactly and 255 pass it.
+    // Inside a function body the block is level 1 and the initializer level 2, so 126
+    // operators reach the limit exactly and 127 pass it.
     const std::string atLimit =
-        "fn main() -> i32 { let b: bool = " + repeated("!", 254) + "true; return 0; }\n";
+        "fn main() -> i32 { let b: bool = " + repeated("!", 126) + "true; return 0; }\n";
     expect(!noria::compileSource(atLimit, noria::StopAfter::Ir).LLVM.empty(),
-           "256 levels of nesting compile");
-    expectNestingTooDeep("fn main() -> i32 { let b: bool = " + repeated("!", 255) +
+           "128 levels of nesting compile");
+    expectNestingTooDeep("fn main() -> i32 { let b: bool = " + repeated("!", 127) +
                              "true; return 0; }\n",
                          "a run of unary operators past the limit is a compile error");
 
