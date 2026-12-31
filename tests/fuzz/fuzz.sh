@@ -3,7 +3,9 @@
 #
 # Usage:
 #   tests/fuzz/fuzz.sh build            configure and build the fuzzer in FUZZ_BUILD_DIR
-#   tests/fuzz/fuzz.sh run [seconds]    fuzz; seconds overrides max_total_time
+#   tests/fuzz/fuzz.sh seed             rebuild the working corpus from the example programs
+#   tests/fuzz/fuzz.sh run [seconds]    fuzz; seconds overrides max_total_time. Seeds first
+#                                       if there is no working corpus yet
 #   tests/fuzz/fuzz.sh replay           run every checked-in input once, with no mutation
 #
 # Limits come from tests/fuzz/compile_fuzzer.options, the only place they are written.
@@ -24,12 +26,13 @@ if [[ "${FUZZ_BUILD_DIR}" != /* ]]; then
 fi
 FUZZER="${FUZZ_BUILD_DIR}/noria_compile_fuzzer"
 OPTIONS_FILE="${ROOT_DIR}/tests/fuzz/compile_fuzzer.options"
+DICTIONARY="${ROOT_DIR}/tests/fuzz/noria.dict"
 SEED_DIR="${ROOT_DIR}/tests/fuzz/corpus"
 WORK_CORPUS_DIR="${FUZZ_BUILD_DIR}/corpus"
 CRASH_DIR="${FUZZ_BUILD_DIR}/crashes"
 
 usage() {
-  echo "usage: $0 build | run [seconds] | replay" >&2
+  echo "usage: $0 build | seed | run [seconds] | replay" >&2
   exit 2
 }
 
@@ -65,27 +68,67 @@ build() {
   cmake --build "${FUZZ_BUILD_DIR}" --target noria_compile_fuzzer --parallel
 }
 
+# Fills `flags` with the limits. A first argument of `no-time-limit` leaves out
+# max_total_time, for steps that must run to completion.
+flags=()
+load_flags() {
+  flags=()
+  local flag
+  while IFS= read -r flag; do
+    if [[ "${1:-}" == "no-time-limit" && "${flag}" == -max_total_time=* ]]; then
+      continue
+    fi
+    flags+=("${flag}")
+  done < <(limit_flags)
+}
+
+# Copies the example programs and the checked-in seeds to a temporary directory, then lets
+# libFuzzer keep the smallest set that reaches the same code. Nothing is copied into the repo.
+seed() {
+  require_fuzzer
+  local staging
+  staging="$(mktemp -d)"
+  # shellcheck disable=SC2064
+  trap "rm -rf '${staging}'" EXIT
+
+  local group file
+  for group in basic invalid invalid_syntax; do
+    for file in "${ROOT_DIR}/examples/${group}"/*.noria; do
+      # The three folders reuse some file names.
+      cp "${file}" "${staging}/${group}_$(basename "${file}")"
+    done
+  done
+  cp "${SEED_DIR}"/* "${staging}/"
+
+  load_flags no-time-limit
+  rm -rf "${WORK_CORPUS_DIR}"
+  mkdir -p "${WORK_CORPUS_DIR}"
+  "${FUZZER}" "${flags[@]}" -merge=1 "${WORK_CORPUS_DIR}" "${staging}"
+}
+
 run() {
   require_fuzzer
-  local -a flags=()
-  local flag
-  while IFS= read -r flag; do flags+=("${flag}"); done < <(limit_flags)
   if [[ -n "${1:-}" ]]; then
     [[ "$1" =~ ^[0-9]+$ ]] || usage
+  fi
+  if [[ ! -d "${WORK_CORPUS_DIR}" || -z "$(ls -A "${WORK_CORPUS_DIR}")" ]]; then
+    seed
+  fi
+
+  load_flags
+  if [[ -n "${1:-}" ]]; then
     # A later flag overrides an earlier one.
     flags+=("-max_total_time=$1")
   fi
 
-  mkdir -p "${WORK_CORPUS_DIR}" "${CRASH_DIR}"
-  # libFuzzer writes new inputs to the first directory and only reads the second.
-  "${FUZZER}" "${flags[@]}" "-artifact_prefix=${CRASH_DIR}/" "${WORK_CORPUS_DIR}" "${SEED_DIR}"
+  mkdir -p "${CRASH_DIR}"
+  "${FUZZER}" "${flags[@]}" "-dict=${DICTIONARY}" "-artifact_prefix=${CRASH_DIR}/" \
+    "${WORK_CORPUS_DIR}"
 }
 
 replay() {
   require_fuzzer
-  local -a flags=()
-  local flag
-  while IFS= read -r flag; do flags+=("${flag}"); done < <(limit_flags)
+  load_flags no-time-limit
   mkdir -p "${CRASH_DIR}"
   "${FUZZER}" "${flags[@]}" "-artifact_prefix=${CRASH_DIR}/" -runs=0 "${SEED_DIR}"
 }
@@ -94,6 +137,10 @@ case "${1:-}" in
   build)
     [[ $# -eq 1 ]] || usage
     build
+    ;;
+  seed)
+    [[ $# -eq 1 ]] || usage
+    seed
     ;;
   run)
     [[ $# -le 2 ]] || usage
