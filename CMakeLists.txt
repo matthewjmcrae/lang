@@ -82,6 +82,16 @@ function(noria_configure_executable target)
   endif()
 endfunction()
 
+# Builds tests/<name>_test.cpp against noria_core and registers it as the CTest
+# entry <name>, labelled "unit".
+function(noria_add_unit_test name)
+  add_executable(${name}_test tests/${name}_test.cpp)
+  target_link_libraries(${name}_test PRIVATE noria_core)
+  noria_configure_executable(${name}_test)
+  add_test(NAME ${name} COMMAND ${name}_test)
+  set_tests_properties(${name} PROPERTIES LABELS "unit" TIMEOUT 60)
+endfunction()
+
 add_library(noria_core OBJECT ${NORIA_CORE_SOURCES})
 
 target_include_directories(noria_core PUBLIC include)
@@ -114,111 +124,6 @@ add_executable(noria_bench
 target_include_directories(noria_bench PRIVATE include)
 noria_configure_executable(noria_bench)
 
-add_executable(type_representation_test
-  tests/type_representation_test.cpp
-  src/Types.cpp
-)
-
-target_include_directories(type_representation_test PRIVATE include)
-noria_configure_executable(type_representation_test)
-
-add_executable(builtin_registry_test
-  tests/builtin_registry_test.cpp
-  src/Types.cpp
-)
-
-target_include_directories(builtin_registry_test PRIVATE include)
-noria_configure_executable(builtin_registry_test)
-
-add_executable(visitor_smoke_test
-  tests/visitor_smoke_test.cpp
-  src/AstPrinter.cpp
-  src/AstVisitor.cpp
-  src/Types.cpp
-)
-
-target_include_directories(visitor_smoke_test PRIVATE include)
-noria_configure_executable(visitor_smoke_test)
-
-add_executable(ast_clone_test
-  tests/ast_clone_test.cpp
-  $<TARGET_OBJECTS:noria_core>
-)
-
-target_include_directories(ast_clone_test PRIVATE include)
-noria_configure_executable(ast_clone_test)
-
-add_executable(lfu_cache_test
-  tests/lfu_cache_test.cpp
-)
-
-target_include_directories(lfu_cache_test PRIVATE include)
-noria_configure_executable(lfu_cache_test)
-
-add_executable(hash_table_test
-  tests/hash_table_test.cpp
-)
-
-target_include_directories(hash_table_test PRIVATE include)
-noria_configure_executable(hash_table_test)
-
-add_executable(compiler_cache_test
-  tests/compiler_cache_test.cpp
-  $<TARGET_OBJECTS:noria_core>
-)
-
-target_include_directories(compiler_cache_test PRIVATE include)
-noria_configure_executable(compiler_cache_test)
-
-add_executable(compiler_facade_test
-  tests/compiler_facade_test.cpp
-  $<TARGET_OBJECTS:noria_core>
-)
-
-target_include_directories(compiler_facade_test PRIVATE include)
-noria_configure_executable(compiler_facade_test)
-
-add_executable(module_resolver_test
-  tests/module_resolver_test.cpp
-  $<TARGET_OBJECTS:noria_core>
-)
-
-target_include_directories(module_resolver_test PRIVATE include)
-noria_configure_executable(module_resolver_test)
-
-add_executable(diagnostic_location_test
-  tests/diagnostic_location_test.cpp
-  src/Diagnostic.cpp
-)
-
-target_include_directories(diagnostic_location_test PRIVATE include)
-noria_configure_executable(diagnostic_location_test)
-
-add_executable(generics_test
-  tests/generics_test.cpp
-  $<TARGET_OBJECTS:noria_core>
-)
-
-target_include_directories(generics_test PRIVATE include)
-noria_configure_executable(generics_test)
-
-add_executable(constraints_test
-  tests/constraints_test.cpp
-  src/Constraints.cpp
-  src/Types.cpp
-)
-
-target_include_directories(constraints_test PRIVATE include)
-noria_configure_executable(constraints_test)
-
-add_executable(semantic_tables_test
-  tests/semantic_tables_test.cpp
-  src/Types.cpp
-)
-
-target_include_directories(semantic_tables_test PRIVATE include)
-noria_configure_executable(semantic_tables_test)
-
 if(NORIA_ENABLE_SANITIZERS)
   set(NORIA_EXAMPLES_NATIVE_ASAN "1")
 else()
@@ -232,19 +137,19 @@ add_test(
           "NORIA_NATIVE_ASAN=${NORIA_EXAMPLES_NATIVE_ASAN}"
           ${CMAKE_SOURCE_DIR}/tests/run_examples.sh
 )
-add_test(NAME type_representation COMMAND type_representation_test)
-add_test(NAME builtin_registry COMMAND builtin_registry_test)
-add_test(NAME visitor_smoke COMMAND visitor_smoke_test)
-add_test(NAME ast_clone COMMAND ast_clone_test)
-add_test(NAME lfu_cache COMMAND lfu_cache_test)
-add_test(NAME hash_table COMMAND hash_table_test)
-add_test(NAME compiler_cache COMMAND compiler_cache_test)
-add_test(NAME compiler_facade COMMAND compiler_facade_test)
-add_test(NAME module_resolver COMMAND module_resolver_test)
-add_test(NAME diagnostic_location COMMAND diagnostic_location_test)
-add_test(NAME generics COMMAND generics_test)
-add_test(NAME constraints COMMAND constraints_test)
-add_test(NAME semantic_tables COMMAND semantic_tables_test)
+noria_add_unit_test(type_representation)
+noria_add_unit_test(builtin_registry)
+noria_add_unit_test(visitor_smoke)
+noria_add_unit_test(ast_clone)
+noria_add_unit_test(lfu_cache)
+noria_add_unit_test(hash_table)
+noria_add_unit_test(compiler_cache)
+noria_add_unit_test(compiler_facade)
+noria_add_unit_test(module_resolver)
+noria_add_unit_test(diagnostic_location)
+noria_add_unit_test(generics)
+noria_add_unit_test(constraints)
+noria_add_unit_test(semantic_tables)
 add_test(
   NAME macos_leaks_classify
   COMMAND ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
@@ -256,24 +161,8 @@ add_test(
 
 set_tests_properties(examples PROPERTIES LABELS "e2e" TIMEOUT 1200)
 
-set(NORIA_UNIT_TESTS
-  type_representation
-  builtin_registry
-  visitor_smoke
-  ast_clone
-  lfu_cache
-  hash_table
-  compiler_cache
-  compiler_facade
-  module_resolver
-  diagnostic_location
-  generics
-  constraints
-  semantic_tables
-  macos_leaks_classify
-  corpus_count
-)
-set_tests_properties(${NORIA_UNIT_TESTS} PROPERTIES LABELS "unit" TIMEOUT 60)
+# noria_add_unit_test labels the C++ unit tests; the two shell checks get the same label here.
+set_tests_properties(macos_leaks_classify corpus_count PROPERTIES LABELS "unit" TIMEOUT 60)
 
 if(NORIA_BUILD_FUZZER)
   if(NOT CMAKE_CXX_COMPILER_ID MATCHES "Clang")
