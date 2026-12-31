@@ -1,0 +1,10 @@
+import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_len,
+                         dictionary_new};
+
+// The right-hand side runs before the assignment adds its key, so the read seals the map first.
+fn main() -> i32 {
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  dictionary_insert(d, 1, 10);
+  d[2] = dictionary_get(d, 1);
+  return dictionary_len(d);
+}

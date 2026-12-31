@@ -425,6 +425,8 @@ expect_sealed_error flat_map_insert_through_field \
   "9:3: typecheck: cannot add to this flat_map with dictionary_insert: only a local variable can be filled"
 expect_sealed_error flat_map_index_write_after_seal \
   "7:4: typecheck: cannot add to 'd' with an index assignment: 'd' is a flat_map and was sealed by its use on line 6"
+expect_sealed_error flat_map_index_write_after_rhs_read \
+  "8:4: typecheck: cannot add to 'd' with an index assignment: 'd' is a flat_map and was sealed by its use on line 8"
 expect_sealed_error flat_map_index_read_after_seal \
   "7:19: typecheck: cannot add to 'd' with an index read, which inserts a default value for a missing key: 'd' is a flat_map and was sealed by its use on line 6; read with dictionary_get or dictionary_get_or"
 expect_sealed_error flat_set_insert_after_seal \
