@@ -1,4 +1,4 @@
-[allvalid] util count_up(limit: i32) -> i32 {
+[[allvalid]] util count_up(limit: i32) -> i32 {
   let total: i32 = 0;
   if limit > 0 {
     while total < limit {

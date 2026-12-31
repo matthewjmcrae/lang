@@ -1,7 +1,7 @@
 import std::heap::{heapify, heappop, heappush};
 import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
 
-[allvalid] fn check_push_pop() -> i32 {
+[[allvalid]] fn check_push_pop() -> i32 {
   let s: Sequence<i32, list> = sequence_new(0);
   heappush(s, 5);
   heappush(s, 3);
@@ -20,7 +20,7 @@ import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
   return 0;
 }
 
-[allvalid] fn check_heapify() -> i32 {
+[[allvalid]] fn check_heapify() -> i32 {
   let s: Sequence<i32, list> = sequence_new(0);
   sequence_push(s, 4);
   sequence_push(s, 1);

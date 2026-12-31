@@ -1,4 +1,4 @@
-[allvalid] fn bad() -> f64 {
+[[allvalid]] fn bad() -> f64 {
   return 1;
 }
 

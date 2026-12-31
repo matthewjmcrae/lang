@@ -1,4 +1,4 @@
-[allvalid] fn search(nums: [i32], target: i32) -> i32 {
+[[allvalid]] fn search(nums: [i32], target: i32) -> i32 {
   let lo: i32 = 0;
   let hi: i32 = len(nums) - 1;
   while lo <= hi {

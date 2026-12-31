@@ -1,1 +1,1 @@
-noria: error: examples/invalid_syntax/generic_impl_unknown_tag.noria:1:37: unknown implementation tag 'bogus'
+noria: error: examples/invalid_syntax/generic_impl_unknown_tag.noria:1:39: unknown implementation tag 'bogus'

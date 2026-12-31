@@ -6,7 +6,7 @@ fn half(n: i32) -> i32 {
 }
 
 // The INVALID block must assign `result` or return on every path.
-[allvalid] fn half_or_zero(n: i32) -> i32 {
+[[allvalid]] fn half_or_zero(n: i32) -> i32 {
   let result = half(n);
   if INVALID(result) {
     if n > 0 {

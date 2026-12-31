@@ -248,15 +248,15 @@ grep -q "11:3: typecheck: 'result' is still INVALID_INPUT at the end of this blo
   "${TEST_OUT_DIR}/invalid_input_block_not_fixed.stderr"
 grep -q "12:15: typecheck: 'result' is INVALID_INPUT here; assign it before reading it" \
   "${TEST_OUT_DIR}/invalid_input_read_in_block.stderr"
-grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[allvalid\]'" \
+grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[\[allvalid\]\]'" \
   "${TEST_OUT_DIR}/invalid_input_missing_marker.stderr"
 grep -q "11:1: typecheck: implementations of 'kind' must agree on whether they can return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_generic_family_mismatch.stderr"
-grep -q "4:5: typecheck: '\[allvalid\]' function 'half' cannot return INVALID_INPUT" \
+grep -q "4:5: typecheck: '\[\[allvalid\]\]' function 'half' cannot return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_allvalid_returns.stderr"
 grep -q "3:3: typecheck: entry point 'main' cannot return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_in_main.stderr"
-grep -q "10:14: typecheck: '\[allvalid\]' function 'quarter' cannot propagate INVALID_INPUT with '?'" \
+grep -q "10:14: typecheck: '\[\[allvalid\]\]' function 'quarter' cannot propagate INVALID_INPUT with '?'" \
   "${TEST_OUT_DIR}/invalid_input_propagate_in_allvalid.stderr"
 grep -q "10:10: typecheck: '?' used on 'add', which cannot return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_propagate_allvalid_callee.stderr"
@@ -661,7 +661,7 @@ run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria
 run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_owned.noria" \
   "${ROOT_DIR}/examples/basic/invalid_input_owned.expected"
 # Only a function that can return INVALID_INPUT pays for the flag: it returns { i1, T }
-# (i1 alone for void), and an [allvalid] function keeps its plain signature.
+# (i1 alone for void), and an [[allvalid]] function keeps its plain signature.
 grep -Fq 'define { i1, i32 } @half(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
 grep -Fq 'define i1 @require_positive(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
 grep -Fq 'define i32 @half_or_zero(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"

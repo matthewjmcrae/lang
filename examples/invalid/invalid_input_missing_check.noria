@@ -6,7 +6,7 @@ fn half(n: i32) -> i32 {
 }
 
 // The statement after the let must be `if INVALID(result)`.
-[allvalid] fn half_or_zero(n: i32) -> i32 {
+[[allvalid]] fn half_or_zero(n: i32) -> i32 {
   let result = half(n);
   return result;
 }

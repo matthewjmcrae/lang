@@ -1,1 +1,1 @@
-noria: error: examples/invalid/generic_struct_unknown.noria:1:20: typecheck: unknown type 'missing<i32>'
+noria: error: examples/invalid/generic_struct_unknown.noria:1:22: typecheck: unknown type 'missing<i32>'

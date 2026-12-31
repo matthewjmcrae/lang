@@ -30,7 +30,7 @@ fn shout(name: str) -> str {
   return text + "!";
 }
 
-[allvalid] fn show(name: str) -> void {
+[[allvalid]] fn show(name: str) -> void {
   let text = shout(name);
   if INVALID(text) {
     text = "nobody";

@@ -1,1 +1,1 @@
-noria: error: examples/invalid/invalid_input_propagate_in_allvalid.noria:10:14: typecheck: '[allvalid]' function 'quarter' cannot propagate INVALID_INPUT with '?'
+noria: error: examples/invalid/invalid_input_propagate_in_allvalid.noria:10:14: typecheck: '[[allvalid]]' function 'quarter' cannot propagate INVALID_INPUT with '?'

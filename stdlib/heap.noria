@@ -1,7 +1,7 @@
 import std::sequence::{Sequence, sequence_get, sequence_len, sequence_pop, sequence_push,
                        sequence_set};
 
-[allvalid] fn heappush<T, I>(s: Sequence<T, I>, value: T) -> void impl arr {
+[[allvalid]] fn heappush<T, I>(s: Sequence<T, I>, value: T) -> void impl arr {
   sequence_push(s, value);
   let i: i32 = sequence_len(s) - 1;
   let done: bool = false;
@@ -20,7 +20,7 @@ import std::sequence::{Sequence, sequence_get, sequence_len, sequence_pop, seque
   return;
 }
 
-[allvalid] fn heappush<T, I>(s: Sequence<T, I>, value: T) -> void impl list {
+[[allvalid]] fn heappush<T, I>(s: Sequence<T, I>, value: T) -> void impl list {
   sequence_push(s, value);
   let i: i32 = sequence_len(s) - 1;
   let done: bool = false;
@@ -39,7 +39,7 @@ import std::sequence::{Sequence, sequence_get, sequence_len, sequence_pop, seque
   return;
 }
 
-[allvalid] fn heappop<T, I>(s: Sequence<T, I>) -> T impl arr {
+[[allvalid]] fn heappop<T, I>(s: Sequence<T, I>) -> T impl arr {
   let len: i32 = sequence_len(s);
   if len <= 0 {
     __rt_trap("heappop: empty heap\n");
@@ -81,7 +81,7 @@ import std::sequence::{Sequence, sequence_get, sequence_len, sequence_pop, seque
   return root;
 }
 
-[allvalid] fn heappop<T, I>(s: Sequence<T, I>) -> T impl list {
+[[allvalid]] fn heappop<T, I>(s: Sequence<T, I>) -> T impl list {
   let len: i32 = sequence_len(s);
   if len <= 0 {
     __rt_trap("heappop: empty heap\n");
@@ -123,7 +123,7 @@ import std::sequence::{Sequence, sequence_get, sequence_len, sequence_pop, seque
   return root;
 }
 
-[allvalid] fn heapify<T, I>(s: Sequence<T, I>) -> void impl arr {
+[[allvalid]] fn heapify<T, I>(s: Sequence<T, I>) -> void impl arr {
   let len: i32 = sequence_len(s);
   if len <= 1 {
     return;
@@ -162,7 +162,7 @@ import std::sequence::{Sequence, sequence_get, sequence_len, sequence_pop, seque
   return;
 }
 
-[allvalid] fn heapify<T, I>(s: Sequence<T, I>) -> void impl list {
+[[allvalid]] fn heapify<T, I>(s: Sequence<T, I>) -> void impl list {
   let len: i32 = sequence_len(s);
   if len <= 1 {
     return;

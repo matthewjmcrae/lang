@@ -1,4 +1,4 @@
-[allvalid] fn take(value: f64) -> i32 {
+[[allvalid]] fn take(value: f64) -> i32 {
   return 0;
 }
 

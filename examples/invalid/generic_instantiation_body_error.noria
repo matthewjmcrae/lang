@@ -1,4 +1,4 @@
-[allvalid] fn bad<T>(x: T) -> i32 {
+[[allvalid]] fn bad<T>(x: T) -> i32 {
   return x + 1;
 }
 

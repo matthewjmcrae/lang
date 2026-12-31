@@ -1,4 +1,4 @@
-[allvalid] fn make() -> [i32] {
+[[allvalid]] fn make() -> [i32] {
   return [1, 2, 3];
 }
 

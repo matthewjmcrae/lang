@@ -3,19 +3,19 @@
 // is its own Sequence<f64> (struct of arrays).
 import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
 
-[allvalid] util pi() -> f64 {
+[[allvalid]] util pi() -> f64 {
   return 3.141592653589793;
 }
 
-[allvalid] util solar_mass() -> f64 {
+[[allvalid]] util solar_mass() -> f64 {
   return 4.0 * pi() * pi();
 }
 
-[allvalid] util days_per_year() -> f64 {
+[[allvalid]] util days_per_year() -> f64 {
   return 365.24;
 }
 
-[allvalid] helper add_body(xs: Sequence<f64, arr>, ys: Sequence<f64, arr>, zs: Sequence<f64, arr>,
+[[allvalid]] helper add_body(xs: Sequence<f64, arr>, ys: Sequence<f64, arr>, zs: Sequence<f64, arr>,
                 vxs: Sequence<f64, arr>, vys: Sequence<f64, arr>, vzs: Sequence<f64, arr>,
                 ms: Sequence<f64, arr>, x: f64, y: f64, z: f64, vx: f64, vy: f64, vz: f64,
                 mass: f64) -> void {
@@ -29,7 +29,7 @@ import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
   return;
 }
 
-[allvalid] fn offset_momentum(vx: Sequence<f64, arr>, vy: Sequence<f64, arr>, vz: Sequence<f64, arr>,
+[[allvalid]] fn offset_momentum(vx: Sequence<f64, arr>, vy: Sequence<f64, arr>, vz: Sequence<f64, arr>,
                    m: Sequence<f64, arr>) -> void {
   let px: f64 = 0.0;
   let py: f64 = 0.0;
@@ -47,7 +47,7 @@ import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
   return;
 }
 
-[allvalid] fn energy(x: Sequence<f64, arr>, y: Sequence<f64, arr>, z: Sequence<f64, arr>,
+[[allvalid]] fn energy(x: Sequence<f64, arr>, y: Sequence<f64, arr>, z: Sequence<f64, arr>,
           vx: Sequence<f64, arr>, vy: Sequence<f64, arr>, vz: Sequence<f64, arr>,
           m: Sequence<f64, arr>) -> f64 {
   let n: i32 = sequence_len(m);
@@ -68,7 +68,7 @@ import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
   return e;
 }
 
-[allvalid] fn advance(x: Sequence<f64, arr>, y: Sequence<f64, arr>, z: Sequence<f64, arr>,
+[[allvalid]] fn advance(x: Sequence<f64, arr>, y: Sequence<f64, arr>, z: Sequence<f64, arr>,
            vx: Sequence<f64, arr>, vy: Sequence<f64, arr>, vz: Sequence<f64, arr>,
            m: Sequence<f64, arr>, dt: f64) -> void {
   let n: i32 = sequence_len(m);

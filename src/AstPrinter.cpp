@@ -302,7 +302,7 @@ namespace noria {
         out << " test " << function.test->name << " @" << function.test->target;
       }
       if (function.allValid) {
-        out << " [allvalid]";
+        out << " [[allvalid]]";
       }
       out << "\n";
       printBlock("Block", function.body, out, indent + 1);

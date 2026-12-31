@@ -1,4 +1,4 @@
-[allvalid] fn announce() -> void {
+[[allvalid]] fn announce() -> void {
   return 1;
 }
 

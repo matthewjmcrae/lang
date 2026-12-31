@@ -2,11 +2,11 @@ struct Box<T, I> {
   value: T;
 }
 
-[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
+[[allvalid]] fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
   return 1;
 }
 
-[allvalid] fn kind<T, I>(b: Box<T, I>) -> f64 impl list {
+[[allvalid]] fn kind<T, I>(b: Box<T, I>) -> f64 impl list {
   return 1.0;
 }
 

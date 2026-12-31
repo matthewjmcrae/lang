@@ -3,60 +3,60 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
                            load_at, load_i32_at, load_ptr_at, null_ptr, ptr_eq, release_bytes,
                            store_at, store_i32_at, store_ptr_at};
 
-[allvalid] fn slot_key_offset() -> i32 {
+[[allvalid]] fn slot_key_offset() -> i32 {
   return 8;
 }
 
-[allvalid] fn slot_value_offset(key_size: i32, val_size: i32) -> i32 {
+[[allvalid]] fn slot_value_offset(key_size: i32, val_size: i32) -> i32 {
   return align_up(slot_key_offset() + key_size, field_alignment(val_size));
 }
 
-[allvalid] fn slot_bytes(key_size: i32, val_size: i32) -> i32 {
+[[allvalid]] fn slot_bytes(key_size: i32, val_size: i32) -> i32 {
   return align_up(slot_value_offset(key_size, val_size) + val_size, 8);
 }
 
-[allvalid] fn slot_empty() -> i32 {
+[[allvalid]] fn slot_empty() -> i32 {
   return 0;
 }
 
-[allvalid] fn slot_occupied() -> i32 {
+[[allvalid]] fn slot_occupied() -> i32 {
   return 1;
 }
 
-[allvalid] fn slot_tombstone() -> i32 {
+[[allvalid]] fn slot_tombstone() -> i32 {
   return 2;
 }
 
-[allvalid] fn slot_at(table: __rt_ptr, slot_index: i32, stride: i32) -> __rt_ptr {
+[[allvalid]] fn slot_at(table: __rt_ptr, slot_index: i32, stride: i32) -> __rt_ptr {
   let bytes: i32 = slot_index * stride;
   return byte_offset(table, bytes);
 }
 
-[allvalid] fn slot_status(slot: __rt_ptr) -> i32 {
+[[allvalid]] fn slot_status(slot: __rt_ptr) -> i32 {
   return load_i32_at(slot, 0);
 }
 
-[allvalid] fn set_slot_status(slot: __rt_ptr, status: i32) -> i32 {
+[[allvalid]] fn set_slot_status(slot: __rt_ptr, status: i32) -> i32 {
   return store_i32_at(slot, 0, status);
 }
 
-[allvalid] fn slot_key<K>(slot: __rt_ptr, key_size: i32) -> K {
+[[allvalid]] fn slot_key<K>(slot: __rt_ptr, key_size: i32) -> K {
   return load_at(byte_offset(slot, slot_key_offset()), 0);
 }
 
-[allvalid] fn set_slot_key<K>(slot: __rt_ptr, key_size: i32, key: K) -> i32 {
+[[allvalid]] fn set_slot_key<K>(slot: __rt_ptr, key_size: i32, key: K) -> i32 {
   return store_at(byte_offset(slot, slot_key_offset()), 0, key);
 }
 
-[allvalid] fn slot_value<V>(slot: __rt_ptr, key_size: i32, val_size: i32) -> V {
+[[allvalid]] fn slot_value<V>(slot: __rt_ptr, key_size: i32, val_size: i32) -> V {
   return load_at(byte_offset(slot, slot_value_offset(key_size, val_size)), 0);
 }
 
-[allvalid] fn set_slot_value<V>(slot: __rt_ptr, key_size: i32, val_size: i32, value: V) -> i32 {
+[[allvalid]] fn set_slot_value<V>(slot: __rt_ptr, key_size: i32, val_size: i32, value: V) -> i32 {
   return store_at(byte_offset(slot, slot_value_offset(key_size, val_size)), 0, value);
 }
 
-[allvalid] fn probe_index<K>(key: K, cap: i32) -> i32 {
+[[allvalid]] fn probe_index<K>(key: K, cap: i32) -> i32 {
   let h: i32 = hash_of(key);
   if h < 0 {
     h = 0 - h;
@@ -64,7 +64,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return h % cap;
 }
 
-[allvalid] fn hashmap_init_table(table: __rt_ptr, cap: i32, stride: i32) -> i32 {
+[[allvalid]] fn hashmap_init_table(table: __rt_ptr, cap: i32, stride: i32) -> i32 {
   let i: i32 = 0;
   while i < cap {
     let slot: __rt_ptr = slot_at(table, i, stride);
@@ -74,7 +74,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return 0;
 }
 
-[allvalid] fn hashmap_find_slot<K>(table: __rt_ptr, cap: i32, key: K, key_size: i32, stride: i32) -> __rt_ptr {
+[[allvalid]] fn hashmap_find_slot<K>(table: __rt_ptr, cap: i32, key: K, key_size: i32, stride: i32) -> __rt_ptr {
   let start: i32 = probe_index(key, cap);
   let i: i32 = 0;
   while i < cap {
@@ -95,7 +95,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return null_ptr();
 }
 
-[allvalid] fn hashmap_find_insert_slot<K>(table: __rt_ptr, cap: i32, key: K, key_size: i32,
+[[allvalid]] fn hashmap_find_insert_slot<K>(table: __rt_ptr, cap: i32, key: K, key_size: i32,
                                stride: i32) -> __rt_ptr {
   let start: i32 = probe_index(key, cap);
   let i: i32 = 0;
@@ -129,7 +129,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return null_ptr();
 }
 
-[allvalid] fn hashmap_rehash<K, V>(header: __rt_ptr, new_cap: i32) -> i32 {
+[[allvalid]] fn hashmap_rehash<K, V>(header: __rt_ptr, new_cap: i32) -> i32 {
   let key_size: i32 = load_i32_at(header, 1);
   let val_size: i32 = load_i32_at(header, 2);
   let old_cap: i32 = load_i32_at(header, 3);
@@ -162,7 +162,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return 0;
 }
 
-[allvalid] fn hashmap_maybe_grow<K, V>(header: __rt_ptr) -> i32 {
+[[allvalid]] fn hashmap_maybe_grow<K, V>(header: __rt_ptr) -> i32 {
   let len: i32 = load_i32_at(header, 0);
   let cap: i32 = load_i32_at(header, 3);
   let threshold: i32 = (cap * 3) / 4;
@@ -173,7 +173,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return 0;
 }
 
-[allvalid] fn hashmap_insert_slot<K, V>(header: __rt_ptr, key: K, value: V) -> bool {
+[[allvalid]] fn hashmap_insert_slot<K, V>(header: __rt_ptr, key: K, value: V) -> bool {
   let key_size: i32 = load_i32_at(header, 1);
   let val_size: i32 = load_i32_at(header, 2);
   let stride: i32 = slot_bytes(key_size, val_size);
@@ -200,7 +200,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return had_key;
 }
 
-[allvalid] fn hashmap_contains<K>(header: __rt_ptr, key: K) -> bool {
+[[allvalid]] fn hashmap_contains<K>(header: __rt_ptr, key: K) -> bool {
   let key_size: i32 = load_i32_at(header, 1);
   let cap: i32 = load_i32_at(header, 3);
   let table: __rt_ptr = load_ptr_at(header, 2);
@@ -209,11 +209,11 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return !ptr_eq(slot, null_ptr());
 }
 
-[allvalid] fn hashmap_get_value<V>(slot: __rt_ptr, key_size: i32, val_size: i32) -> V {
+[[allvalid]] fn hashmap_get_value<V>(slot: __rt_ptr, key_size: i32, val_size: i32) -> V {
   return slot_value(slot, key_size, val_size);
 }
 
-[allvalid] fn hashmap_get_slot<K>(header: __rt_ptr, key: K) -> __rt_ptr {
+[[allvalid]] fn hashmap_get_slot<K>(header: __rt_ptr, key: K) -> __rt_ptr {
   let key_size: i32 = load_i32_at(header, 1);
   let cap: i32 = load_i32_at(header, 3);
   let table: __rt_ptr = load_ptr_at(header, 2);
@@ -221,7 +221,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return hashmap_find_slot(table, cap, key, key_size, stride);
 }
 
-[allvalid] fn hashmap_remove<K, V>(header: __rt_ptr, key: K) -> V {
+[[allvalid]] fn hashmap_remove<K, V>(header: __rt_ptr, key: K) -> V {
   let key_size: i32 = load_i32_at(header, 1);
   let val_size: i32 = load_i32_at(header, 2);
   let slot: __rt_ptr = hashmap_get_slot(header, key);
@@ -240,7 +240,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return value;
 }
 
-[allvalid] fn hashmap_drop_keys<K>(table: __rt_ptr, cap: i32, key_size: i32, stride: i32) -> i32 {
+[[allvalid]] fn hashmap_drop_keys<K>(table: __rt_ptr, cap: i32, key_size: i32, stride: i32) -> i32 {
   let i: i32 = 0;
   while i < cap {
     let slot: __rt_ptr = slot_at(table, i, stride);
@@ -256,7 +256,7 @@ import std::internal::rt::{align_up, alloc_bytes, byte_offset, drop_at, drop_wit
   return 0;
 }
 
-[allvalid] fn hashmap_drop_table<K, V>(table: __rt_ptr, cap: i32, key_size: i32, val_size: i32,
+[[allvalid]] fn hashmap_drop_table<K, V>(table: __rt_ptr, cap: i32, key_size: i32, val_size: i32,
                             stride: i32) -> i32 {
   let i: i32 = 0;
   while i < cap {

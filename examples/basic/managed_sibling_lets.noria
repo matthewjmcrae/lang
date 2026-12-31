@@ -2,11 +2,11 @@ import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictiona
 import std::sequence::{Sequence, sequence_get, sequence_new, sequence_push};
 import std::set::{Set, set_contains, set_insert, set_new};
 
-[allvalid] fn wrap<T>(value: T) -> T {
+[[allvalid]] fn wrap<T>(value: T) -> T {
   return value;
 }
 
-[allvalid] fn length(s: str) -> i32 {
+[[allvalid]] fn length(s: str) -> i32 {
   if true {
     let s: str = "p" + "q";
     return len(s);
@@ -14,7 +14,7 @@ import std::set::{Set, set_contains, set_insert, set_new};
   return len(s);
 }
 
-[allvalid] fn nested_length() -> i32 {
+[[allvalid]] fn nested_length() -> i32 {
   let s = "o" + "p";
   if true {
     let s = "q" + "r" + "s";

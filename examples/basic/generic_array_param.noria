@@ -1,4 +1,4 @@
-[allvalid] fn head<T>(xs: [T]) -> T {
+[[allvalid]] fn head<T>(xs: [T]) -> T {
   return xs[0];
 }
 

@@ -2,86 +2,86 @@ struct PtrBox<T> {
   value: T;
 }
 
-[allvalid] fn alloc_bytes(size: i32) -> __rt_ptr {
+[[allvalid]] fn alloc_bytes(size: i32) -> __rt_ptr {
   return __rt_alloc(size);
 }
 
-[allvalid] fn realloc_bytes(p: __rt_ptr, size: i32) -> __rt_ptr {
+[[allvalid]] fn realloc_bytes(p: __rt_ptr, size: i32) -> __rt_ptr {
   return __rt_realloc(p, size);
 }
 
-[allvalid] fn release_bytes(p: __rt_ptr) -> i32 {
+[[allvalid]] fn release_bytes(p: __rt_ptr) -> i32 {
   __rt_release(p);
   return 0;
 }
 
-[allvalid] fn identity_ptr<T>(value: T) -> T {
+[[allvalid]] fn identity_ptr<T>(value: T) -> T {
   return value;
 }
 
-[allvalid] fn size_of<T>() -> i32 {
+[[allvalid]] fn size_of<T>() -> i32 {
   return __rt_sizeof();
 }
 
-[allvalid] fn load_at<T>(p: __rt_ptr, index: i32) -> T {
+[[allvalid]] fn load_at<T>(p: __rt_ptr, index: i32) -> T {
   return __rt_load(p, index);
 }
 
-[allvalid] fn store_at<T>(p: __rt_ptr, index: i32, value: T) -> i32 {
+[[allvalid]] fn store_at<T>(p: __rt_ptr, index: i32, value: T) -> i32 {
   __rt_store(p, index, value);
   return 0;
 }
 
-[allvalid] fn load_ptr_at(p: __rt_ptr, index: i32) -> __rt_ptr {
+[[allvalid]] fn load_ptr_at(p: __rt_ptr, index: i32) -> __rt_ptr {
   return __rt_load_ptr(p, index);
 }
 
-[allvalid] fn store_ptr_at(p: __rt_ptr, index: i32, value: __rt_ptr) -> i32 {
+[[allvalid]] fn store_ptr_at(p: __rt_ptr, index: i32, value: __rt_ptr) -> i32 {
   __rt_store_ptr(p, index, value);
   return 0;
 }
 
-[allvalid] fn load_i32_at(p: __rt_ptr, index: i32) -> i32 {
+[[allvalid]] fn load_i32_at(p: __rt_ptr, index: i32) -> i32 {
   return __rt_load_i32(p, index);
 }
 
-[allvalid] fn store_i32_at(p: __rt_ptr, index: i32, value: i32) -> i32 {
+[[allvalid]] fn store_i32_at(p: __rt_ptr, index: i32, value: i32) -> i32 {
   __rt_store_i32(p, index, value);
   return 0;
 }
 
-[allvalid] fn null_ptr() -> __rt_ptr {
+[[allvalid]] fn null_ptr() -> __rt_ptr {
   return __rt_null();
 }
 
-[allvalid] fn ptr_eq(a: __rt_ptr, b: __rt_ptr) -> bool {
+[[allvalid]] fn ptr_eq(a: __rt_ptr, b: __rt_ptr) -> bool {
   return __rt_ptr_eq(a, b);
 }
 
-[allvalid] fn hash_of<T>(key: T) -> i32 {
+[[allvalid]] fn hash_of<T>(key: T) -> i32 {
   return __rt_hash(key);
 }
 
-[allvalid] fn byte_offset(p: __rt_ptr, bytes: i32) -> __rt_ptr {
+[[allvalid]] fn byte_offset(p: __rt_ptr, bytes: i32) -> __rt_ptr {
   return __rt_byte_offset(p, bytes);
 }
 
-[allvalid] fn align_up(value: i32, alignment: i32) -> i32 {
+[[allvalid]] fn align_up(value: i32, alignment: i32) -> i32 {
   return ((value + alignment - 1) / alignment) * alignment;
 }
 
-[allvalid] fn field_alignment(size: i32) -> i32 {
+[[allvalid]] fn field_alignment(size: i32) -> i32 {
   if size < 8 {
     return 8;
   }
   return size;
 }
 
-[allvalid] fn drop_at<T>(p: __rt_ptr, index: i32) -> i32 {
+[[allvalid]] fn drop_at<T>(p: __rt_ptr, index: i32) -> i32 {
   __rt_drop(p, index);
   return 0;
 }
 
-[allvalid] fn drop_witness<T>(p: __rt_ptr, index: i32, witness: T) -> i32 {
+[[allvalid]] fn drop_witness<T>(p: __rt_ptr, index: i32, witness: T) -> i32 {
   return drop_at(p, index);
 }

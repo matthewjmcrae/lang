@@ -1,4 +1,4 @@
-[allvalid] fn roman_value(ch: i32) -> i32 {
+[[allvalid]] fn roman_value(ch: i32) -> i32 {
   if ch == 73 {
     return 1;
   }
@@ -23,7 +23,7 @@
   return 0;
 }
 
-[allvalid] fn roman_to_int(s: str) -> i32 {
+[[allvalid]] fn roman_to_int(s: str) -> i32 {
   let total: i32 = 0;
   let i: i32 = 0;
   while i < len(s) {

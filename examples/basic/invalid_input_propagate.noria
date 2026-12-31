@@ -35,7 +35,7 @@ fn checked_sum(a: i32, b: i32) -> i32 {
   return sum_of_factorials(a, b)?;
 }
 
-[allvalid] fn show(a: i32, b: i32) -> void {
+[[allvalid]] fn show(a: i32, b: i32) -> void {
   let total = checked_sum(a, b);
   if INVALID(total) {
     print("invalid");

@@ -217,20 +217,28 @@ namespace noria {
     return function;
   }
 
-  // `[allvalid]` before a function declaration: the function never returns INVALID_INPUT.
+  // `[[allvalid]]` before a function declaration: the function never returns INVALID_INPUT.
+  // Double brackets set a marker apart from an array type or literal, which use single ones.
   // `allvalid` is only a word here, so it stays usable as an ordinary name elsewhere.
   ast::Function Parser::parseMarkedFunction() {
     const SourceLocation declarationStart =
-        expect(TokenKind::LeftBracket, "expected '[' before function marker").location;
-    const Token& marker = expect(TokenKind::Identifier, "expected function marker '[allvalid]'");
-    if (marker.text != "allvalid") {
+        expect(TokenKind::LeftBracket, "expected '[[' before function marker").location;
+    if (peek().kind != TokenKind::LeftBracket) {
       throw CompileError(formatDiagnostic(
-          marker.location, "unknown function marker '" + marker.text + "'; expected '[allvalid]'"));
+          peek().location, "function markers use double brackets; write '[[allvalid]]'"));
     }
-    expect(TokenKind::RightBracket, "expected ']' after 'allvalid'");
+    advance();
+    const Token& marker = expect(TokenKind::Identifier, "expected function marker '[[allvalid]]'");
+    if (marker.text != "allvalid") {
+      throw CompileError(formatDiagnostic(marker.location, "unknown function marker '" +
+                                                               marker.text +
+                                                               "'; expected '[[allvalid]]'"));
+    }
+    expect(TokenKind::RightBracket, "expected ']]' after 'allvalid'");
+    expect(TokenKind::RightBracket, "expected ']]' after 'allvalid'");
     if (peek().kind != TokenKind::Fn) {
       throw CompileError(
-          formatDiagnostic(peek().location, "expected function declaration after '[allvalid]'"));
+          formatDiagnostic(peek().location, "expected function declaration after '[[allvalid]]'"));
     }
 
     ast::Function function = parseFunction();

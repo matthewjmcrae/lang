@@ -1,4 +1,4 @@
-[allvalid] fn values() {
+[[allvalid]] fn values() {
   return [];
 }
 

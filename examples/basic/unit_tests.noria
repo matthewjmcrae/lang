@@ -1,19 +1,19 @@
 // `test` declarations run only under `noria test`. A normal build type-checks them and
 // emits no code for them, including generic specializations only the tests request.
-[allvalid] fn increment(x: i32) -> i32 {
+[[allvalid]] fn increment(x: i32) -> i32 {
   return x + 1;
 }
 
-[allvalid] fn add(a: i32, b: i32) -> i32 {
+[[allvalid]] fn add(a: i32, b: i32) -> i32 {
   return increment(a) + b - 1;
 }
 
 // Every test may call a `util` function, not only tests of it.
-[allvalid] util square(x: i32) -> i32 {
+[[allvalid]] util square(x: i32) -> i32 {
   return x * x;
 }
 
-[allvalid] fn identity<T>(value: T) -> T {
+[[allvalid]] fn identity<T>(value: T) -> T {
   return value;
 }
 

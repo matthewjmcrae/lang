@@ -41,7 +41,7 @@ struct Score {
   i32: value; // Type:name and name:Type declarations are both valid.
 }
 
-[allvalid] helper sum(values: Sequence<i32>) { // Never returns INVALID_INPUT; i32 is inferred.
+[[allvalid]] helper sum(values: Sequence<i32>) { // Never returns INVALID_INPUT; i32 is inferred.
   let i: i32;
   let total: i32; // Defaults to 0.
 

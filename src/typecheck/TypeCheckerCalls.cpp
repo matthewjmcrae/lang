@@ -129,7 +129,7 @@ namespace noria {
         fail("entry point 'main' cannot propagate INVALID_INPUT with '?'");
       }
       if (function->allValid) {
-        fail("'[allvalid]' function '" + function->name +
+        fail("'[[allvalid]]' function '" + function->name +
              "' cannot propagate INVALID_INPUT with '?'");
       }
       return;

@@ -4,7 +4,7 @@ struct Holder {
   values: Sequence<i32, arr>;
 }
 
-[allvalid] fn replace(h: Holder) -> void {
+[[allvalid]] fn replace(h: Holder) -> void {
   h.values = sequence_new(9);
   return;
 }

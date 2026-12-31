@@ -8,7 +8,7 @@ fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
   return INVALID_INPUT;
 }
 
-[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl list {
+[[allvalid]] fn kind<T, I>(b: Box<T, I>) -> i32 impl list {
   return 2;
 }
 

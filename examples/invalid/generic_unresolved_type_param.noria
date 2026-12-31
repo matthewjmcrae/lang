@@ -1,4 +1,4 @@
-[allvalid] fn f(x: T) -> T {
+[[allvalid]] fn f(x: T) -> T {
   return x;
 }
 

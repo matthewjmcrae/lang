@@ -1,10 +1,10 @@
 // A test may call only its target (as `@square(...)`), `util` functions and assert: not an
 // ordinary `fn`, even one the target itself calls.
-[allvalid] fn multiply(a: i32, b: i32) -> i32 {
+[[allvalid]] fn multiply(a: i32, b: i32) -> i32 {
   return a * b;
 }
 
-[allvalid] fn square(x: i32) -> i32 {
+[[allvalid]] fn square(x: i32) -> i32 {
   return multiply(x, x);
 }
 

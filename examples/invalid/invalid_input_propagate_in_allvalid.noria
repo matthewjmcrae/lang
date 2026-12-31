@@ -5,8 +5,8 @@ fn half(n: i32) -> i32 {
   return n / 2;
 }
 
-// `?` would make this `[allvalid]` function return INVALID_INPUT.
-[allvalid] fn quarter(n: i32) -> i32 {
+// `?` would make this `[[allvalid]]` function return INVALID_INPUT.
+[[allvalid]] fn quarter(n: i32) -> i32 {
   let once = half(n)?;
   return once / 2;
 }

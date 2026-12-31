@@ -353,7 +353,7 @@ namespace noria::ast {
     std::vector<Parameter> parameters;
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
-    // True when declared `[allvalid]`: a promise that the function never returns INVALID_INPUT.
+    // True when declared `[[allvalid]]`: a promise that the function never returns INVALID_INPUT.
     bool allValid = false;
     // True when the body holds `return INVALID_INPUT;` or a `?` call. The parser sets it, so it
     // is known for every function before any body is type-checked.

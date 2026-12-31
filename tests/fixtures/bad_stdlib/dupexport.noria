@@ -1,7 +1,7 @@
-[allvalid] fn dup() -> i32 {
+[[allvalid]] fn dup() -> i32 {
   return 1;
 }
 
-[allvalid] fn dup() -> i32 {
+[[allvalid]] fn dup() -> i32 {
   return 2;
 }

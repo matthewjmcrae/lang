@@ -106,11 +106,11 @@ int main() {
 
   provider.addModule("std::a", R"(
 import std::b::{b_fn};
-[allvalid] fn a_fn() -> i32 { return b_fn(); }
+[[allvalid]] fn a_fn() -> i32 { return b_fn(); }
 )");
   provider.addModule("std::b", R"(
 import std::a::{a_fn};
-[allvalid] fn b_fn() -> i32 { return a_fn(); }
+[[allvalid]] fn b_fn() -> i32 { return a_fn(); }
 )");
 
   expectThrowsContains(
@@ -123,15 +123,15 @@ import std::a::{a_fn};
 
   MemoryModuleSourceProvider diamondProvider;
   diamondProvider.addModule("std::d", R"(
-[allvalid] fn d_fn() -> i32 { return 7; }
+[[allvalid]] fn d_fn() -> i32 { return 7; }
 )");
   diamondProvider.addModule("std::b", R"(
 import std::d::{d_fn};
-[allvalid] fn b_fn() -> i32 { return d_fn(); }
+[[allvalid]] fn b_fn() -> i32 { return d_fn(); }
 )");
   diamondProvider.addModule("std::c", R"(
 import std::d::{d_fn};
-[allvalid] fn c_fn() -> i32 { return d_fn(); }
+[[allvalid]] fn c_fn() -> i32 { return d_fn(); }
 )");
   diamondProvider.addModule("std::a", R"(
 import std::b::{b_fn};
@@ -150,8 +150,8 @@ fn main() -> i32 { return b_fn() + c_fn(); }
          "diamond dependency parses d once and merges it once");
 
   MemoryModuleSourceProvider duplicateProvider;
-  duplicateProvider.addModule("std::one", R"([allvalid] fn dup() -> i32 { return 1; })");
-  duplicateProvider.addModule("std::two", R"([allvalid] fn dup() -> i32 { return 2; })");
+  duplicateProvider.addModule("std::one", R"([[allvalid]] fn dup() -> i32 { return 1; })");
+  duplicateProvider.addModule("std::two", R"([[allvalid]] fn dup() -> i32 { return 2; })");
 
   expectThrowsContains(
       [&] {
@@ -166,8 +166,8 @@ fn main() -> i32 { return dup(); }
       "import: duplicate symbol 'dup'");
 
   MemoryModuleSourceProvider orderProvider;
-  orderProvider.addModule("std::left", R"([allvalid] fn left() -> i32 { return 1; })");
-  orderProvider.addModule("std::right", R"([allvalid] fn right() -> i32 { return 2; })");
+  orderProvider.addModule("std::left", R"([[allvalid]] fn left() -> i32 { return 1; })");
+  orderProvider.addModule("std::right", R"([[allvalid]] fn right() -> i32 { return 2; })");
 
   const noria::ResolvedProgram firstResolved = noria::resolveImports(
       parseModule(R"(
@@ -196,11 +196,11 @@ fn main() -> i32 { return left() + right(); }
 
   MemoryModuleSourceProvider nestedProvider;
   nestedProvider.addModule("std::internal::rt", R"(
-[allvalid] fn rt_fn() -> i32 { return 1; }
+[[allvalid]] fn rt_fn() -> i32 { return 1; }
 )");
   nestedProvider.addModule("std::memory", R"(
 import std::internal::rt::{rt_fn};
-[allvalid] fn memory_fn() -> i32 { return rt_fn(); }
+[[allvalid]] fn memory_fn() -> i32 { return rt_fn(); }
 )");
 
   const noria::ResolvedProgram nestedResolved = noria::resolveImports(
@@ -225,7 +225,7 @@ fn main() -> i32 { return rt_fn(); }
 
   MemoryModuleSourceProvider originProvider;
   originProvider.addModule("std::lib", R"(
-[allvalid] fn exported() -> i32 { return 1; }
+[[allvalid]] fn exported() -> i32 { return 1; }
 )");
   const noria::ResolvedProgram originResolved = noria::resolveImports(
       parseModule(R"(
@@ -245,11 +245,11 @@ fn main() -> i32 { return exported(); }
 
   MemoryModuleSourceProvider familyProvider;
   familyProvider.addModule("std::impl_family", R"(
-[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
+[[allvalid]] fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
   return 1;
 }
 
-[allvalid] fn kind<T, I>(b: Box<T, I>) -> i32 impl list {
+[[allvalid]] fn kind<T, I>(b: Box<T, I>) -> i32 impl list {
   return 2;
 }
 )");
@@ -273,8 +273,8 @@ fn main() -> i32 {
 
   MemoryModuleSourceProvider intraDupProvider;
   intraDupProvider.addModule("std::dupmod", R"(
-[allvalid] fn dup() -> i32 { return 1; }
-[allvalid] fn dup() -> i32 { return 2; }
+[[allvalid]] fn dup() -> i32 { return 1; }
+[[allvalid]] fn dup() -> i32 { return 2; }
 )");
   expectThrowsContains(
       [&] {
@@ -316,7 +316,7 @@ struct Box {
   value: i32;
 }
 
-[allvalid] fn Box() -> i32 {
+[[allvalid]] fn Box() -> i32 {
   return 1;
 }
 )");
@@ -344,7 +344,7 @@ fn main() -> i32 { return left(); }
 
   MemoryModuleSourceProvider cachedProvider;
   cachedProvider.addModule("std::cached", R"(
-[allvalid] fn cached() -> i32 { return 9; }
+[[allvalid]] fn cached() -> i32 { return 9; }
 )");
   noria::CompilerCache resolverCache;
   noria::CompileOptions cacheOptions;
@@ -378,32 +378,32 @@ fn main() -> i32 { return cached(); }
 struct Sequence<T, I> {
   value: T;
 }
-[allvalid] fn sequence_new() -> i32 { return 0; }
-[allvalid] fn sequence_get() -> i32 { return 0; }
-[allvalid] fn sequence_set() -> i32 { return 0; }
-[allvalid] fn sequence_drop() -> i32 { return 0; }
-[allvalid] fn sequence_clone() -> i32 { return 0; }
+[[allvalid]] fn sequence_new() -> i32 { return 0; }
+[[allvalid]] fn sequence_get() -> i32 { return 0; }
+[[allvalid]] fn sequence_set() -> i32 { return 0; }
+[[allvalid]] fn sequence_drop() -> i32 { return 0; }
+[[allvalid]] fn sequence_clone() -> i32 { return 0; }
 )");
   containerProvider.addModule("std::dictionary", R"(
 struct Dictionary<K, V, I> {
   key: K;
   value: V;
 }
-[allvalid] fn dictionary_new() -> i32 { return 0; }
-[allvalid] fn dictionary_get() -> i32 { return 0; }
-[allvalid] fn dictionary_contains() -> i32 { return 0; }
-[allvalid] fn dictionary_insert() -> i32 { return 0; }
-[allvalid] fn dictionary_drop() -> i32 { return 0; }
-[allvalid] fn dictionary_clone() -> i32 { return 0; }
+[[allvalid]] fn dictionary_new() -> i32 { return 0; }
+[[allvalid]] fn dictionary_get() -> i32 { return 0; }
+[[allvalid]] fn dictionary_contains() -> i32 { return 0; }
+[[allvalid]] fn dictionary_insert() -> i32 { return 0; }
+[[allvalid]] fn dictionary_drop() -> i32 { return 0; }
+[[allvalid]] fn dictionary_clone() -> i32 { return 0; }
 )");
   containerProvider.addModule("std::set", R"(
 struct Set<T, I> {
   value: T;
 }
-[allvalid] fn set_new() -> i32 { return 0; }
-[allvalid] fn set_contains() -> i32 { return 0; }
-[allvalid] fn set_drop() -> i32 { return 0; }
-[allvalid] fn set_clone() -> i32 { return 0; }
+[[allvalid]] fn set_new() -> i32 { return 0; }
+[[allvalid]] fn set_contains() -> i32 { return 0; }
+[[allvalid]] fn set_drop() -> i32 { return 0; }
+[[allvalid]] fn set_clone() -> i32 { return 0; }
 )");
   noria::ResolvedProgram defaultContainerResolved = noria::resolveImports(
       parseModule(R"(

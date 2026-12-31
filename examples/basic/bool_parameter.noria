@@ -1,4 +1,4 @@
-[allvalid] fn choose(flag: bool, a: i32, b: i32) -> i32 {
+[[allvalid]] fn choose(flag: bool, a: i32, b: i32) -> i32 {
   if flag {
     return a;
   } else {

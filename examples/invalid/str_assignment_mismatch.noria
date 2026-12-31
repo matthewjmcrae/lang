@@ -1,4 +1,4 @@
-[allvalid] fn bad(text: str) -> i32 {
+[[allvalid]] fn bad(text: str) -> i32 {
   text = 0;
   return 0;
 }

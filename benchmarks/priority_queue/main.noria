@@ -3,11 +3,11 @@
 import std::heap::{heappop, heappush};
 import std::sequence::{Sequence, sequence_len, sequence_new};
 
-[allvalid] util lcg_next(state: i32) -> i32 {
+[[allvalid]] util lcg_next(state: i32) -> i32 {
   return state * 1103515245 + 12345;
 }
 
-[allvalid] util lcg_bits(state: i32) -> i32 {
+[[allvalid]] util lcg_bits(state: i32) -> i32 {
   return (state >> 16) & 32767;
 }
 

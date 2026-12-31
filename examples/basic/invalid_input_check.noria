@@ -1,4 +1,4 @@
-// A function with no `[allvalid]` marker can return INVALID_INPUT. Its caller must store the
+// A function with no `[[allvalid]]` marker can return INVALID_INPUT. Its caller must store the
 // result and check it with `if INVALID(...)` in the next statement.
 fn half(n: i32) -> i32 {
   if n % 2 != 0 {
@@ -15,7 +15,7 @@ fn require_positive(n: i32) -> void {
 }
 
 // The INVALID block may repair the local by assigning it.
-[allvalid] fn half_or_zero(n: i32) -> i32 {
+[[allvalid]] fn half_or_zero(n: i32) -> i32 {
   let result = half(n);
   if INVALID(result) {
     result = 0;
@@ -24,7 +24,7 @@ fn require_positive(n: i32) -> void {
 }
 
 // Or it may leave the function. The check also follows a plain assignment.
-[allvalid] fn half_or_minus_one(n: i32) -> i32 {
+[[allvalid]] fn half_or_minus_one(n: i32) -> i32 {
   let result: i32 = 0;
   result = half(n);
   if INVALID(result) {
@@ -34,7 +34,7 @@ fn require_positive(n: i32) -> void {
 }
 
 // Every path through the block must assign or return.
-[allvalid] fn half_or_sign(n: i32) -> i32 {
+[[allvalid]] fn half_or_sign(n: i32) -> i32 {
   let result = half(n);
   if INVALID(result) {
     if n < 0 {
@@ -50,7 +50,7 @@ fn require_positive(n: i32) -> void {
 
 // `INVALID(call)` checks a call directly and discards its value, which is how a void
 // function's result is checked.
-[allvalid] fn describe(n: i32) -> void {
+[[allvalid]] fn describe(n: i32) -> void {
   if INVALID(require_positive(n)) {
     print("not positive");
   } else {
@@ -60,7 +60,7 @@ fn require_positive(n: i32) -> void {
   return;
 }
 
-[allvalid] fn show(value: i32) -> void {
+[[allvalid]] fn show(value: i32) -> void {
   print_int(value);
   println();
   return;

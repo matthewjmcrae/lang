@@ -5,7 +5,7 @@ struct Box {
   value: i32;
 }
 
-[allvalid] fn make_box(value: i32, secret: i32) -> Box {
+[[allvalid]] fn make_box(value: i32, secret: i32) -> Box {
   return Box { secret: secret, value: value };
 }
 

@@ -1,10 +1,10 @@
 // A test may call a `util` function, but not one that reaches `main`: `noria test` replaces
 // `main` with the test runner.
-[allvalid] util restart() -> i32 {
+[[allvalid]] util restart() -> i32 {
   return main();
 }
 
-[allvalid] fn square(x: i32) -> i32 {
+[[allvalid]] fn square(x: i32) -> i32 {
   return x * x;
 }
 

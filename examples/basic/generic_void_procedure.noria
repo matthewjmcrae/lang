@@ -1,4 +1,4 @@
-[allvalid] fn consume<T>(value: T) -> void {
+[[allvalid]] fn consume<T>(value: T) -> void {
   println();
   return;
 }

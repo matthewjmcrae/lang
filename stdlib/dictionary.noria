@@ -21,7 +21,7 @@ struct Dictionary<K, V, I> {
   handle: __rt_ptr;
 }
 
-[allvalid] fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I> impl bst {
+[[allvalid]] fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I> impl bst {
   let header: __rt_ptr = alloc_bytes(32);
   let init_len: i32 = store_i32_at(header, 0, 0);
   let k_size: i32 = type_size(kSample);
@@ -32,11 +32,11 @@ struct Dictionary<K, V, I> {
   return Dictionary<K, V, I> { handle: header };
 }
 
-[allvalid] fn dictionary_len<K, V, I>(d: Dictionary<K, V, I>) -> i32 impl bst {
+[[allvalid]] fn dictionary_len<K, V, I>(d: Dictionary<K, V, I>) -> i32 impl bst {
   return load_i32_at(d.handle, 0);
 }
 
-[allvalid] fn dictionary_insert<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl bst {
+[[allvalid]] fn dictionary_insert<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl bst {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
@@ -50,13 +50,13 @@ struct Dictionary<K, V, I> {
   return;
 }
 
-[allvalid] fn dictionary_contains<K, V, I>(d: Dictionary<K, V, I>, key: K) -> bool impl bst {
+[[allvalid]] fn dictionary_contains<K, V, I>(d: Dictionary<K, V, I>, key: K) -> bool impl bst {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
   return bst_contains_node(root, key, key_size);
 }
 
-[allvalid] fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl bst {
+[[allvalid]] fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl bst {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
@@ -67,7 +67,7 @@ struct Dictionary<K, V, I> {
   return bst_load_value(node, key_size, val_size);
 }
 
-[allvalid] fn dictionary_get_or<K, V, I>(d: Dictionary<K, V, I>, key: K, default: V) -> V impl bst {
+[[allvalid]] fn dictionary_get_or<K, V, I>(d: Dictionary<K, V, I>, key: K, default: V) -> V impl bst {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
@@ -78,7 +78,7 @@ struct Dictionary<K, V, I> {
   return bst_load_value(node, key_size, val_size);
 }
 
-[allvalid] fn dictionary_remove<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl bst {
+[[allvalid]] fn dictionary_remove<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl bst {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
@@ -94,7 +94,7 @@ struct Dictionary<K, V, I> {
   return value;
 }
 
-[allvalid] fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I> impl hashmap {
+[[allvalid]] fn dictionary_new<K, V, I>(kSample: K, vSample: V) -> Dictionary<K, V, I> impl hashmap {
   let header: __rt_ptr = alloc_bytes(32);
   let k_size: i32 = type_size(kSample);
   let v_size: i32 = type_size(vSample);
@@ -111,11 +111,11 @@ struct Dictionary<K, V, I> {
   return Dictionary<K, V, I> { handle: header };
 }
 
-[allvalid] fn dictionary_len<K, V, I>(d: Dictionary<K, V, I>) -> i32 impl hashmap {
+[[allvalid]] fn dictionary_len<K, V, I>(d: Dictionary<K, V, I>) -> i32 impl hashmap {
   return load_i32_at(d.handle, 0);
 }
 
-[allvalid] fn dictionary_insert<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl hashmap {
+[[allvalid]] fn dictionary_insert<K, V, I>(d: Dictionary<K, V, I>, key: K, value: V) -> void impl hashmap {
   let had_key: bool = hashmap_insert_slot(d.handle, key, value);
   if !had_key {
     let len: i32 = load_i32_at(d.handle, 0);
@@ -124,11 +124,11 @@ struct Dictionary<K, V, I> {
   return;
 }
 
-[allvalid] fn dictionary_contains<K, V, I>(d: Dictionary<K, V, I>, key: K) -> bool impl hashmap {
+[[allvalid]] fn dictionary_contains<K, V, I>(d: Dictionary<K, V, I>, key: K) -> bool impl hashmap {
   return hashmap_contains(d.handle, key);
 }
 
-[allvalid] fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl hashmap {
+[[allvalid]] fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl hashmap {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let slot: __rt_ptr = hashmap_get_slot(d.handle, key);
@@ -138,7 +138,7 @@ struct Dictionary<K, V, I> {
   return hashmap_get_value(slot, key_size, val_size);
 }
 
-[allvalid] fn dictionary_get_or<K, V, I>(d: Dictionary<K, V, I>, key: K, default: V) -> V impl hashmap {
+[[allvalid]] fn dictionary_get_or<K, V, I>(d: Dictionary<K, V, I>, key: K, default: V) -> V impl hashmap {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let slot: __rt_ptr = hashmap_get_slot(d.handle, key);
@@ -148,11 +148,11 @@ struct Dictionary<K, V, I> {
   return hashmap_get_value(slot, key_size, val_size);
 }
 
-[allvalid] fn dictionary_remove<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl hashmap {
+[[allvalid]] fn dictionary_remove<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl hashmap {
   return hashmap_remove(d.handle, key);
 }
 
-[allvalid] fn dictionary_drop<K, V, I>(d: Dictionary<K, V, I>) -> void impl bst {
+[[allvalid]] fn dictionary_drop<K, V, I>(d: Dictionary<K, V, I>) -> void impl bst {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
@@ -161,7 +161,7 @@ struct Dictionary<K, V, I> {
   return;
 }
 
-[allvalid] fn dictionary_drop<K, V, I>(d: Dictionary<K, V, I>) -> void impl hashmap {
+[[allvalid]] fn dictionary_drop<K, V, I>(d: Dictionary<K, V, I>) -> void impl hashmap {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let cap: i32 = load_i32_at(d.handle, 3);
@@ -172,7 +172,7 @@ struct Dictionary<K, V, I> {
   return;
 }
 
-[allvalid] fn dictionary_clone<K, V, I>(d: Dictionary<K, V, I>) -> Dictionary<K, V, I> impl bst {
+[[allvalid]] fn dictionary_clone<K, V, I>(d: Dictionary<K, V, I>) -> Dictionary<K, V, I> impl bst {
   let len: i32 = load_i32_at(d.handle, 0);
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
@@ -188,7 +188,7 @@ struct Dictionary<K, V, I> {
   return Dictionary<K, V, I> { handle: header };
 }
 
-[allvalid] fn dictionary_clone<K, V, I>(d: Dictionary<K, V, I>) -> Dictionary<K, V, I> impl hashmap {
+[[allvalid]] fn dictionary_clone<K, V, I>(d: Dictionary<K, V, I>) -> Dictionary<K, V, I> impl hashmap {
   let key_size: i32 = load_i32_at(d.handle, 1);
   let val_size: i32 = load_i32_at(d.handle, 2);
   let cap: i32 = load_i32_at(d.handle, 3);

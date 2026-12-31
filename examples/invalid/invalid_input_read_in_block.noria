@@ -6,7 +6,7 @@ fn half(n: i32) -> i32 {
 }
 
 // `result` cannot be read inside the INVALID block before it is assigned.
-[allvalid] fn half_or_zero(n: i32) -> i32 {
+[[allvalid]] fn half_or_zero(n: i32) -> i32 {
   let result = half(n);
   if INVALID(result) {
     print_int(result);

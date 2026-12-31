@@ -6,7 +6,7 @@ fn half(n: i32) -> i32 {
 }
 
 // A call that can return INVALID_INPUT cannot be used as an ordinary value.
-[allvalid] fn half_plus_one(n: i32) -> i32 {
+[[allvalid]] fn half_plus_one(n: i32) -> i32 {
   return half(n) + 1;
 }
 

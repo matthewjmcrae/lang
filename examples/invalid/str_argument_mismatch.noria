@@ -1,4 +1,4 @@
-[allvalid] fn take(text: str) -> i32 {
+[[allvalid]] fn take(text: str) -> i32 {
   return 0;
 }
 

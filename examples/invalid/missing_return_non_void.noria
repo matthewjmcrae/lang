@@ -1,4 +1,4 @@
-[allvalid] fn status(enabled: bool) -> i32 {
+[[allvalid]] fn status(enabled: bool) -> i32 {
   if enabled {
     return 7;
   }

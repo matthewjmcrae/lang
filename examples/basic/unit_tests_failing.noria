@@ -1,9 +1,9 @@
 // A failed assert reports its location and the test keeps running; the runner exits 1.
-[allvalid] fn double(x: i32) -> i32 {
+[[allvalid]] fn double(x: i32) -> i32 {
   return x + x;
 }
 
-[allvalid] fn half(x: i32) -> i32 {
+[[allvalid]] fn half(x: i32) -> i32 {
   return x / 2;
 }
 

@@ -1,7 +1,7 @@
-[allvalid] fn square(n: i32) -> i32 {
+[[allvalid]] fn square(n: i32) -> i32 {
   return n * n;
 }
 
-[allvalid] fn double(n: i32) -> i32 {
+[[allvalid]] fn double(n: i32) -> i32 {
   return n + n;
 }

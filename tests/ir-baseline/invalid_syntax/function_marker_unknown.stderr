@@ -1,1 +1,1 @@
-noria: error: examples/invalid_syntax/function_marker_unknown.noria:2:2: unknown function marker 'pure'; expected '[allvalid]'
+noria: error: examples/invalid_syntax/function_marker_unknown.noria:2:3: unknown function marker 'pure'; expected '[[allvalid]]'

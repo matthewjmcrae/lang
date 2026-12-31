@@ -1,4 +1,4 @@
-[allvalid] fn consume(value: void) -> i32 {
+[[allvalid]] fn consume(value: void) -> i32 {
   return 0;
 }
 
