@@ -7,6 +7,7 @@
 #include <cctype>
 #include <sstream>
 #include <string_view>
+#include <utility>
 
 namespace noria {
 
@@ -15,7 +16,25 @@ namespace noria {
     using TwoCharacterTokens = HashTable<char, TokenKind>;
 
     [[noreturn]] void throwUnexpectedCharacter(SourceLocation location, char character);
+
+    // The one list of keywords. The lexer's lookup table is built from it, and
+    // tests/fuzz_dictionary_test.cpp checks tests/fuzz/noria.dict against it.
+    constexpr std::array<std::pair<std::string_view, TokenKind>, 17> keywordTable = {{
+        {"fn", TokenKind::Fn},           {"util", TokenKind::Fn},
+        {"helper", TokenKind::Fn},       {"recfn", TokenKind::Fn},
+        {"import", TokenKind::Import},   {"struct", TokenKind::Struct},
+        {"return", TokenKind::Return},
+        {"let", TokenKind::Let},         {"if", TokenKind::If},
+        {"else", TokenKind::Else},       {"while", TokenKind::While},
+        {"as", TokenKind::As},           {"impl", TokenKind::Impl},
+        {"private", TokenKind::Private}, {"public", TokenKind::Public},
+        {"true", TokenKind::True},       {"false", TokenKind::False},
+    }};
   } // namespace
+
+  std::span<const std::pair<std::string_view, TokenKind>> lexerKeywords() {
+    return keywordTable;
+  }
 
   Lexer::Lexer(std::string_view source, std::string file)
       : source_(source), file_(std::move(file)) {
@@ -126,17 +145,8 @@ namespace noria {
 
     std::string text{};
 
-    static const HashTable<std::string_view, TokenKind> keywords = {
-        {"fn", TokenKind::Fn},           {"util", TokenKind::Fn},
-        {"helper", TokenKind::Fn},       {"recfn", TokenKind::Fn},
-        {"import", TokenKind::Import},   {"struct", TokenKind::Struct},
-        {"return", TokenKind::Return},
-        {"let", TokenKind::Let},         {"if", TokenKind::If},
-        {"else", TokenKind::Else},       {"while", TokenKind::While},
-        {"as", TokenKind::As},           {"impl", TokenKind::Impl},
-        {"private", TokenKind::Private}, {"public", TokenKind::Public},
-        {"true", TokenKind::True},       {"false", TokenKind::False},
-    };
+    static const HashTable<std::string_view, TokenKind> keywords(keywordTable.begin(),
+                                                                 keywordTable.end());
 
     while (std::isalnum(static_cast<unsigned char>(peek())) || peek() == '_') {
       char curr = peek();

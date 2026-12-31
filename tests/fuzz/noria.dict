@@ -1,0 +1,94 @@
+# Tokens libFuzzer may insert whole while mutating (-dict=, set by tests/fuzz/fuzz.sh).
+# Without it, a mutation has to build `return` or `->` one byte at a time, and most inputs
+# never get past the lexer and parser.
+#
+# Every entry is label="text". The label prefix is checked by tests/fuzz_dictionary_test.cpp:
+#   kw_    keywords: must match the lexer's keyword table exactly
+#   op_    operators and punctuation: every such token kind needs an entry
+#   name_  other names worth inserting whole: must lex as one identifier
+
+# Keywords
+kw_fn="fn"
+kw_util="util"
+kw_helper="helper"
+kw_recfn="recfn"
+kw_import="import"
+kw_struct="struct"
+kw_return="return"
+kw_let="let"
+kw_if="if"
+kw_else="else"
+kw_while="while"
+kw_as="as"
+kw_impl="impl"
+kw_private="private"
+kw_public="public"
+kw_true="true"
+kw_false="false"
+
+# Operators and punctuation
+op_arrow="->"
+op_left_paren="("
+op_right_paren=")"
+op_left_bracket="["
+op_right_bracket="]"
+op_left_brace="{"
+op_right_brace="}"
+op_semicolon=";"
+op_dot="."
+op_colon=":"
+op_colon_colon="::"
+op_comma=","
+op_equal="="
+op_plus="+"
+op_minus="-"
+op_star="*"
+op_slash="/"
+op_equal_equal="=="
+op_bang_equal="!="
+op_less="<"
+op_less_equal="<="
+op_greater=">"
+op_greater_equal=">="
+op_bang="!"
+op_amp_amp="&&"
+op_pipe_pipe="||"
+op_amp="&"
+op_pipe="|"
+op_caret="^"
+op_tilde="~"
+op_shl="<<"
+op_shr=">>"
+op_percent="%"
+
+# Builtin types
+name_i32="i32"
+name_f64="f64"
+name_bool="bool"
+name_str="str"
+name_void="void"
+
+# Builtin functions
+name_print="print"
+name_print_int="print_int"
+name_print_float="print_float"
+name_print_char="print_char"
+name_println="println"
+name_sqrt="sqrt"
+name_pow="pow"
+name_len="len"
+
+# Standard library: namespace, modules, containers and implementation tags
+name_std="std"
+name_sequence="sequence"
+name_dictionary="dictionary"
+name_set="set"
+name_heap="heap"
+name_mathx="mathx"
+name_arr="arr"
+name_list="list"
+name_bst="bst"
+name_hashmap="hashmap"
+
+# The entry point
+name_main="main"

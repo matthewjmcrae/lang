@@ -3,7 +3,9 @@
 #include "noria/Token.hpp"
 
 #include <optional>
+#include <span>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 namespace noria {
@@ -33,5 +35,9 @@ namespace noria {
     std::size_t index_ = 0;
     SourceLocation location_;
   };
+
+  // Every keyword spelling the lexer recognises, with the token kind it produces. Several
+  // spellings can share a kind (`fn`, `util`, `helper` and `recfn` are all Fn).
+  std::span<const std::pair<std::string_view, TokenKind>> lexerKeywords();
 
 } // namespace noria
