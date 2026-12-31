@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_impl_signature_mismatch_two_families.noria:10:1: typecheck: implementation signature of 'size' does not match other implementations
