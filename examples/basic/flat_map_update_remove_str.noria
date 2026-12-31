@@ -1,8 +1,8 @@
 import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_insert,
                          dictionary_len, dictionary_new, dictionary_remove, dictionary_update};
 
-// After the fill, a flat_map changes only through dictionary_update and dictionary_remove. The
-// str values make a dropped or leaked old value visible to the leak check.
+// After the fill, a flat_map changes only through dictionary_update and dictionary_remove. This
+// pins the values each one leaves behind; flat_map_leak_str is the leak check for the same paths.
 fn main() -> i32 {
   let d: Dictionary<str, str, flat_map> = dictionary_new("", "");
   dictionary_insert(d, "a" + "", "one" + "");
