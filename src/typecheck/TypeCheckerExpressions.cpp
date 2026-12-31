@@ -252,7 +252,7 @@ namespace noria {
   }
 
   bool ExpressionChecker::supportsCollectionAddition(const Type& type) const {
-    if (type == Type::i32() || type == Type::f64() || type == Type::str()) {
+    if (isIntegerType(type) || type == Type::f64() || type == Type::str()) {
       return true;
     }
     return type.kind() == TypeKind::Array && supportsCollectionAddition(type.elementType());
@@ -436,7 +436,10 @@ namespace noria {
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::IndexExpression& index) {
     const Type baseType = state_.checkRvalue(*index.base);
-    const Type indexType = state_.checkRvalue(*index.index);
+    const Type canonical = state_.canonicalStructType(baseType);
+    const std::optional<StandardContainer> container = state_.standardContainerFor(canonical);
+    const Type indexType = state_.checkRvalue(
+        *index.index, container ? containerKeyHint(*container, canonical) : std::nullopt);
 
     if (baseType.kind() == TypeKind::Array) {
       if (indexType != Type::i32()) {
@@ -456,9 +459,7 @@ namespace noria {
       return;
     }
 
-    const Type canonical = state_.canonicalStructType(baseType);
-    if (const std::optional<StandardContainer> container =
-            state_.standardContainerFor(canonical)) {
+    if (container) {
       const auto requireIndexType = [&](const Type& expected, std::string_view name) {
         if (!state_.isAssignable(expected, indexType)) {
           throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,

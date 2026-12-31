@@ -436,6 +436,28 @@ namespace noria {
     return std::nullopt;
   }
 
+  // A dictionary or set key that is an integer literal takes the key type, as an argument does.
+  // A sequence index is always i32, which a literal is anyway.
+  inline std::optional<Type> containerKeyHint(StandardContainer container,
+                                              const Type& containerType) {
+    if (container == StandardContainer::Sequence) {
+      return std::nullopt;
+    }
+    const Type& key = containerType.typeArguments().front();
+    if (isIntegerType(key)) {
+      return key;
+    }
+    return std::nullopt;
+  }
+
+  // The same hint for an index the type checker has resolved to a standard container.
+  inline std::optional<Type> containerKeyHint(const ast::IndexExpression& index) {
+    if (!index.standardContainer) {
+      return std::nullopt;
+    }
+    return containerKeyHint(index.standardContainer->first, index.standardContainer->second);
+  }
+
   // A lone integer literal on the left is checked after the right operand, so `1 + x` works like
   // `x + 1`. A literal emits no instructions, so codegen still evaluates in source order.
   inline bool rightOperandFirst(const ast::BinaryExpression& binary) {
@@ -485,9 +507,15 @@ namespace noria {
   inline const std::array<RequiredOperationInfo, NUM_REQUIRED_OPERATIONS>&
   requiredOperationTable() {
     static const std::array<RequiredOperationInfo, NUM_REQUIRED_OPERATIONS> table = {{
-        {"<", {TypeKind::I32, TypeKind::F64}},
-        {"==", {TypeKind::I32, TypeKind::F64, TypeKind::Bool, TypeKind::Str}},
-        {"hash", {TypeKind::I32, TypeKind::Bool, TypeKind::Str}},
+        {"<",
+         {TypeKind::I32, TypeKind::UI8, TypeKind::UI16, TypeKind::UI32, TypeKind::UI64,
+          TypeKind::F64}},
+        {"==",
+         {TypeKind::I32, TypeKind::UI8, TypeKind::UI16, TypeKind::UI32, TypeKind::UI64,
+          TypeKind::F64, TypeKind::Bool, TypeKind::Str}},
+        {"hash",
+         {TypeKind::I32, TypeKind::UI8, TypeKind::UI16, TypeKind::UI32, TypeKind::UI64,
+          TypeKind::Bool, TypeKind::Str}},
     }};
     return table;
   }

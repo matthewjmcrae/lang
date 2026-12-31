@@ -86,7 +86,10 @@ namespace noria {
   }
   void PlaceChecker::PlaceVisitor::visit(const ast::IndexExpression& index) {
     const Type baseType = state_.checkRvalue(*index.base);
-    const Type indexType = state_.checkRvalue(*index.index);
+    const Type canonical = state_.canonicalStructType(baseType);
+    const std::optional<StandardContainer> container = state_.standardContainerFor(canonical);
+    const Type indexType = state_.checkRvalue(
+        *index.index, container ? containerKeyHint(*container, canonical) : std::nullopt);
 
     if (baseType == Type::str()) {
       throw CompileError(formatDiagnostic(index.location, DiagnosticStage::TypeCheck,
@@ -107,9 +110,7 @@ namespace noria {
       invalidAssignmentTarget(index.location);
     }
 
-    const Type canonical = state_.canonicalStructType(baseType);
-    if (const std::optional<StandardContainer> container =
-            state_.standardContainerFor(canonical)) {
+    if (container) {
       const auto requireIndexType = [&](const Type& expected, std::string_view name) {
         if (!state_.isAssignable(expected, indexType)) {
           throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,

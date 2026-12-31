@@ -19,7 +19,7 @@ namespace noria {
   namespace typecheck_detail {
 
     bool isScalarWitnessType(const Type& type) {
-      return type == Type::i32() || type == Type::f64() || type == Type::boolean() ||
+      return isIntegerType(type) || type == Type::f64() || type == Type::boolean() ||
              type == Type::str();
     }
 

@@ -46,7 +46,8 @@ namespace noria::codegen_detail {
   void PlaceEmitter::PlaceVisitor::visit(const ast::IndexExpression& index) {
     const Value base = state_.expressions_.generateRvalue(
         *index.base, emitter_, context_, std::nullopt, LLVMGenerator::OwnershipMode::Borrow);
-    const Value indexValue = state_.expressions_.generateRvalue(*index.index, emitter_, context_);
+    const Value indexValue = state_.expressions_.generateRvalue(*index.index, emitter_, context_,
+                                                                containerKeyHint(index));
 
     if (base.type.kind() != TypeKind::Array) {
       throw CompileError("codegen: invalid assignment target");

@@ -266,7 +266,8 @@ namespace noria::codegen_detail {
       emitter.emitLoad(destination.type, destination.slot, baseText);
     }
     const Value base{baseText, destination.type};
-    const Value indexValue = expressions_.generateRvalue(*index.index, emitter, context);
+    const Value indexValue =
+        expressions_.generateRvalue(*index.index, emitter, context, containerKeyHint(index));
 
     const StandardContainer container = index.standardContainer->first;
     const std::vector<Type>& typeArgs = index.standardContainer->second.typeArguments();

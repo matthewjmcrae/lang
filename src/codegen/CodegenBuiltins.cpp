@@ -348,9 +348,23 @@ namespace noria::codegen_detail {
     const Value key = expressions.generateRvalue(*call.arguments[0], emitter, context, std::nullopt,
                                                  LLVMGenerator::OwnershipMode::Borrow);
     const std::string result = emitter.freshTemp();
-    if (witness == Type::i32()) {
+    if (const IntegerTypeInfo* integer = integerTypeInfo(witness)) {
+      // Fold the key to 32 bits, then mix it as an i32 key: a ui64 key xors its halves first.
+      const std::string keyType = LLVMType(witness);
+      std::string folded = key.text;
+      if (integer->bitWidth > 32) {
+        const std::string high = emitter.freshTemp();
+        emitter.line(high + " = lshr " + keyType + " " + key.text + ", 32");
+        const std::string halves = emitter.freshTemp();
+        emitter.line(halves + " = xor " + keyType + " " + key.text + ", " + high);
+        folded = emitter.freshTemp();
+        emitter.line(folded + " = trunc " + keyType + " " + halves + " to i32");
+      } else if (integer->bitWidth < 32) {
+        folded = emitter.freshTemp();
+        emitter.line(folded + " = zext " + keyType + " " + key.text + " to i32");
+      }
       const std::string mixed = emitter.freshTemp();
-      emitter.line(mixed + " = mul i32 " + key.text + ", 2654435761");
+      emitter.line(mixed + " = mul i32 " + folded + ", 2654435761");
       const std::string masked = emitter.freshTemp();
       emitter.line(masked + " = and i32 " + mixed + ", 2147483647");
       ownership_.emitReleaseIfOwned(key, emitter, context);

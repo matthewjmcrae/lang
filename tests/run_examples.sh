@@ -648,6 +648,10 @@ run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_cast_narrow_runtime
   "invalid ui32 to ui8 cast"
 run_native_failure_test "${ROOT_DIR}/examples/basic/unsigned_cast_f64_runtime.noria" 70 \
   "invalid f64 to ui64 cast"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_dictionaries.noria" \
+  "${ROOT_DIR}/examples/basic/unsigned_dictionaries.expected"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/unsigned_collections.noria" \
+  "${ROOT_DIR}/examples/basic/unsigned_collections.expected"
 
 phase "phase 2 stdout acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/print_adjacent.noria" \

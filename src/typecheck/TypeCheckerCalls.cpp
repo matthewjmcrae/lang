@@ -18,6 +18,27 @@ namespace noria {
 
   using namespace typecheck_detail;
 
+  namespace {
+
+    // An integer literal argument to a generic function takes its parameter's type once that
+    // type is known: written in the signature, or bound by an earlier argument. Codegen sees the
+    // same type as the specialization's parameter.
+    std::optional<Type> integerArgumentHint(const Type& parameter,
+                                            const std::unordered_map<std::string, Type>& bindings) {
+      if (isIntegerType(parameter)) {
+        return parameter;
+      }
+      if (parameter.kind() == TypeKind::TypeParam) {
+        const auto bound = bindings.find(parameter.typeParameterName());
+        if (bound != bindings.end() && isIntegerType(bound->second)) {
+          return bound->second;
+        }
+      }
+      return std::nullopt;
+    }
+
+  } // namespace
+
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CallExpression& call) {
     if (const BuiltinSignature* descriptor = lookupBuiltin(call.callee)) {
       result_ = state_.calls_.checkBuiltinCall(state_, call, *descriptor);
@@ -128,7 +149,6 @@ namespace noria {
       seedMatchingTypeParamsFromCaller(bindings, signature.typeParams);
     }
     for (std::size_t index{}; index < call.arguments.size(); ++index) {
-      const Type actual = expressions.checkRvalue(*call.arguments[index]);
       Type expectedParam = signature.parameters[index].type;
       if (seedFromSpecializedCaller) {
         Substitution substitution(bindings.begin(), bindings.end());
@@ -136,6 +156,8 @@ namespace noria {
           expectedParam = substituteSpecializationType(expectedParam, substitution);
         }
       }
+      const Type actual = expressions.checkRvalue(*call.arguments[index],
+                                                  integerArgumentHint(expectedParam, bindings));
       relations_.unifyTypes(expectedParam, actual, bindings, call.arguments[index]->location);
     }
 
@@ -251,7 +273,8 @@ namespace noria {
     if (!supportsOperation(witness, RequiredOperation::Hash)) {
       throw CompileError(formatDiagnostic(
           call.location, DiagnosticStage::TypeCheck,
-          "__rt_hash requires a hashable key type (i32, bool, str), got " + witness.name()));
+          "__rt_hash requires a hashable key type (integer, bool, str), got " +
+              witness.name()));
     }
     const Type value = expressions.checkRvalue(*call.arguments[0]);
     if (value != witness) {

@@ -1,0 +1,22 @@
+import std::sequence::{Sequence, sequence_get, sequence_new, sequence_push};
+import std::set::{Set, set_contains, set_insert, set_new};
+
+fn main() -> i32 {
+  let seen: Set<ui8> = set_new(0 as ui8);
+  set_insert(seen, 200);
+  if set_contains(seen, 200) && seen[200] {
+    print("found");
+  }
+  println();
+
+  let halves: Sequence<ui16> = sequence_new(0 as ui16);
+  sequence_push(halves, 65535);
+  print_int(sequence_get(halves, 0));
+  println();
+
+  let pair: [ui64] = [1, 18446744073709551615];
+  let doubled: [ui64] = pair + pair;
+  print_int(doubled[1]);
+  println();
+  return 0;
+}

@@ -215,7 +215,8 @@ namespace noria::codegen_detail {
                                                    LLVMGenerator::OwnershipMode ownership) const {
     const Value base = generateRvalue(*index.base, emitter, context, std::nullopt,
                                       LLVMGenerator::OwnershipMode::Borrow);
-    const Value indexValue = generateRvalue(*index.index, emitter, context);
+    const Value indexValue =
+        generateRvalue(*index.index, emitter, context, containerKeyHint(index));
 
     if (index.standardContainer) {
       const StandardContainer container = index.standardContainer->first;

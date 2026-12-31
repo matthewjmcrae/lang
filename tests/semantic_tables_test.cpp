@@ -162,7 +162,8 @@ int main() {
   if (hashInfo != nullptr) {
     expectText(hashInfo->name, "hash", "hash operation name");
     expect(hashInfo->supportedTypeKinds ==
-               std::vector<TypeKind>{TypeKind::I32, TypeKind::Bool, TypeKind::Str},
+               std::vector<TypeKind>{TypeKind::I32, TypeKind::UI8, TypeKind::UI16, TypeKind::UI32,
+                                     TypeKind::UI64, TypeKind::Bool, TypeKind::Str},
            "hash supported type kinds");
   }
 
