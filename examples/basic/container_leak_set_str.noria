@@ -11,13 +11,13 @@ fn heap_n(n: i32) -> str {
 }
 
 fn check_hash_str() -> i32 {
-  let s: Set<str, flat_map> = set_new("");
+  let s: Set<str, chain_map> = set_new("");
   set_insert(s, heap_n(1));
   set_insert(s, heap_n(2));
   set_insert(s, heap_n(1));
   set_remove(s, heap_n(1));
   set_insert(s, heap_n(1));
-  let copy: Set<str, flat_map> = s;
+  let copy: Set<str, chain_map> = s;
   set_insert(copy, heap_n(3));
   s = set_new("");
   if set_len(copy) != 3 || !set_contains(copy, heap_n(1)) {
@@ -27,7 +27,7 @@ fn check_hash_str() -> i32 {
 }
 
 fn check_hash_str_resize() -> i32 {
-  let s: Set<str, flat_map> = set_new("");
+  let s: Set<str, chain_map> = set_new("");
   let i: i32 = 1;
   while i <= 10 {
     set_insert(s, heap_n(i));

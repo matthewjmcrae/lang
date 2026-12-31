@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sealed_generic_parameter_push.noria:5:3: typecheck: cannot add to 'values' with sequence_push: 'values' is a sealed parameter

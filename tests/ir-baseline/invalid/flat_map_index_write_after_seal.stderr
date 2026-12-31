@@ -1,0 +1,1 @@
+noria: error: examples/invalid/flat_map_index_write_after_seal.noria:7:4: typecheck: cannot add to 'd' with an index assignment: 'd' is a flat_map and was sealed by its use on line 6; use chain_map to add keys later, or dictionary_update to change an existing key

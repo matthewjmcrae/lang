@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sealed_argument_unmarked_parameter.noria:11:15: typecheck: 'nums' is declared sealed, but parameter 1 of 'grow' is not: declare that parameter sealed

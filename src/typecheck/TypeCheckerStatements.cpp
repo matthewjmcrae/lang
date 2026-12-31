@@ -72,7 +72,8 @@ namespace noria {
                            "local variable '" + letStatement.name + "' cannot have type void"));
     }
 
-    if (!state_.declareLocal(letStatement.name, localType)) {
+    if (!state_.declareLocal(letStatement.name, localType,
+                             state_.relations_.sealSlotForLocal(letStatement, localType))) {
       throw CompileError(formatDiagnostic(letStatement.location, DiagnosticStage::TypeCheck,
                                           "duplicate local variable '" + letStatement.name + "'"));
     }
@@ -91,6 +92,7 @@ namespace noria {
                                           "cannot assign " + valueType.name() + " to variable '" +
                                               place.name + "' of type " + place.type.name()));
     }
+    state_.relations_.sealAssignedVariable(*assignmentStatement.lhs);
 
     returned_ = false;
   }
@@ -130,20 +132,38 @@ namespace noria {
                            "if condition must be bool, got " + conditionType.name()));
     }
 
+    // Both branches start from the same seal state. Afterwards a container is sealed if either
+    // branch that can fall through sealed it.
+    SealTracker& seals = state_.seals();
+    const SealTracker::Snapshot beforeBranches = seals.snapshot();
+
     const bool thenReturns = [&] {
       auto scope = state_.scopeFrame();
       return state_.checkStatements(ifStatement.thenBranch, expectedReturnType_);
     }();
+    const SealTracker::Snapshot afterThen = seals.snapshot();
+    seals.restore(beforeBranches);
 
     const bool elseReturns = [&] {
       auto scope = state_.scopeFrame();
       return state_.checkStatements(ifStatement.elseBranch, expectedReturnType_);
     }();
 
+    if (!thenReturns) {
+      if (elseReturns) {
+        seals.restore(afterThen);
+      } else {
+        seals.join(afterThen);
+      }
+    }
+
     returned_ = thenReturns && elseReturns;
   }
 
   void StatementChecker::StatementVisitor::visit(const ast::WhileStatement& whileStatement) {
+    // The loop is open while its condition is checked: the condition runs again after the body.
+    SealTracker& seals = state_.seals();
+    seals.enterLoop();
     const Type conditionType = state_.checkRvalue(*whileStatement.condition);
     if (conditionType != Type::boolean()) {
       throw CompileError(
@@ -151,8 +171,16 @@ namespace noria {
                            "while condition must be bool, got " + conditionType.name()));
     }
 
-    auto scope = state_.scopeFrame();
-    state_.checkStatements(whileStatement.body, expectedReturnType_);
+    const SealTracker::Snapshot afterCondition = seals.snapshot();
+    const bool bodyReturns = [&] {
+      auto scope = state_.scopeFrame();
+      return state_.checkStatements(whileStatement.body, expectedReturnType_);
+    }();
+    seals.exitLoop(!bodyReturns);
+    if (bodyReturns) {
+      // No iteration reaches the end of the body, so only the condition ran before the loop exit.
+      seals.restore(afterCondition);
+    }
     returned_ = false;
   }
 

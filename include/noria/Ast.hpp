@@ -238,6 +238,8 @@ namespace noria::ast {
     std::string name;
     std::optional<Type> declaredType;
     std::unique_ptr<Expression> initializer;
+    // Declared with the `sealed` prefix: the container takes pushes only until its first other use.
+    bool sealed = false;
   };
 
   struct IfStatement final : Statement {
@@ -293,6 +295,8 @@ namespace noria::ast {
     std::string name;
     Type type;
     SourceLocation location;
+    // Declared with the `sealed` prefix: the function promises not to push into this container.
+    bool sealed = false;
   };
 
   //REVIEW: what is type parameter

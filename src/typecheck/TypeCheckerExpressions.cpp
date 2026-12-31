@@ -52,7 +52,11 @@ namespace noria {
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::IdentifierExpression& identifier) {
-    result_ = state_.lookupLocal(identifier.name, identifier.location);
+    const LocalInfo& local = state_.scopes().find(identifier.name, identifier.location);
+    if (local.sealSlot != untrackedSealSlot) {
+      state_.seals().mention(local.sealSlot, identifier);
+    }
+    result_ = local.type;
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::BinaryExpression& binary) {
@@ -407,7 +411,12 @@ namespace noria {
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::IndexExpression& index) {
-    const Type baseType = state_.checkRvalue(*index.base);
+    // Reading d[k] inserts a default for a missing key, so on a Dictionary it is a push, not a use.
+    const Type baseType = [&] {
+      const SealTracker::OperandExemption exemption(
+          state_.seals(), state_.relations_.trackedDictionaryOperand(*index.base));
+      return state_.checkRvalue(*index.base);
+    }();
     const Type indexType = state_.checkRvalue(*index.index);
 
     if (baseType.kind() == TypeKind::Array) {
@@ -456,6 +465,8 @@ namespace noria {
         state_.recordImplicitContainerOperation(*container, ContainerOperation::Insert,
                                                   canonical.typeArguments(), index.location);
         state_.requireDefaultInitializable(canonical.typeArguments()[1], index.location);
+        state_.relations_.recordContainerPush(*index.base, PushForm::IndexRead, {}, *container,
+                                              isFlatContainer(canonical), index.location);
         index.standardContainer = std::make_pair(*container, canonical);
         result_ = canonical.typeArguments()[1];
         return;

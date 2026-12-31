@@ -14,6 +14,8 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <stddef.h>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -23,7 +25,16 @@
 
 namespace noria::typecheck_detail {
 
-  using Scope = std::unordered_map<std::string, Type>;
+  // Seal slot of a local that the fill-once rule for sealed containers does not apply to.
+  inline constexpr uint32_t untrackedSealSlot = UINT32_MAX;
+
+  struct LocalInfo {
+    Type type;
+    // Index of the local's entry in the SealTracker, or untrackedSealSlot.
+    uint32_t sealSlot = untrackedSealSlot;
+  };
+
+  using Scope = std::unordered_map<std::string, LocalInfo>;
 
   struct PlaceInfo {
     std::string name;
@@ -68,8 +79,14 @@ namespace noria::typecheck_detail {
     void push() { scopes_.emplace_back(); }
     void pop() { scopes_.pop_back(); }
     Frame frame() { return Frame(*this); }
-    bool declare(const std::string&, Type);
-    Type lookup(const std::string&, SourceLocation) const;
+    bool declare(const std::string&, Type, uint32_t sealSlot = untrackedSealSlot);
+    Type lookup(const std::string& name, SourceLocation location) const {
+      return find(name, location).type;
+    }
+    // Throws the "unknown local variable" diagnostic when no scope declares the name.
+    const LocalInfo& find(const std::string&, SourceLocation) const;
+    // The seal slot of the innermost local with that name; untrackedSealSlot when there is none.
+    uint32_t sealSlot(const std::string&) const;
 
   private:
     std::vector<Scope> scopes_;
@@ -98,11 +115,126 @@ namespace noria::typecheck_detail {
     std::string currentFunctionName;
   };
 
+  // Whether the canonical type of a standard container carries the flat_map (flat_set) tag, which
+  // is its last type argument.
+  bool isFlatContainer(const Type& canonical);
+
+  // How a push into a container was written. Chooses the wording of the diagnostic.
+  enum class PushForm : uint8_t {
+    Call,       // dictionary_insert(d, k, v) and the other registered push functions
+    IndexWrite, // d[k] = v
+    IndexRead,  // d[k], which inserts a default value for a missing key
+  };
+
+  // The fill-once state of the sealed containers in the function being checked: flat_map and
+  // flat_set values, and anything declared `sealed`. Each starts open, is sealed by its first use
+  // that is not a push, and rejects pushes from then on. The type checker's visitors report
+  // declarations, uses, pushes and control flow as they walk the body. See docs/ENGINEERING.md,
+  // "Sealed containers are a flow check inside the type checker".
+  class SealTracker {
+  public:
+    enum class Cause : uint8_t {
+      Use,         // A use that is not a push, or an assignment to the whole variable.
+      Parameter,   // Sealed from the start: a parameter is never filled by the callee.
+      Initializer, // Sealed from the start: initialized from a value that already existed.
+    };
+
+    struct Variable {
+      std::string_view name; // Owned by the AST declaration, which outlives the check.
+      StandardContainer container;
+      // The type is a flat_map or flat_set. When false the variable is tracked only because it was
+      // declared `sealed`.
+      bool flat;
+    };
+
+    // The part of a variable's state that depends on the path taken to reach a statement.
+    struct Mark {
+      bool sealed;
+      Cause cause;
+      uint32_t line; // Of the use or initializer that sealed it.
+    };
+    using Snapshot = std::vector<Mark>;
+
+    // While this is alive, visiting `operand` does not count as a use: it is the container
+    // argument of a push or a length query, and the caller reports what happens to it.
+    class OperandExemption {
+    public:
+      OperandExemption(SealTracker& tracker, const ast::Expression* operand)
+          : tracker_(tracker), previous_(tracker.exemptOperand_) {
+        tracker_.exemptOperand_ = operand;
+      }
+      ~OperandExemption() { tracker_.exemptOperand_ = previous_; }
+      OperandExemption(const OperandExemption&) = delete;
+      OperandExemption& operator=(const OperandExemption&) = delete;
+
+    private:
+      SealTracker& tracker_;
+      const ast::Expression* previous_;
+    };
+
+    // Starts a function. Nothing is tracked while disabled, which is how standard-library code,
+    // which builds the containers out of raw handles, stays out of the rule.
+    void reset(bool enabled);
+    bool enabled() const { return enabled_; }
+    // False until the function declares a tracked variable, so untracked code pays one test.
+    bool tracking() const { return !variables_.empty(); }
+    // True once a variable is tracked only because of the `sealed` keyword. Only then do calls
+    // need to look at the parameters they pass such variables to.
+    bool hasKeywordVariables() const { return hasKeywordVariables_; }
+
+    uint32_t declareOpen(Variable);
+    uint32_t declareSealed(Variable, Cause, uint32_t line);
+    const Variable& variable(uint32_t slot) const { return variables_[slot]; }
+
+    // A mention of the variable in an expression: seals it unless the mention is exempt.
+    void mention(uint32_t slot, const ast::Expression& expression) {
+      if (&expression != exemptOperand_) {
+        seal(slot, expression.location.line);
+      }
+    }
+    void seal(uint32_t slot, uint32_t line);
+    // Throws the diagnostic when the variable is sealed.
+    void push(uint32_t slot, PushForm, std::string_view callee, const SourceLocation&);
+
+    // Branches: check each from the same snapshot, then join the ones that can fall through.
+    Snapshot snapshot() const { return marks_; }
+    void restore(const Snapshot&);
+    void join(const Snapshot&);
+
+    // Loops: enterLoop before the condition is checked, exitLoop after the body. A push that was
+    // accepted inside the loop is rejected by exitLoop when the body can reach its end with that
+    // variable sealed, because the next iteration would push after the seal.
+    void enterLoop();
+    void exitLoop(bool bodyFallsThrough);
+
+  private:
+    struct PushSite {
+      uint32_t slot;
+      PushForm form;
+      std::string_view callee;
+      const SourceLocation& location; // Owned by the AST, which outlives the tracker's function.
+    };
+
+    struct LoopFrame {
+      Snapshot head;
+      size_t firstPushSite; // Index into pushSites_ of the first push inside this loop.
+    };
+
+    std::vector<Variable> variables_;
+    Snapshot marks_; // Parallel to variables_.
+    std::vector<LoopFrame> loops_;
+    std::vector<PushSite> pushSites_; // Pushes accepted inside the open loops, in source order.
+    const ast::Expression* exemptOperand_ = nullptr;
+    bool enabled_ = false;
+    bool hasKeywordVariables_ = false;
+  };
+
   struct TypeCheckContext {
     TypeEnvironment environment;
     TypeCheckSession session;
     ScopeStack scopes;
     SpecializationRegistry specializations;
+    SealTracker seals;
   };
 
   class TypeCheckComponent {
@@ -116,6 +248,8 @@ namespace noria::typecheck_detail {
     const ScopeStack& scopes() const { return context_.scopes; }
     SpecializationRegistry& specializations() { return context_.specializations; }
     SpecializationRegistry& specializations() const { return context_.specializations; }
+    SealTracker& seals() { return context_.seals; }
+    const SealTracker& seals() const { return context_.seals; }
 
     TypeCheckContext& context_;
   };
@@ -138,7 +272,28 @@ namespace noria::typecheck_detail {
                                           const std::vector<Type>&, SourceLocation);
     void requireContainerOwnershipOps(const Type&, SourceLocation);
 
+    // The fill-once rule for sealed containers, defined in SealRules.cpp. These translate what the
+    // visitors see into events on the SealTracker.
+    void beginSealTracking(bool enabled) { seals().reset(enabled); }
+    // Each returns the seal slot to declare the local with, and rejects `sealed` on a type that is
+    // not a standard container.
+    uint32_t sealSlotForParameter(const ast::Parameter&);
+    uint32_t sealSlotForLocal(const ast::LetStatement&, const Type&);
+    // Assigning to a whole tracked variable seals it.
+    void sealAssignedVariable(const ast::Expression& target);
+    // The registry entry for a call that pushes into or measures its first argument, else null.
+    const ContainerEffectInfo* containerEffectOfCallee(const std::string& callee) const;
+    // `base` itself when it names a tracked Dictionary, else null. Indexing such a base is a push,
+    // so the caller exempts it from counting as a use and then calls recordContainerPush.
+    const ast::Expression* trackedDictionaryOperand(const ast::Expression& base) const;
+    void recordContainerPush(const ast::Expression& operand, PushForm, std::string_view callee,
+                             StandardContainer, bool flat, const SourceLocation&);
+    // A variable declared `sealed` may only be passed on to a `sealed` parameter.
+    void requireSealedParameter(const ast::CallExpression&, size_t argumentIndex,
+                                bool parameterSealed) const;
+
   private:
+    uint32_t sealSlotOf(const ast::Expression&) const;
     void requireRawPtrUsable(const Type&, SourceLocation, bool) const;
     void requireImplTagUsable(const Type&, SourceLocation, bool) const;
     void requireTypeParamKnown(const Type&, SourceLocation,
@@ -457,7 +612,9 @@ namespace noria::typecheck_detail {
     void requireDefaultInitializable(const Type& type, SourceLocation location) {
       structs_.requireDefaultInitializable(type, location);
     }
-    bool declareLocal(const std::string& name, Type type) { return scopes().declare(name, std::move(type)); }
+    bool declareLocal(const std::string& name, Type type, uint32_t sealSlot) {
+      return scopes().declare(name, std::move(type), sealSlot);
+    }
     ScopeStack::Frame scopeFrame() { return scopes().frame(); }
     void requireContainerOwnershipOps(const Type& type, SourceLocation location) {
       relations_.requireContainerOwnershipOps(type, location);

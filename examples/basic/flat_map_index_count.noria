@@ -1,0 +1,28 @@
+import std::dictionary::{Dictionary, dictionary_get, dictionary_get_or, dictionary_len,
+                         dictionary_new};
+
+// The counting idiom: reading counts[key] inserts a default and assigning it stores the total, so
+// both are part of the fill. The map is sealed by the first dictionary_get.
+fn main() -> i32 {
+  let counts: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  let i: i32 = 0;
+  while i < 30 {
+    let key: i32 = i % 4;
+    counts[key] = counts[key] + 1;
+    i = i + 1;
+  }
+
+  if dictionary_len(counts) != 4 {
+    return 1;
+  }
+  if dictionary_get(counts, 0) != 8 {
+    return 2;
+  }
+  if dictionary_get(counts, 3) != 7 {
+    return 3;
+  }
+  if dictionary_get_or(counts, 9, 0) != 0 {
+    return 4;
+  }
+  return 0;
+}

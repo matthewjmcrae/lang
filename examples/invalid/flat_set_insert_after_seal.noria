@@ -1,0 +1,10 @@
+import std::set::{Set, set_contains, set_insert, set_new};
+
+fn main() -> i32 {
+  let seen: Set<i32, flat_set> = set_new(0);
+  set_insert(seen, 1);
+  if set_contains(seen, 1) {
+    set_insert(seen, 2);
+  }
+  return 0;
+}

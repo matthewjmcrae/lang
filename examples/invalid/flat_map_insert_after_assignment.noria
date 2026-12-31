@@ -1,0 +1,10 @@
+import std::dictionary::{Dictionary, dictionary_insert, dictionary_len, dictionary_new};
+
+// Assigning to the whole variable seals it: a variable is filled once.
+fn main() -> i32 {
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  dictionary_insert(d, 1, 10);
+  d = dictionary_new(0, 0);
+  dictionary_insert(d, 2, 20);
+  return dictionary_len(d);
+}

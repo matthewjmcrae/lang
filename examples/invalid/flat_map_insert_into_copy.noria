@@ -1,0 +1,9 @@
+import std::dictionary::{Dictionary, dictionary_insert, dictionary_len, dictionary_new};
+
+fn main() -> i32 {
+  let a: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  dictionary_insert(a, 1, 10);
+  let b: Dictionary<i32, i32, flat_map> = a;
+  dictionary_insert(b, 2, 20);
+  return dictionary_len(b);
+}

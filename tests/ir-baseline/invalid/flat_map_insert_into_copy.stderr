@@ -1,0 +1,1 @@
+noria: error: examples/invalid/flat_map_insert_into_copy.noria:7:3: typecheck: cannot add to 'b' with dictionary_insert: 'b' is a flat_map and was initialized from an existing value on line 6, which seals it; use chain_map to add keys later, or dictionary_update to change an existing key

@@ -174,6 +174,7 @@ namespace noria {
       relations_.requireKnownType(parameter.type, parameter.location, nullptr, false,
                                   allowInternal);
       signature.parameterTypes.push_back(parameter.type);
+      signature.sealedParameters.push_back(parameter.sealed);
     }
 
     environment().functions.emplace(function.name, std::move(signature));

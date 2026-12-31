@@ -1,0 +1,44 @@
+import std::set::{Set, set_contains, set_insert, set_len, set_new, set_remove};
+
+fn heap_n(n: i32) -> str {
+  let s: str = "";
+  let i: i32 = 0;
+  while i < n {
+    s = s + ".";
+    i = i + 1;
+  }
+  return s;
+}
+
+// The flat_set counterpart of flat_map_leak_str: heap-owned elements through growth, a repeated
+// element during the fill, removal, a copy, reassignment and scope end.
+fn main() -> i32 {
+  let s: Set<str, flat_set> = set_new("");
+  let i: i32 = 1;
+  while i <= 20 {
+    set_insert(s, heap_n(i));
+    i = i + 1;
+  }
+  set_insert(s, heap_n(4));
+  if set_len(s) != 20 {
+    return 1;
+  }
+
+  set_remove(s, heap_n(4));
+  if set_contains(s, heap_n(4)) || !set_contains(s, heap_n(12)) {
+    return 2;
+  }
+
+  // The copy is independent: removing from it leaves the original alone.
+  let copy: Set<str, flat_set> = s;
+  set_remove(copy, heap_n(6));
+  if !set_contains(s, heap_n(6)) || set_contains(copy, heap_n(6)) || set_len(copy) != 18 {
+    return 3;
+  }
+
+  s = set_new("");
+  if set_len(s) != 0 || set_len(copy) != 18 {
+    return 4;
+  }
+  return 0;
+}

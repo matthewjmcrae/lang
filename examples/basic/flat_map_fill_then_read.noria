@@ -1,0 +1,34 @@
+import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_get_or,
+                         dictionary_insert, dictionary_len, dictionary_new};
+
+// Fills a flat_map through several resizes, then only reads it. dictionary_len is checked while
+// filling: it is the one query that does not seal the map.
+fn main() -> i32 {
+  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  let i: i32 = 0;
+  while i < 40 {
+    dictionary_insert(d, i * 7, i);
+    if dictionary_len(d) != i + 1 {
+      return 1;
+    }
+    i = i + 1;
+  }
+
+  let j: i32 = 0;
+  while j < 40 {
+    if dictionary_get(d, j * 7) != j {
+      return 2;
+    }
+    j = j + 1;
+  }
+  if dictionary_contains(d, 1) {
+    return 3;
+  }
+  if dictionary_get_or(d, 1, -5) != -5 {
+    return 4;
+  }
+  if dictionary_len(d) != 40 {
+    return 5;
+  }
+  return 0;
+}

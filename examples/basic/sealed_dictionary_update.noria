@@ -1,0 +1,37 @@
+import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_len,
+                         dictionary_new, dictionary_update};
+
+// `sealed` gives the fill-once rule to the other dictionary implementations, and
+// dictionary_update is how each of them changes a value afterwards.
+fn main() -> i32 {
+  sealed let chained: Dictionary<i32, str, chain_map> = dictionary_new(0, "");
+  sealed let tree: Dictionary<i32, str, bst> = dictionary_new(0, "");
+  let i: i32 = 0;
+  while i < 12 {
+    dictionary_insert(chained, i, "old" + "");
+    dictionary_insert(tree, i, "old" + "");
+    i = i + 1;
+  }
+
+  dictionary_update(chained, 7, "new" + "");
+  dictionary_update(tree, 7, "new" + "");
+  if dictionary_get(chained, 7) != "new" {
+    return 1;
+  }
+  if dictionary_get(tree, 7) != "new" {
+    return 2;
+  }
+  if dictionary_get(chained, 6) != "old" {
+    return 3;
+  }
+  if dictionary_get(tree, 8) != "old" {
+    return 4;
+  }
+  if dictionary_len(chained) != 12 {
+    return 5;
+  }
+  if dictionary_len(tree) != 12 {
+    return 6;
+  }
+  return 0;
+}

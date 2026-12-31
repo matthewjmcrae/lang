@@ -223,10 +223,11 @@ namespace noria {
     }
 
     while (true) {
+      const bool sealed = match(TokenKind::Sealed);
       TypedBinding parameter =
           parseTypedBinding("expected parameter name", "expected parameter type");
       parameters.push_back(
-          ast::Parameter{parameter.name, std::move(parameter.type), parameter.location});
+          ast::Parameter{parameter.name, std::move(parameter.type), parameter.location, sealed});
 
       if (!match(TokenKind::Comma)) {
         // parameters tokens are either identifiers colons typenames or commas, comma is the only

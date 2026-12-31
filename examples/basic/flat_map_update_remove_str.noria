@@ -1,0 +1,43 @@
+import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_insert,
+                         dictionary_len, dictionary_new, dictionary_remove, dictionary_update};
+
+// After the fill, a flat_map changes only through dictionary_update and dictionary_remove. This
+// pins the values each one leaves behind; flat_map_leak_str is the leak check for the same paths.
+fn main() -> i32 {
+  let d: Dictionary<str, str, flat_map> = dictionary_new("", "");
+  dictionary_insert(d, "a" + "", "one" + "");
+  dictionary_insert(d, "b" + "", "two" + "");
+  dictionary_insert(d, "c" + "", "three" + "");
+
+  if dictionary_get(d, "b") != "two" {
+    return 1;
+  }
+  dictionary_update(d, "b", "second" + "");
+  if dictionary_get(d, "b") != "second" {
+    return 2;
+  }
+  if dictionary_len(d) != 3 {
+    return 3;
+  }
+
+  let removed: str = dictionary_remove(d, "a");
+  if removed != "one" {
+    return 4;
+  }
+  if dictionary_contains(d, "a") {
+    return 5;
+  }
+  // Lookups still find keys that probe past the tombstone left by "a".
+  if dictionary_get(d, "c") != "three" {
+    return 6;
+  }
+  dictionary_update(d, "c", "third" + "");
+  dictionary_update(d, "c", "last" + "");
+  if dictionary_get(d, "c") != "last" {
+    return 7;
+  }
+  if dictionary_len(d) != 2 {
+    return 8;
+  }
+  return 0;
+}

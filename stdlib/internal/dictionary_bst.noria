@@ -99,6 +99,18 @@ fn bst_insert_node<K, V>(node: __rt_ptr, key: K, value: V, key_size: i32, val_si
   return node;
 }
 
+// Overwrites the value of a key that is already present.
+fn bst_update_node<K, V>(root: __rt_ptr, key: K, value: V, key_size: i32, val_size: i32) -> i32 {
+  let node: __rt_ptr = bst_find_node(root, key, key_size);
+  if ptr_eq(node, null_ptr()) {
+    __rt_trap("dictionary_update: key not found\n");
+  }
+  let old_value: V = bst_load_value(node, key_size, val_size);
+  let val_ptr: __rt_ptr = byte_offset(node, value_offset(key_size, val_size));
+  let drop_val: i32 = drop_witness(val_ptr, 0, old_value);
+  return bst_store_value(node, key_size, val_size, value);
+}
+
 fn bst_min_node(node: __rt_ptr) -> __rt_ptr {
   let left: __rt_ptr = load_ptr_at(node, 0);
   if ptr_eq(left, null_ptr()) {

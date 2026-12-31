@@ -1,0 +1,41 @@
+import std::sequence::{Sequence, sequence_get, sequence_len, sequence_new, sequence_push,
+                       sequence_set};
+
+fn total(sealed values: Sequence<i32>) -> i32 {
+  let sum: i32 = 0;
+  let i: i32 = 0;
+  while i < sequence_len(values) {
+    sum = sum + sequence_get(values, i);
+    i = i + 1;
+  }
+  return sum;
+}
+
+// `sealed` goes in front of each of the three local declaration forms.
+fn main() -> i32 {
+  sealed let a: Sequence<i32> = sequence_new(0);
+  sealed b: Sequence<i32> = sequence_new(0);
+  sealed Sequence<i32>: c;
+
+  let i: i32 = 0;
+  while i < 5 {
+    sequence_push(a, i);
+    sequence_push(b, i * 2);
+    sequence_push(c, i * 3);
+    i = i + 1;
+  }
+
+  // A sealed sequence can still be changed in place and passed to a sealed parameter.
+  sequence_set(a, 0, 100);
+  a[1] = 200;
+  if total(a) != 309 {
+    return 1;
+  }
+  if total(b) != 20 {
+    return 2;
+  }
+  if total(c) != 30 {
+    return 3;
+  }
+  return 0;
+}

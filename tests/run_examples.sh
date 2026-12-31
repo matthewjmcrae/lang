@@ -404,6 +404,42 @@ grep -q "typecheck: index requires str, array, Sequence, Dictionary, or Set base
 grep -q "typecheck: index requires i32 index, got bool" \
   "${TEST_OUT_DIR}/index_non_i32.stderr"
 
+# Sealed containers: each program breaks one rule, and must be rejected for that rule.
+expect_sealed_error() {
+  grep -qF -- "$2" "${TEST_OUT_DIR}/$1.stderr" ||
+    fail "$1 was not rejected with: $2"
+}
+expect_sealed_error flat_map_insert_after_read \
+  "7:3: typecheck: cannot add to 'd' with dictionary_insert: 'd' is a flat_map and was sealed by its use on line 6; use chain_map to add keys later, or dictionary_update to change an existing key"
+expect_sealed_error flat_map_insert_after_contains_in_loop \
+  "9:5: typecheck: cannot add to 'd' with dictionary_insert: 'd' is a flat_map and is sealed by its use on line 10 before a later iteration of this loop gets here"
+expect_sealed_error flat_map_insert_after_branch_seal \
+  "10:3: typecheck: cannot add to 'd' with dictionary_insert: 'd' is a flat_map and was sealed by its use on line 8"
+expect_sealed_error flat_map_insert_through_parameter \
+  "4:3: typecheck: cannot add to 'd' with dictionary_insert: 'd' is a flat_map parameter, and a flat_map is sealed outside the function that declares it"
+expect_sealed_error flat_map_insert_after_call \
+  "11:3: typecheck: cannot add to 'd' with dictionary_insert: 'd' is a flat_map and was sealed by its use on line 10"
+expect_sealed_error flat_map_insert_into_copy \
+  "7:3: typecheck: cannot add to 'b' with dictionary_insert: 'b' is a flat_map and was initialized from an existing value on line 6, which seals it"
+expect_sealed_error flat_map_insert_through_field \
+  "9:3: typecheck: cannot add to this flat_map with dictionary_insert: only a local variable can be filled"
+expect_sealed_error flat_map_index_write_after_seal \
+  "7:4: typecheck: cannot add to 'd' with an index assignment: 'd' is a flat_map and was sealed by its use on line 6"
+expect_sealed_error flat_map_index_read_after_seal \
+  "7:19: typecheck: cannot add to 'd' with an index read, which inserts a default value for a missing key: 'd' is a flat_map and was sealed by its use on line 6; read with dictionary_get or dictionary_get_or"
+expect_sealed_error flat_set_insert_after_seal \
+  "7:5: typecheck: cannot add to 'seen' with set_insert: 'seen' is a flat_set and was sealed by its use on line 6; use chain_set to add elements later"
+expect_sealed_error flat_map_insert_after_assignment \
+  "8:3: typecheck: cannot add to 'd' with dictionary_insert: 'd' is a flat_map and was sealed by its use on line 7"
+expect_sealed_error sealed_sequence_push_after_get \
+  "7:3: typecheck: cannot add to 'nums' with sequence_push: 'nums' is declared sealed and was sealed by its use on line 6"
+expect_sealed_error sealed_argument_unmarked_parameter \
+  "11:15: typecheck: 'nums' is declared sealed, but parameter 1 of 'grow' is not: declare that parameter sealed"
+expect_sealed_error sealed_generic_parameter_push \
+  "5:3: typecheck: cannot add to 'values' with sequence_push: 'values' is a sealed parameter"
+expect_sealed_error sealed_non_container \
+  "2:3: typecheck: 'sealed' applies only to Sequence, Dictionary and Set, but 'count' has type i32"
+
 phase "invalid syntax examples"
 for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
   case "$(basename "${source}")" in
@@ -438,6 +474,10 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
     unclosed_block.noria)
       expect_compile_failure_contains "${source}" \
         "7:1: unterminated function body"
+      ;;
+    sealed_not_declaration.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:10: expected a local declaration after 'sealed'"
       ;;
     unknown_character.noria)
       expect_compile_failure_contains "${source}" \
@@ -948,16 +988,16 @@ run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_index_oob.noria" 70
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_insert_get.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_contains_remove.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_get_or.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_insert_get.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_insert_get.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_contains_remove.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_get_or.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_resize.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_tombstone.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_dense.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_i32_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_resize.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_remove_reinsert.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_dense.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_i32_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_str_i32.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_bool_i32.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_str_tombstone.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_str_remove_reinsert.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_set_alias.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_i32_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_f64.noria" 0
@@ -966,13 +1006,24 @@ run_native_failure_test "${ROOT_DIR}/examples/basic/dictionary_get_missing.noria
   "dictionary_get: key not found"
 run_native_failure_test "${ROOT_DIR}/examples/basic/dictionary_remove_missing.noria" 70 \
   "dictionary_remove: key not found"
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_fill_then_read.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_update_remove_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_index_count.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_loop_shapes.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_set_fill_then_query.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_leak_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_set_leak_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/sealed_sequence_fill_then_read.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/sealed_dictionary_update.noria" 0
+run_native_failure_test "${ROOT_DIR}/examples/basic/dictionary_update_missing.noria" 70 \
+  "dictionary_update: key not found"
 grep -c '%dictionary$s.i32$s.i32$tag.bst = type' "${TEST_OUT_DIR}/dictionary_bst_insert_get.ll" | grep -q "^1$"
 grep -c 'define %dictionary$s.i32$s.i32$tag.bst @dictionary_new$s.i32$s.i32$tag.bst' \
   "${TEST_OUT_DIR}/dictionary_bst_insert_get.ll" | grep -q "^1$"
 grep -c '%dictionary$s.i32$s.i32$tag.flat_map = type' \
-  "${TEST_OUT_DIR}/dictionary_flat_map_insert_get.ll" | grep -q "^1$"
+  "${TEST_OUT_DIR}/flat_map_fill_then_read.ll" | grep -q "^1$"
 grep -c 'define %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32$tag.flat_map' \
-  "${TEST_OUT_DIR}/dictionary_flat_map_insert_get.ll" | grep -q "^1$"
+  "${TEST_OUT_DIR}/flat_map_fill_then_read.ll" | grep -q "^1$"
 grep -c '%dictionary$s.i32$s.i32$tag.flat_map = type' \
   "${TEST_OUT_DIR}/dictionary_flat_set_alias.ll" | grep -q "^1$"
 grep -c 'define %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32$tag.flat_map' \
@@ -1045,6 +1096,9 @@ run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_hash.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_dictionary_chain_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_chain_str.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/flat_map_leak_str.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/flat_set_leak_str.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/sealed_dictionary_update.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_heap.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_array.noria"
 
@@ -1054,12 +1108,16 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary.nori
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary_chain_map.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set_chain_map.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary_flat_map.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set_flat_map.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_heap.noria" 0
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_sequence.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_set.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary_chain_map.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_set_chain_map.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary_flat_map.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_model_set_flat_map.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_heap.noria"
 
 phase "phase 7 sequence diagnostics"
@@ -1309,9 +1367,15 @@ if [[ -n "${CLANG}" ]]; then
       "sequence_insert_remove.noria:55"
       "sequence_list_insert_remove.noria:55"
       "dictionary_bst_sorted_delete.noria:0"
-      "dictionary_flat_map_resize.noria:0"
-      "dictionary_flat_map_tombstone.noria:0"
+      "dictionary_chain_map_resize.noria:0"
+      "dictionary_chain_map_remove_reinsert.noria:0"
       "dictionary_chain_map_ops.noria:0"
+      "flat_map_fill_then_read.noria:0"
+      "flat_map_update_remove_str.noria:0"
+      "flat_map_leak_str.noria:0"
+      "flat_set_leak_str.noria:0"
+      "container_model_dictionary_flat_map.noria:0"
+      "container_model_set_flat_map.noria:0"
       "container_model_sequence.noria:0"
       "container_model_dictionary.noria:0"
       "container_model_set.noria:0"

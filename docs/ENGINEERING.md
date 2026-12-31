@@ -142,6 +142,18 @@ All value returns must converge on the same type, bare and value returns cannot 
 
 Calls are plain names in the AST, so "calls itself" and "is called by another function" are name checks over the merged module and need no type information. The check runs before monomorphization and is not repeated on specializations, which are copies of declarations that have already been checked.
 
+### Sealed containers are a flow check inside the type checker
+
+A `flat_map` or `flat_set`, and any container declared `sealed`, takes pushes only until its first other use ([SYNTAX.md](SYNTAX.md#sealed-containers)). The rule needs the type of every local and has to hold in specializations of generic functions, so it is not a separate pass: the type checker's existing visitors report what they see to a `SealTracker` (`src/typecheck/SealRules.cpp`) as they walk a function body.
+
+- **State.** Each tracked local or parameter gets a slot holding open or sealed, plus the line that sealed it for the diagnostic. The scope stack stores the slot next to the local's type, so shadowing resolves the same way for both.
+- **Uses and pushes.** Visiting an identifier that names a tracked variable seals it. The exceptions are the container operand of a push or of a length query: the visitor exempts that one expression and reports the push itself. Which standard-library functions push or only measure is a table in `SemanticTables.hpp`; a function that is not listed seals.
+- **Branches.** Both arms of an `if` start from a snapshot of the state, and the arms that can fall through are joined: sealed in either means sealed after.
+- **Loops.** One pass over the body is enough. A use seals whatever state it finds, so a second iteration ends in the same state as the first. It can differ only by starting with a variable sealed that the first iteration started with open, and then every push to that variable must fail. The tracker records the pushes it accepts inside a loop and, when the loop closes with such a variable sealed, reports the first of them.
+- **Function boundaries.** Nothing is inferred across calls. A parameter is sealed from the start, and so is a local initialized from anything but the container's own constructor. A `flat_map` reached through a field or an element is not followed at all and counts as sealed. That keeps the check local to one function at the cost of ruling out helpers that fill a caller's table.
+
+Standard-library functions are not checked: they build the containers out of raw handles.
+
 ### Reachable monomorphization as a checked worklist
 
 Generic functions and structs are specialized rather than type-erased. A call unifies concrete argument and expected-result types against template types, checks implementation-tag constraints, and records a specialization request.
@@ -246,7 +258,7 @@ Structs lower to named LLVM aggregate types. Fields retain source declaration or
 - Array-backed Sequence uses geometric capacity growth and contiguous indexed storage
 - List-backed Sequence uses a circular sentinel doubly linked list
 - chain_map uses separate chaining: one heap node per entry that caches its key's hash, so growth (when the length would exceed the bucket count) relinks nodes without moving or rereading keys; expected lookup is O(1)
-- flat_map uses open addressing, tombstones, and resize at 75% load; expected lookup is O(1)
+- flat_map uses open addressing, tombstones, and resize at 75% load; expected lookup is O(1). Because a resize moves every entry, the compiler seals it after the fill, and `dictionary_update` overwrites a value without ever resizing
 - BST is intentionally unbalanced; operations are O(h)
 - Set reuses Dictionary storage/search logic with a dummy value
 - Heap is expressed over the Sequence interface, making the list implementation's random-access penalty visible rather than special-casing it
@@ -291,7 +303,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 283 accepted programs and 176 negative programs (154 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 295 accepted programs and 192 negative programs (169 semantic failures and 23 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

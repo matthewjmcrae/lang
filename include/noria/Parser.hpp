@@ -39,11 +39,12 @@ namespace noria {
     std::vector<std::unique_ptr<ast::Statement>> parseBlock();
     std::unique_ptr<ast::Statement> parseStatement();
     std::unique_ptr<ast::Statement> parseReturnStatement();
-    std::unique_ptr<ast::Statement> parseLetStatement();
+    std::unique_ptr<ast::LetStatement> parseLetStatement();
+    std::unique_ptr<ast::Statement> parseSealedDeclarationStatement();
     std::unique_ptr<ast::Statement> parseIfStatement();
     std::unique_ptr<ast::Statement> parseWhileStatement();
     std::unique_ptr<ast::Statement> parseExpressionStatement();
-    std::unique_ptr<ast::Statement> tryParseLocalDeclarationStatement();
+    std::unique_ptr<ast::LetStatement> tryParseLocalDeclarationStatement();
     std::unique_ptr<ast::Statement> tryParseAssignmentStatement();
     bool isExpressionStatementStart() const;
     bool isTypedBindingStart() const;

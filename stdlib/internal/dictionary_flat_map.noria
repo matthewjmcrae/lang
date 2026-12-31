@@ -221,6 +221,21 @@ fn flat_map_get_slot<K>(header: __rt_ptr, key: K) -> __rt_ptr {
   return flat_map_find_slot(table, cap, key, key_size, stride);
 }
 
+// Overwrites the value of a key that is already present. Unlike flat_map_insert_slot it never
+// grows the table, so it is safe on a sealed map.
+fn flat_map_update<K, V>(header: __rt_ptr, key: K, value: V) -> i32 {
+  let key_size: i32 = load_i32_at(header, 1);
+  let val_size: i32 = load_i32_at(header, 2);
+  let slot: __rt_ptr = flat_map_get_slot(header, key);
+  if ptr_eq(slot, null_ptr()) {
+    __rt_trap("dictionary_update: key not found\n");
+  }
+  let old_value: V = slot_value(slot, key_size, val_size);
+  let val_ptr: __rt_ptr = byte_offset(slot, slot_value_offset(key_size, val_size));
+  let drop_val: i32 = drop_witness(val_ptr, 0, old_value);
+  return set_slot_value(slot, key_size, val_size, value);
+}
+
 fn flat_map_remove<K, V>(header: __rt_ptr, key: K) -> V {
   let key_size: i32 = load_i32_at(header, 1);
   let val_size: i32 = load_i32_at(header, 2);

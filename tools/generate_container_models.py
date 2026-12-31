@@ -28,6 +28,11 @@ D_INSERT, D_OVERWRITE, D_REMOVE, D_LOOKUP, D_CLONE_INSERT = range(5)
 Z_INSERT, Z_REMOVE, Z_CONTAINS, Z_CLONE_INSERT = range(4)
 # Heap opcodes
 H_PUSH, H_POP = range(2)
+# Fill-once dictionary opcodes, for the phase after the fill
+F_UPDATE, F_REMOVE, F_LOOKUP, F_ABSENT, F_CLONE_UPDATE = range(5)
+# Fill-once set opcodes, for the phase after the fill
+G_REMOVE, G_CONTAINS, G_CLONE_REMOVE = range(3)
+FILL_OPS = 150
 
 
 def fmt_i32_array(name: str, values: list[int]) -> str:
@@ -49,7 +54,9 @@ def header(kind: str, seed: int) -> str:
 
 # Exit-code base for each tag's run, so a failing exit code names the implementation.
 RUN_ERROR_BASE = {"bst": 10, "flat_map": 110, "chain_map": 170}
-DEFAULT_TAGS = ("bst", "flat_map")
+# The mixed-operation models add keys throughout the run, which a flat_map does not allow once it
+# has been read: flat_map has the fill-once models below instead.
+DEFAULT_TAGS = ("bst",)
 
 
 def model_kind(kind: str, tags: tuple[str, ...]) -> str:
@@ -328,7 +335,7 @@ def gen_sequence(seed: int = 0xC0FFEE01) -> str:
     return "\n".join(lines)
 
 
-def gen_dictionary(tags: tuple[str, ...] = ("bst", "flat_map"), seed: int = 0xC0FFEE02) -> str:
+def gen_dictionary(tags: tuple[str, ...] = DEFAULT_TAGS, seed: int = 0xC0FFEE02) -> str:
     rng = Rng(seed)
     model: dict[int, int] = {}
     ops: list[int] = []
@@ -353,7 +360,7 @@ def gen_dictionary(tags: tuple[str, ...] = ("bst", "flat_map"), seed: int = 0xC0
             (D_REMOVE, 4, 40),
         ]
     )
-    # Force a resize, then remove and reinsert keys (flat_map reuses tombstones here).
+    # Force a resize, then remove and reinsert keys.
     for k in range(100, 140):
         planned.append((D_INSERT, k, k * 3))
     for k in range(100, 120):
@@ -478,7 +485,7 @@ def gen_dictionary(tags: tuple[str, ...] = ("bst", "flat_map"), seed: int = 0xC0
     return "\n".join(lines)
 
 
-def gen_set(tags: tuple[str, ...] = ("bst", "flat_map"), seed: int = 0xC0FFEE03) -> str:
+def gen_set(tags: tuple[str, ...] = DEFAULT_TAGS, seed: int = 0xC0FFEE03) -> str:
     rng = Rng(seed)
     model: set[int] = set()
     ops: list[int] = []
@@ -598,6 +605,275 @@ def gen_set(tags: tuple[str, ...] = ("bst", "flat_map"), seed: int = 0xC0FFEE03)
     return "\n".join(lines)
 
 
+def gen_dictionary_fill_once(seed: int = 0xC0FFEE05) -> str:
+    """A flat_map used the only way the compiler allows: filled once, then read, updated in place
+    and shrunk. Removed keys are looked up again, so lookups have to probe past tombstones."""
+    rng = Rng(seed)
+    model: dict[int, int] = {}
+    removed: list[int] = []
+
+    fill_keys: list[int] = []
+    fill_values: list[int] = []
+    fill_len: list[int] = []
+    for _ in range(FILL_OPS):
+        # A narrow key range repeats keys, so the fill also overwrites.
+        key = rng.randint(0, 400)
+        value = rng.randint(0, 500)
+        model[key] = value
+        fill_keys.append(key)
+        fill_values.append(value)
+        fill_len.append(len(model))
+
+    ops: list[int] = []
+    a0: list[int] = []
+    a1: list[int] = []
+    ck_len: list[int] = []
+    for i in range(OPS):
+        if i > 0 and i % CHECKPOINT_EVERY == 0:
+            ck_len.append(len(model))
+
+        op = rng.randint(0, 4)
+        if op == F_REMOVE and len(model) <= 8:
+            op = F_LOOKUP
+        keys = list(model.keys())
+        key = keys[rng.randint(0, len(keys) - 1)]
+        if op == F_UPDATE:
+            value = rng.randint(0, 500)
+            model[key] = value
+        elif op == F_REMOVE:
+            value = model.pop(key)
+            removed.append(key)
+        elif op == F_LOOKUP:
+            value = model[key]
+        elif op == F_ABSENT:
+            # A key that was removed, when there is one; otherwise one that was never inserted.
+            gone = [k for k in removed if k not in model]
+            if gone and rng.randint(0, 1) == 0:
+                key = gone[rng.randint(0, len(gone) - 1)]
+            else:
+                key = rng.randint(1000, 2000)
+            value = 0
+        else:  # F_CLONE_UPDATE: the copy changes, the primary must not
+            value = model[key]
+        ops.append(op)
+        a0.append(key)
+        a1.append(value)
+    ck_len.append(len(model))
+
+    final_keys = sorted(model)
+    final_values = [model[k] for k in final_keys]
+
+    ty = "Dictionary<i32, i32, flat_map>"
+    base = RUN_ERROR_BASE["flat_map"]
+    lines = [
+        header("dictionary-fill-once:flat_map", seed),
+        "import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_get_or,",
+        "                         dictionary_insert, dictionary_len, dictionary_new, dictionary_remove,",
+        "                         dictionary_update};",
+        "",
+        "fn main() -> i32 {",
+        f"  let d: {ty} = dictionary_new(0, 0);",
+        fmt_i32_array("fill_keys", fill_keys),
+        fmt_i32_array("fill_values", fill_values),
+        fmt_i32_array("fill_len", fill_len),
+        "  let i: i32 = 0;",
+        f"  while i < {FILL_OPS} {{",
+        "    dictionary_insert(d, fill_keys[i], fill_values[i]);",
+        "    if dictionary_len(d) != fill_len[i] {",
+        fail_print("dictionary flat_map fill len mismatch at op "),
+        f"      return {base};",
+        "    }",
+        "    i = i + 1;",
+        "  }",
+        "",
+        fmt_i32_array("ops", ops),
+        fmt_i32_array("a0", a0),
+        fmt_i32_array("a1", a1),
+        fmt_i32_array("ck_len", ck_len),
+        "  let ck: i32 = 0;",
+        "  i = 0;",
+        f"  while i < {OPS} {{",
+        "    if i > 0 && i % 50 == 0 {",
+        "      if dictionary_len(d) != ck_len[ck] {",
+        fail_print("dictionary flat_map checkpoint len mismatch at op "),
+        f"        return {base + 1} + ck;",
+        "      }",
+        "      ck = ck + 1;",
+        "    }",
+        "    let op: i32 = ops[i];",
+        "    if op == 0 {",
+        "      dictionary_update(d, a0[i], a1[i]);",
+        "    } else if op == 1 {",
+        "      let removed: i32 = dictionary_remove(d, a0[i]);",
+        "      if removed != a1[i] {",
+        fail_print("dictionary flat_map remove value mismatch at op "),
+        f"        return {base + 20};",
+        "      }",
+        "    } else if op == 2 {",
+        "      if dictionary_get(d, a0[i]) != a1[i] {",
+        fail_print("dictionary flat_map lookup mismatch at op "),
+        f"        return {base + 30};",
+        "      }",
+        "    } else if op == 3 {",
+        "      if dictionary_contains(d, a0[i]) || dictionary_get_or(d, a0[i], -1) != -1 {",
+        fail_print("dictionary flat_map found an absent key at op "),
+        f"        return {base + 31};",
+        "      }",
+        "    } else {",
+        f"      let copy: {ty} = d;",
+        "      dictionary_update(copy, a0[i], a1[i] + 1);",
+        "      if dictionary_get(d, a0[i]) != a1[i] {",
+        fail_print("dictionary flat_map clone polluted primary at op "),
+        f"        return {base + 40};",
+        "      }",
+        "      if dictionary_get(copy, a0[i]) != a1[i] + 1 {",
+        fail_print("dictionary flat_map clone lost its update at op "),
+        f"        return {base + 41};",
+        "      }",
+        "    }",
+        "    i = i + 1;",
+        "  }",
+        "  if dictionary_len(d) != ck_len[ck] {",
+        '    print("dictionary flat_map final len mismatch");',
+        "    println();",
+        f"    return {base + 50};",
+        "  }",
+        "",
+        fmt_i32_array("final_keys", final_keys),
+        fmt_i32_array("final_values", final_values),
+        "  i = 0;",
+        f"  while i < {len(final_keys)} {{",
+        "    if dictionary_get(d, final_keys[i]) != final_values[i] {",
+        fail_print("dictionary flat_map final value mismatch at entry "),
+        f"      return {base + 51};",
+        "    }",
+        "    i = i + 1;",
+        "  }",
+        "  return 0;",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
+def gen_set_fill_once(seed: int = 0xC0FFEE06) -> str:
+    """The flat_set counterpart of gen_dictionary_fill_once."""
+    rng = Rng(seed)
+    model: set[int] = set()
+    removed: list[int] = []
+
+    fill_values: list[int] = []
+    fill_len: list[int] = []
+    for _ in range(FILL_OPS):
+        value = rng.randint(0, 400)
+        model.add(value)
+        fill_values.append(value)
+        fill_len.append(len(model))
+
+    ops: list[int] = []
+    a0: list[int] = []
+    a1: list[int] = []
+    ck_len: list[int] = []
+    for i in range(OPS):
+        if i > 0 and i % CHECKPOINT_EVERY == 0:
+            ck_len.append(len(model))
+
+        op = rng.randint(0, 2)
+        if op == G_REMOVE and len(model) <= 8:
+            op = G_CONTAINS
+        present = sorted(model)
+        value = present[rng.randint(0, len(present) - 1)]
+        if op == G_REMOVE:
+            model.remove(value)
+            removed.append(value)
+            expect = 0
+        elif op == G_CONTAINS:
+            expect = 1
+            if rng.randint(0, 1) == 0:
+                # An element that was removed, when there is one; otherwise one never inserted.
+                gone = [v for v in removed if v not in model]
+                value = gone[rng.randint(0, len(gone) - 1)] if gone else rng.randint(1000, 2000)
+                expect = 0
+        else:  # G_CLONE_REMOVE: the copy shrinks, the primary must not
+            expect = len(model)
+        ops.append(op)
+        a0.append(value)
+        a1.append(expect)
+    ck_len.append(len(model))
+
+    ty = "Set<i32, flat_set>"
+    base = RUN_ERROR_BASE["flat_map"]
+    lines = [
+        header("set-fill-once:flat_set", seed),
+        "import std::set::{Set, set_contains, set_insert, set_len, set_new, set_remove};",
+        "",
+        "fn main() -> i32 {",
+        f"  let s: {ty} = set_new(0);",
+        fmt_i32_array("fill_values", fill_values),
+        fmt_i32_array("fill_len", fill_len),
+        "  let i: i32 = 0;",
+        f"  while i < {FILL_OPS} {{",
+        "    set_insert(s, fill_values[i]);",
+        "    if set_len(s) != fill_len[i] {",
+        fail_print("set flat_set fill len mismatch at op "),
+        f"      return {base};",
+        "    }",
+        "    i = i + 1;",
+        "  }",
+        "",
+        fmt_i32_array("ops", ops),
+        fmt_i32_array("a0", a0),
+        fmt_i32_array("a1", a1),
+        fmt_i32_array("ck_len", ck_len),
+        "  let ck: i32 = 0;",
+        "  i = 0;",
+        f"  while i < {OPS} {{",
+        "    if i > 0 && i % 50 == 0 {",
+        "      if set_len(s) != ck_len[ck] {",
+        fail_print("set flat_set checkpoint len mismatch at op "),
+        f"        return {base + 1} + ck;",
+        "      }",
+        "      ck = ck + 1;",
+        "    }",
+        "    let op: i32 = ops[i];",
+        "    if op == 0 {",
+        "      set_remove(s, a0[i]);",
+        "    } else if op == 1 {",
+        "      let present: bool = set_contains(s, a0[i]);",
+        "      if present && a1[i] == 0 {",
+        fail_print("set flat_set unexpected contains at op "),
+        f"        return {base + 20};",
+        "      }",
+        "      if !present && a1[i] != 0 {",
+        fail_print("set flat_set missing contains at op "),
+        f"        return {base + 21};",
+        "      }",
+        "    } else {",
+        f"      let copy: {ty} = s;",
+        "      set_remove(copy, a0[i]);",
+        "      if set_len(s) != a1[i] || !set_contains(s, a0[i]) {",
+        fail_print("set flat_set clone polluted primary at op "),
+        f"        return {base + 40};",
+        "      }",
+        "      if set_len(copy) != a1[i] - 1 {",
+        fail_print("set flat_set clone length failed at op "),
+        f"        return {base + 41};",
+        "      }",
+        "    }",
+        "    i = i + 1;",
+        "  }",
+        "  if set_len(s) != ck_len[ck] {",
+        '    print("set flat_set final len mismatch");',
+        "    println();",
+        f"    return {base + 50};",
+        "  }",
+        "  return 0;",
+        "}",
+        "",
+    ]
+    return "\n".join(lines)
+
+
 def gen_heap(seed: int = 0xC0FFEE04) -> str:
     rng = Rng(seed)
     model: list[int] = []
@@ -705,6 +981,8 @@ FIXTURES = {
     # compiler's limit of 64 generic specializations per program.
     "container_model_dictionary_chain_map.noria": lambda: gen_dictionary(("chain_map",)),
     "container_model_set_chain_map.noria": lambda: gen_set(("chain_map",)),
+    "container_model_dictionary_flat_map.noria": gen_dictionary_fill_once,
+    "container_model_set_flat_map.noria": gen_set_fill_once,
     "container_model_heap.noria": gen_heap,
 }
 

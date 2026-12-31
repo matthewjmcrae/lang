@@ -26,6 +26,7 @@ namespace noria {
     Semicolon,
     Dot,
     Let,
+    Sealed,
     If,
     Else,
     While,

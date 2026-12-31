@@ -1,0 +1,12 @@
+import std::sequence::{Sequence, sequence_len, sequence_new, sequence_push};
+
+fn grow(values: Sequence<i32>) -> i32 {
+  sequence_push(values, 99);
+  return sequence_len(values);
+}
+
+fn main() -> i32 {
+  sealed let nums: Sequence<i32> = sequence_new(0);
+  sequence_push(nums, 1);
+  return grow(nums);
+}

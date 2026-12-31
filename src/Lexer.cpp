@@ -131,7 +131,8 @@ namespace noria {
         {"helper", TokenKind::Fn},       {"recfn", TokenKind::Fn},
         {"import", TokenKind::Import},   {"struct", TokenKind::Struct},
         {"return", TokenKind::Return},
-        {"let", TokenKind::Let},         {"if", TokenKind::If},
+        {"let", TokenKind::Let},         {"sealed", TokenKind::Sealed},
+        {"if", TokenKind::If},
         {"else", TokenKind::Else},       {"while", TokenKind::While},
         {"as", TokenKind::As},           {"impl", TokenKind::Impl},
         {"private", TokenKind::Private}, {"public", TokenKind::Public},
@@ -265,7 +266,7 @@ namespace noria {
   }
 
   std::string_view tokenKindName(TokenKind kind) {
-    static constexpr std::array<std::pair<TokenKind, std::string_view>, 52> names{{
+    static constexpr std::array<std::pair<TokenKind, std::string_view>, 53> names{{
         {TokenKind::End, "end of file"}, {TokenKind::Identifier, "identifier"},
         {TokenKind::Integer, "integer"}, {TokenKind::Float, "float"},
         {TokenKind::String, "string"},   {TokenKind::Import, "import"},
@@ -275,7 +276,8 @@ namespace noria {
         {TokenKind::LeftBracket, "["},   {TokenKind::RightBracket, "]"},
         {TokenKind::LeftBrace, "{"},     {TokenKind::RightBrace, "}"},
         {TokenKind::Semicolon, ";"},     {TokenKind::Dot, "."},
-        {TokenKind::Let, "let"},         {TokenKind::If, "if"},
+        {TokenKind::Let, "let"},         {TokenKind::Sealed, "sealed"},
+        {TokenKind::If, "if"},
         {TokenKind::Else, "else"},       {TokenKind::While, "while"},
         {TokenKind::True, "true"},       {TokenKind::False, "false"},
         {TokenKind::Colon, ":"},         {TokenKind::ColonColon, "::"},

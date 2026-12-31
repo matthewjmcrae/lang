@@ -2,7 +2,7 @@ import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictio
                          dictionary_len, dictionary_new, dictionary_remove};
 
 fn main() -> i32 {
-  let d: Dictionary<str, i32, flat_map> = dictionary_new("", 0);
+  let d: Dictionary<str, i32, chain_map> = dictionary_new("", 0);
   dictionary_insert(d, "keep", 1);
   dictionary_insert(d, "drop", 2);
   let removed: i32 = dictionary_remove(d, "drop");

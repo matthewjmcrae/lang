@@ -1,0 +1,54 @@
+import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_len,
+                         dictionary_new, dictionary_remove, dictionary_update};
+
+fn heap_n(n: i32) -> str {
+  let s: str = "";
+  let i: i32 = 0;
+  while i < n {
+    s = s + ".";
+    i = i + 1;
+  }
+  return s;
+}
+
+// Heap-owned keys and values through every path a fill-once flat_map can reach: growth moves them
+// to a new table, a repeated key during the fill drops the old key and value, update drops the old
+// value, remove leaves a tombstone, a copy clones every entry, and reassignment and scope end drop
+// a table. The leak check catches any string left behind.
+fn main() -> i32 {
+  let d: Dictionary<str, str, flat_map> = dictionary_new("", "");
+  let i: i32 = 1;
+  while i <= 20 {
+    dictionary_insert(d, heap_n(i), heap_n(i + 100));
+    i = i + 1;
+  }
+  dictionary_insert(d, heap_n(5), heap_n(205));
+  if dictionary_len(d) != 20 {
+    return 1;
+  }
+
+  let removed: str = dictionary_remove(d, heap_n(3));
+  dictionary_update(d, heap_n(7), heap_n(307));
+  if len(removed) != 103 || len(dictionary_get(d, heap_n(5))) != 205 ||
+     len(dictionary_get(d, heap_n(7))) != 307 {
+    return 2;
+  }
+
+  // The copy is independent: changing it leaves the original alone.
+  let copy: Dictionary<str, str, flat_map> = d;
+  dictionary_update(copy, heap_n(7), heap_n(407));
+  let copy_removed: str = dictionary_remove(copy, heap_n(9));
+  if len(dictionary_get(d, heap_n(7))) != 307 || len(dictionary_get(d, heap_n(9))) != 109 {
+    return 3;
+  }
+  if len(dictionary_get(copy, heap_n(7))) != 407 || len(copy_removed) != 109 ||
+     dictionary_len(copy) != 18 {
+    return 4;
+  }
+
+  d = dictionary_new("", "");
+  if dictionary_len(d) != 0 || dictionary_len(copy) != 18 {
+    return 5;
+  }
+  return 0;
+}
