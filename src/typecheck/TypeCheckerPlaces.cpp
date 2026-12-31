@@ -188,6 +188,15 @@ namespace noria {
   void PlaceChecker::PlaceVisitor::visit(const ast::WhileStatement& node) {
     invalidAssignmentTarget(node.location);
   }
+  void PlaceChecker::PlaceVisitor::visit(const ast::ForStatement& node) {
+    invalidAssignmentTarget(node.location);
+  }
+  void PlaceChecker::PlaceVisitor::visit(const ast::BreakStatement& node) {
+    invalidAssignmentTarget(node.location);
+  }
+  void PlaceChecker::PlaceVisitor::visit(const ast::ContinueStatement& node) {
+    invalidAssignmentTarget(node.location);
+  }
   void PlaceChecker::PlaceVisitor::visit(const ast::AssignmentStatement& node) {
     invalidAssignmentTarget(node.location);
   }

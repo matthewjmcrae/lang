@@ -156,6 +156,21 @@ namespace noria {
     returned_ = false;
   }
 
+  void StatementChecker::StatementVisitor::visit(const ast::ForStatement& forStatement) {
+    throw CompileError(formatDiagnostic(forStatement.location, DiagnosticStage::TypeCheck,
+                                        "'for' loops are not implemented yet"));
+  }
+
+  void StatementChecker::StatementVisitor::visit(const ast::BreakStatement& breakStatement) {
+    throw CompileError(formatDiagnostic(breakStatement.location, DiagnosticStage::TypeCheck,
+                                        "'break' is not implemented yet"));
+  }
+
+  void StatementChecker::StatementVisitor::visit(const ast::ContinueStatement& continueStatement) {
+    throw CompileError(formatDiagnostic(continueStatement.location, DiagnosticStage::TypeCheck,
+                                        "'continue' is not implemented yet"));
+  }
+
   void StatementChecker::StatementVisitor::visit(const ast::ExpressionStatement& expressionStatement) {
     if (dynamic_cast<const ast::CallExpression*>(expressionStatement.expression.get()) == nullptr) {
       throw CompileError(formatDiagnostic(expressionStatement.location, DiagnosticStage::TypeCheck,

@@ -349,6 +349,9 @@ namespace noria::codegen_detail {
       void visit(const ast::LetStatement&) override;
       void visit(const ast::IfStatement&) override;
       void visit(const ast::WhileStatement&) override;
+      void visit(const ast::ForStatement&) override;
+      void visit(const ast::BreakStatement&) override;
+      void visit(const ast::ContinueStatement&) override;
       void visit(const ast::AssignmentStatement&) override;
       void visit(const ast::ExpressionStatement&) override;
 
@@ -386,6 +389,9 @@ namespace noria::codegen_detail {
       void visit(const ast::LetStatement&) override;
       void visit(const ast::IfStatement&) override;
       void visit(const ast::WhileStatement&) override;
+      void visit(const ast::ForStatement&) override;
+      void visit(const ast::BreakStatement&) override;
+      void visit(const ast::ContinueStatement&) override;
       void visit(const ast::AssignmentStatement&) override;
       void visit(const ast::ExpressionStatement&) override;
 

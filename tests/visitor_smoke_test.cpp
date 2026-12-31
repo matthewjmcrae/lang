@@ -40,6 +40,9 @@ namespace {
     void visit(const noria::ast::LetStatement&) override { ++letStatement_; }
     void visit(const noria::ast::IfStatement&) override { ++ifStatement_; }
     void visit(const noria::ast::WhileStatement&) override { ++whileStatement_; }
+    void visit(const noria::ast::ForStatement&) override { ++forStatement_; }
+    void visit(const noria::ast::BreakStatement&) override { ++breakStatement_; }
+    void visit(const noria::ast::ContinueStatement&) override { ++continueStatement_; }
     void visit(const noria::ast::AssignmentStatement&) override { ++assignmentStatement_; }
     void visit(const noria::ast::ExpressionStatement&) override { ++expressionStatement_; }
 
@@ -64,6 +67,9 @@ namespace {
       expect(letStatement_ == 1, "LetStatement visited once");
       expect(ifStatement_ == 1, "IfStatement visited once");
       expect(whileStatement_ == 1, "WhileStatement visited once");
+      expect(forStatement_ == 1, "ForStatement visited once");
+      expect(breakStatement_ == 1, "BreakStatement visited once");
+      expect(continueStatement_ == 1, "ContinueStatement visited once");
       expect(assignmentStatement_ == 1, "AssignmentStatement visited once");
       expect(expressionStatement_ == 1, "ExpressionStatement visited once");
     }
@@ -86,6 +92,9 @@ namespace {
     int letStatement_ = 0;
     int ifStatement_ = 0;
     int whileStatement_ = 0;
+    int forStatement_ = 0;
+    int breakStatement_ = 0;
+    int continueStatement_ = 0;
     int assignmentStatement_ = 0;
     int expressionStatement_ = 0;
   };
@@ -111,6 +120,9 @@ namespace {
     void visit(noria::ast::ReturnStatement&) override {}
     void visit(noria::ast::IfStatement&) override {}
     void visit(noria::ast::WhileStatement&) override {}
+    void visit(noria::ast::ForStatement&) override {}
+    void visit(noria::ast::BreakStatement&) override {}
+    void visit(noria::ast::ContinueStatement&) override {}
     void visit(noria::ast::AssignmentStatement&) override {}
     void visit(noria::ast::ExpressionStatement&) override {}
   };
@@ -123,10 +135,13 @@ namespace {
     using noria::ast::BinaryExpression;
     using noria::ast::BinaryOperator;
     using noria::ast::BoolLiteral;
+    using noria::ast::BreakStatement;
     using noria::ast::CallExpression;
     using noria::ast::CastExpression;
+    using noria::ast::ContinueStatement;
     using noria::ast::ExpressionStatement;
     using noria::ast::FloatLiteral;
+    using noria::ast::ForStatement;
     using noria::ast::Function;
     using noria::ast::IdentifierExpression;
     using noria::ast::IfStatement;
@@ -193,6 +208,17 @@ namespace {
     function.body.push_back(std::make_unique<IfStatement>(
         std::move(ifCondition), std::move(thenBranch), std::move(elseBranch), loc));
 
+    std::vector<std::unique_ptr<noria::ast::Statement>> forBody;
+    forBody.push_back(std::make_unique<ContinueStatement>(loc));
+    forBody.push_back(std::make_unique<BreakStatement>(loc));
+    function.body.push_back(std::make_unique<ForStatement>(
+        std::make_unique<LetStatement>("i", Type::i32(), std::make_unique<IntegerLiteral>(7, loc),
+                                       loc),
+        std::make_unique<BoolLiteral>(true, loc),
+        std::make_unique<AssignmentStatement>(std::make_unique<IdentifierExpression>("i", loc),
+                                              std::make_unique<IntegerLiteral>(8, loc), loc),
+        std::move(forBody), loc));
+
     function.body.push_back(std::make_unique<ReturnStatement>(
         std::make_unique<BinaryExpression>(BinaryOperator::Add,
                                            std::make_unique<IdentifierExpression>("x", loc),
@@ -224,11 +250,14 @@ int main() {
   using noria::ast::BinaryExpression;
   using noria::ast::BinaryOperator;
   using noria::ast::BoolLiteral;
+  using noria::ast::BreakStatement;
   using noria::ast::CallExpression;
   using noria::ast::CastExpression;
+  using noria::ast::ContinueStatement;
   using noria::ast::ExpressionStatement;
   using noria::ast::FieldAccessExpression;
   using noria::ast::FloatLiteral;
+  using noria::ast::ForStatement;
   using noria::ast::IdentifierExpression;
   using noria::ast::IfStatement;
   using noria::ast::IndexExpression;
@@ -277,6 +306,10 @@ int main() {
                           std::vector<std::unique_ptr<noria::ast::Statement>>{}, loc);
   WhileStatement whileStatement(std::make_unique<BoolLiteral>(true, loc),
                                 std::vector<std::unique_ptr<noria::ast::Statement>>{}, loc);
+  ForStatement forStatement(nullptr, nullptr, nullptr,
+                            std::vector<std::unique_ptr<noria::ast::Statement>>{}, loc);
+  BreakStatement breakStatement(loc);
+  ContinueStatement continueStatement(loc);
   AssignmentStatement assignmentStatement(std::make_unique<IdentifierExpression>("a", loc),
                                           std::make_unique<IntegerLiteral>(1, loc), loc);
   ExpressionStatement expressionStatement(std::make_unique<IntegerLiteral>(1, loc), loc);
@@ -298,6 +331,9 @@ int main() {
   letStatement.accept(counter);
   ifStatement.accept(counter);
   whileStatement.accept(counter);
+  forStatement.accept(counter);
+  breakStatement.accept(counter);
+  continueStatement.accept(counter);
   assignmentStatement.accept(counter);
   expressionStatement.accept(counter);
 
@@ -357,6 +393,12 @@ int main() {
   expectLabel(output, "Return", "printAst contains Return");
   expectLabel(output, "Unary -", "printAst contains Unary -");
   expectLabel(output, "Binary +", "printAst contains Binary +");
+  expectLabel(output, "For\n", "printAst contains For");
+  expectLabel(output, "Init\n", "printAst contains the for Init clause");
+  expectLabel(output, "Let i: i32", "printAst prints the for initializer");
+  expectLabel(output, "Step\n", "printAst contains the for Step clause");
+  expectLabel(output, "Continue\n", "printAst contains Continue");
+  expectLabel(output, "Break\n", "printAst contains Break");
 
   if (failures != 0) {
     std::cerr << failures << " visitor smoke test failure(s)\n";

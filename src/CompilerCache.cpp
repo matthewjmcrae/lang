@@ -148,6 +148,30 @@ namespace noria {
         }
       }
 
+      void visit(const ast::ForStatement& node) override {
+        result_ = sizeof(node) + stringWeight(node.location.file);
+        if (node.init) {
+          result_ += statementWeight(*node.init);
+        }
+        if (node.condition) {
+          result_ += expressionWeight(*node.condition);
+        }
+        if (node.step) {
+          result_ += statementWeight(*node.step);
+        }
+        for (const auto& statement : node.body) {
+          result_ += sizeof(statement) + statementWeight(*statement);
+        }
+      }
+
+      void visit(const ast::BreakStatement& node) override {
+        result_ = sizeof(node) + stringWeight(node.location.file);
+      }
+
+      void visit(const ast::ContinueStatement& node) override {
+        result_ = sizeof(node) + stringWeight(node.location.file);
+      }
+
       void visit(const ast::AssignmentStatement& node) override {
         result_ = sizeof(node) + stringWeight(node.location.file) + expressionWeight(*node.lhs) +
                   expressionWeight(*node.rhs);

@@ -20,6 +20,9 @@ namespace noria::ast {
   struct LetStatement;
   struct IfStatement;
   struct WhileStatement;
+  struct ForStatement;
+  struct BreakStatement;
+  struct ContinueStatement;
   struct AssignmentStatement;
   struct ExpressionStatement;
   struct ASTNode;
@@ -48,6 +51,9 @@ namespace noria::ast {
     virtual void visit(const LetStatement& node) = 0;
     virtual void visit(const IfStatement& node) = 0;
     virtual void visit(const WhileStatement& node) = 0;
+    virtual void visit(const ForStatement& node) = 0;
+    virtual void visit(const BreakStatement& node) = 0;
+    virtual void visit(const ContinueStatement& node) = 0;
     virtual void visit(const AssignmentStatement& node) = 0;
     virtual void visit(const ExpressionStatement& node) = 0;
   };
@@ -76,6 +82,9 @@ namespace noria::ast {
     virtual void visit(LetStatement& node) = 0;
     virtual void visit(IfStatement& node) = 0;
     virtual void visit(WhileStatement& node) = 0;
+    virtual void visit(ForStatement& node) = 0;
+    virtual void visit(BreakStatement& node) = 0;
+    virtual void visit(ContinueStatement& node) = 0;
     virtual void visit(AssignmentStatement& node) = 0;
     virtual void visit(ExpressionStatement& node) = 0;
   };

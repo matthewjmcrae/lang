@@ -90,6 +90,43 @@ namespace noria {
         printBlock("Body", node.body, out_, indent_ + 1);
       }
 
+      void visit(const ast::ForStatement& node) override {
+        printIndent(out_, indent_);
+        out_ << "For\n";
+
+        // An omitted clause prints nothing, so the heading tells which clauses were written.
+        if (node.init) {
+          printIndent(out_, indent_ + 1);
+          out_ << "Init\n";
+          AstPrintVisitor initVisitor(out_, indent_ + 2);
+          node.init->accept(initVisitor);
+        }
+        if (node.condition) {
+          printIndent(out_, indent_ + 1);
+          out_ << "Condition\n";
+          AstPrintVisitor conditionVisitor(out_, indent_ + 2);
+          node.condition->accept(conditionVisitor);
+        }
+        if (node.step) {
+          printIndent(out_, indent_ + 1);
+          out_ << "Step\n";
+          AstPrintVisitor stepVisitor(out_, indent_ + 2);
+          node.step->accept(stepVisitor);
+        }
+
+        printBlock("Body", node.body, out_, indent_ + 1);
+      }
+
+      void visit(const ast::BreakStatement&) override {
+        printIndent(out_, indent_);
+        out_ << "Break\n";
+      }
+
+      void visit(const ast::ContinueStatement&) override {
+        printIndent(out_, indent_);
+        out_ << "Continue\n";
+      }
+
       void visit(const ast::IntegerLiteral& node) override {
         printIndent(out_, indent_);
         out_ << "Integer " << node.value << "\n";

@@ -267,6 +267,40 @@ namespace noria::ast {
     std::vector<std::unique_ptr<Statement>> body;
   };
 
+  // `for init; condition; step { body }`. Each clause may be absent (null). The parser only builds
+  // a `LetStatement` or `AssignmentStatement` as `init`, and an `AssignmentStatement` or
+  // `ExpressionStatement` as `step`. A null condition means the loop runs until `break` or `return`.
+  // This cannot be rewritten as a `while`, because `continue` must run `step`.
+  struct ForStatement final : Statement {
+    ForStatement(std::unique_ptr<Statement> init, std::unique_ptr<Expression> condition,
+                 std::unique_ptr<Statement> step, std::vector<std::unique_ptr<Statement>> body,
+                 SourceLocation location)
+        : Statement(location), init(std::move(init)), condition(std::move(condition)),
+          step(std::move(step)), body(std::move(body)) {}
+
+    void accept(AstVisitor& visitor) const override { visitor.visit(*this); }
+    void accept(AstMutator& visitor) override { visitor.visit(*this); }
+
+    std::unique_ptr<Statement> init;
+    std::unique_ptr<Expression> condition;
+    std::unique_ptr<Statement> step;
+    std::vector<std::unique_ptr<Statement>> body;
+  };
+
+  struct BreakStatement final : Statement {
+    explicit BreakStatement(SourceLocation location) : Statement(location) {}
+
+    void accept(AstVisitor& visitor) const override { visitor.visit(*this); }
+    void accept(AstMutator& visitor) override { visitor.visit(*this); }
+  };
+
+  struct ContinueStatement final : Statement {
+    explicit ContinueStatement(SourceLocation location) : Statement(location) {}
+
+    void accept(AstVisitor& visitor) const override { visitor.visit(*this); }
+    void accept(AstMutator& visitor) override { visitor.visit(*this); }
+  };
+
   struct AssignmentStatement final : Statement {
     AssignmentStatement(std::unique_ptr<Expression> lhs, std::unique_ptr<Expression> rhs,
                         SourceLocation location)

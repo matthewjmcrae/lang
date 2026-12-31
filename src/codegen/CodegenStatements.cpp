@@ -223,6 +223,18 @@ namespace noria::codegen_detail {
     returned_ = false;
   }
 
+  void StatementEmitter::StatementVisitor::visit(const ast::ForStatement&) {
+    throw CompileError("codegen: 'for' loops are not implemented yet");
+  }
+
+  void StatementEmitter::StatementVisitor::visit(const ast::BreakStatement&) {
+    throw CompileError("codegen: 'break' is not implemented yet");
+  }
+
+  void StatementEmitter::StatementVisitor::visit(const ast::ContinueStatement&) {
+    throw CompileError("codegen: 'continue' is not implemented yet");
+  }
+
   void
   StatementEmitter::StatementVisitor::visit(const ast::ExpressionStatement& expressionStatement) {
     const Value value =

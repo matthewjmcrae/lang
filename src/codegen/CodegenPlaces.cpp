@@ -89,6 +89,15 @@ namespace noria::codegen_detail {
   void PlaceEmitter::PlaceVisitor::visit(const ast::WhileStatement&) {
     throw CompileError("codegen: invalid assignment target");
   }
+  void PlaceEmitter::PlaceVisitor::visit(const ast::ForStatement&) {
+    throw CompileError("codegen: invalid assignment target");
+  }
+  void PlaceEmitter::PlaceVisitor::visit(const ast::BreakStatement&) {
+    throw CompileError("codegen: invalid assignment target");
+  }
+  void PlaceEmitter::PlaceVisitor::visit(const ast::ContinueStatement&) {
+    throw CompileError("codegen: invalid assignment target");
+  }
   void PlaceEmitter::PlaceVisitor::visit(const ast::AssignmentStatement&) {
     throw CompileError("codegen: invalid assignment target");
   }
