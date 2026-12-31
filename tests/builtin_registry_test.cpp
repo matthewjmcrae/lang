@@ -130,7 +130,7 @@ int main() {
   expect(rtByteOffsetDescriptor->parameters[1] == TypeKind::I32, "__rt_byte_offset bytes kind");
   expect(rtByteOffsetDescriptor->returnKind == TypeKind::RawPtr, "__rt_byte_offset return kind");
 
-  expect(lookupBuiltin("read_char") == nullptr, "read_char is not a builtin");
+  expect(lookupBuiltin("not_a_builtin") == nullptr, "an unknown name is not a builtin");
   expect(lookupBuiltin("") == nullptr, "empty name is not a builtin");
 
   for (std::size_t index{}; index < builtinSignatures.size(); ++index) {

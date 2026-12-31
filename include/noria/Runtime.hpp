@@ -48,9 +48,10 @@ namespace noria::runtime {
 #endif
   }
 
-  constexpr std::array<std::string_view, 11> runtimeDeclarations = {
+  constexpr std::array<std::string_view, 12> runtimeDeclarations = {
       "declare i32 @printf(ptr, ...)\n",
       "declare i32 @putchar(i32)\n",
+      "declare i32 @getchar()\n",
       "declare double @llvm.sqrt.f64(double)\n",
       "declare double @llvm.pow.f64(double, double)\n",
       "declare i64 @strlen(ptr)\n",
@@ -62,11 +63,16 @@ namespace noria::runtime {
       "declare ptr @strcat(ptr, ptr)\n",
   };
 
-  constexpr std::array<std::string_view, 3> runtimeGlobals = {
+  constexpr std::array<std::string_view, 5> runtimeGlobals = {
       "@.fmt.float = private unnamed_addr constant [3 x i8] c\"%g\\00\"\n",
       "@.fmt.str = private unnamed_addr constant [3 x i8] c\"%s\\00\"\n",
       "@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } "
       "{ i32 -1, [18 x i8] c\"allocation failed\\00\" }\n",
+      "@.noria.read_line.nul = private unnamed_addr constant { i32, [29 x i8] } "
+      "{ i32 -1, [29 x i8] c\"read_line: NUL byte in input\\00\" }\n",
+      // One byte of stdin lookahead: -2 when nothing is held, -1 once stdin has ended, and
+      // otherwise the byte that input_done() read ahead.
+      "@.noria.stdin.peek = internal global i32 -2\n",
   };
 
   constexpr std::string_view runtimeDefinitions =
@@ -156,6 +162,100 @@ namespace noria::runtime {
       "  %raw = load i32, ptr %hash\n"
       "  %masked = and i32 %raw, 2147483647\n"
       "  ret i32 %masked\n"
+      "}\n\n"
+      "define i32 @noria_read_char() {\n"
+      "entry:\n"
+      "  %held = load i32, ptr @.noria.stdin.peek\n"
+      "  %nothing_held = icmp eq i32 %held, -2\n"
+      "  br i1 %nothing_held, label %read, label %take\n"
+      "take:\n"
+      "  %ended = icmp eq i32 %held, -1\n"
+      "  br i1 %ended, label %done, label %consume\n"
+      "consume:\n"
+      "  store i32 -2, ptr @.noria.stdin.peek\n"
+      "  br label %done\n"
+      "read:\n"
+      "  %c = call i32 @getchar()\n"
+      "  %eof = icmp slt i32 %c, 0\n"
+      "  br i1 %eof, label %mark_end, label %done\n"
+      "mark_end:\n"
+      "  store i32 -1, ptr @.noria.stdin.peek\n"
+      "  br label %done\n"
+      "done:\n"
+      "  %result = phi i32 [ -1, %take ], [ %held, %consume ], [ %c, %read ], [ -1, %mark_end ]\n"
+      "  ret i32 %result\n"
+      "}\n\n"
+      "define i1 @noria_input_done() {\n"
+      "entry:\n"
+      "  %held = load i32, ptr @.noria.stdin.peek\n"
+      "  %nothing_held = icmp eq i32 %held, -2\n"
+      "  br i1 %nothing_held, label %read, label %done\n"
+      "read:\n"
+      "  %c = call i32 @getchar()\n"
+      "  %eof = icmp slt i32 %c, 0\n"
+      "  %ahead = select i1 %eof, i32 -1, i32 %c\n"
+      "  store i32 %ahead, ptr @.noria.stdin.peek\n"
+      "  br label %done\n"
+      "done:\n"
+      "  %next = phi i32 [ %held, %entry ], [ %ahead, %read ]\n"
+      "  %ended = icmp eq i32 %next, -1\n"
+      "  ret i1 %ended\n"
+      "}\n\n"
+      // read_line: a heap str (4-byte tag, bytes, NUL) that doubles its buffer as the line
+      // grows. %cap counts the bytes after the tag.
+      "define ptr @noria_read_line() {\n"
+      "entry:\n"
+      "  %first = call ptr @malloc(i64 68)\n"
+      "  %first_null = icmp eq ptr %first, null\n"
+      "  br i1 %first_null, label %alloc_fail, label %init\n"
+      "init:\n"
+      "  store i32 1, ptr %first\n"
+      "  br label %next\n"
+      "next:\n"
+      "  %buf = phi ptr [ %first, %init ], [ %room, %append ]\n"
+      "  %cap = phi i64 [ 64, %init ], [ %room_cap, %append ]\n"
+      "  %len = phi i64 [ 0, %init ], [ %len1, %append ]\n"
+      "  %c = call i32 @noria_read_char()\n"
+      "  %ended = icmp eq i32 %c, -1\n"
+      "  %newline = icmp eq i32 %c, 10\n"
+      "  %stop = or i1 %ended, %newline\n"
+      "  br i1 %stop, label %finish, label %check_nul\n"
+      "check_nul:\n"
+      "  %nul = icmp eq i32 %c, 0\n"
+      "  br i1 %nul, label %nul_fail, label %fit\n"
+      "fit:\n"
+      "  %needed = add i64 %len, 2\n"
+      "  %full = icmp ugt i64 %needed, %cap\n"
+      "  br i1 %full, label %grow, label %append\n"
+      "grow:\n"
+      "  %cap2 = mul i64 %cap, 2\n"
+      "  %size2 = add i64 %cap2, 4\n"
+      "  %bigger = call ptr @realloc(ptr %buf, i64 %size2)\n"
+      "  %bigger_null = icmp eq ptr %bigger, null\n"
+      "  br i1 %bigger_null, label %alloc_fail, label %append\n"
+      "append:\n"
+      "  %room = phi ptr [ %buf, %fit ], [ %bigger, %grow ]\n"
+      "  %room_cap = phi i64 [ %cap, %fit ], [ %cap2, %grow ]\n"
+      "  %at = add i64 %len, 4\n"
+      "  %slot = getelementptr i8, ptr %room, i64 %at\n"
+      "  %byte = trunc i32 %c to i8\n"
+      "  store i8 %byte, ptr %slot\n"
+      "  %len1 = add i64 %len, 1\n"
+      "  br label %next\n"
+      "finish:\n"
+      "  %end_at = add i64 %len, 4\n"
+      "  %end = getelementptr i8, ptr %buf, i64 %end_at\n"
+      "  store i8 0, ptr %end\n"
+      "  %bytes = getelementptr i8, ptr %buf, i64 4\n"
+      "  ret ptr %bytes\n"
+      "nul_fail:\n"
+      "  call void @__noria.rt.trap(ptr getelementptr inbounds "
+      "({ i32, [29 x i8] }, ptr @.noria.read_line.nul, i32 0, i32 1))\n"
+      "  unreachable\n"
+      "alloc_fail:\n"
+      "  call void @__noria.rt.trap(ptr getelementptr inbounds "
+      "({ i32, [18 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1))\n"
+      "  unreachable\n"
       "}\n\n"
       "define void @__noria.rt.drop_str(ptr %bytes) {\n"
       "entry:\n"

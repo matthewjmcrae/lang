@@ -29,7 +29,7 @@ namespace noria::codegen_detail {
   }
 
   std::optional<BuiltinEmitter::BuiltinFn> BuiltinEmitter::builtinEmitterFor(BuiltinId id) const {
-    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 24> emitters{{
+    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 27> emitters{{
         {BuiltinId::Println, &BuiltinEmitter::emitPrintlnBuiltin},
         {BuiltinId::Print, &BuiltinEmitter::emitPrintBuiltin},
         {BuiltinId::PrintInt, &BuiltinEmitter::emitPrintIntBuiltin},
@@ -38,6 +38,9 @@ namespace noria::codegen_detail {
         {BuiltinId::Sqrt, &BuiltinEmitter::emitSqrtBuiltin},
         {BuiltinId::Pow, &BuiltinEmitter::emitPowBuiltin},
         {BuiltinId::Len, &BuiltinEmitter::emitLenBuiltin},
+        {BuiltinId::ReadChar, &BuiltinEmitter::emitReadCharBuiltin},
+        {BuiltinId::ReadLine, &BuiltinEmitter::emitReadLineBuiltin},
+        {BuiltinId::InputDone, &BuiltinEmitter::emitInputDoneBuiltin},
         {BuiltinId::RtAlloc, &BuiltinEmitter::emitRtAllocBuiltin},
         {BuiltinId::RtRealloc, &BuiltinEmitter::emitRtReallocBuiltin},
         {BuiltinId::RtRelease, &BuiltinEmitter::emitRtReleaseBuiltin},
@@ -152,6 +155,31 @@ namespace noria::codegen_detail {
     emitter.line(result + " = trunc i64 " + length + " to i32");
     ownership_.emitReleaseIfOwned(argument, emitter, context);
     return Value{result, Type::i32()};
+  }
+
+  Value BuiltinEmitter::emitReadCharBuiltin(const ast::CallExpression&, IREmitter& emitter,
+                                            FunctionCodegenContext&,
+                                            const ExpressionEmitter&) const {
+    const std::string result = emitter.freshTemp();
+    emitter.line(result + " = call i32 @noria_read_char()");
+    return Value{result, Type::i32()};
+  }
+
+  Value BuiltinEmitter::emitReadLineBuiltin(const ast::CallExpression&, IREmitter& emitter,
+                                            FunctionCodegenContext&,
+                                            const ExpressionEmitter&) const {
+    const std::string result = emitter.freshTemp();
+    emitter.line(result + " = call ptr @noria_read_line()");
+    // Every line is a new heap string, so the caller owns it.
+    return Value{result, Type::str(), true};
+  }
+
+  Value BuiltinEmitter::emitInputDoneBuiltin(const ast::CallExpression&, IREmitter& emitter,
+                                             FunctionCodegenContext&,
+                                             const ExpressionEmitter&) const {
+    const std::string result = emitter.freshTemp();
+    emitter.line(result + " = call i1 @noria_input_done()");
+    return Value{result, Type::boolean()};
   }
 
   Value BuiltinEmitter::emitRtAllocBuiltin(const ast::CallExpression& call, IREmitter& emitter,

@@ -21,6 +21,9 @@ namespace noria {
     Sqrt,
     Pow,
     Len,
+    ReadChar,
+    ReadLine,
+    InputDone,
     RtAlloc,
     RtRealloc,
     RtRelease,
@@ -53,7 +56,7 @@ namespace noria {
     MismatchStyle style;
   };
 
-  inline constexpr std::array<BuiltinSignature, 24> builtinSignatures{{
+  inline constexpr std::array<BuiltinSignature, 27> builtinSignatures{{
       {BuiltinId::Print,
        "print",
        Visibility::Public,
@@ -109,6 +112,30 @@ namespace noria {
        1,
        {TypeKind::Str, TypeKind::Void, TypeKind::Void},
        TypeKind::I32,
+       MismatchStyle::PerArgument},
+      // The next byte of stdin as 0..255, or -1 once stdin has ended.
+      {BuiltinId::ReadChar,
+       "read_char",
+       Visibility::Public,
+       0,
+       {TypeKind::Void, TypeKind::Void, TypeKind::Void},
+       TypeKind::I32,
+       MismatchStyle::PerArgument},
+      // The next line of stdin without its newline, or "" once stdin has ended.
+      {BuiltinId::ReadLine,
+       "read_line",
+       Visibility::Public,
+       0,
+       {TypeKind::Void, TypeKind::Void, TypeKind::Void},
+       TypeKind::Str,
+       MismatchStyle::PerArgument},
+      // Whether stdin has ended. It looks one byte ahead, so it waits for input on a terminal.
+      {BuiltinId::InputDone,
+       "input_done",
+       Visibility::Public,
+       0,
+       {TypeKind::Void, TypeKind::Void, TypeKind::Void},
+       TypeKind::Bool,
        MismatchStyle::PerArgument},
       {BuiltinId::RtAlloc,
        "__rt_alloc",
