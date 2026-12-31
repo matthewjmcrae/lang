@@ -29,7 +29,7 @@ namespace noria::codegen_detail {
   }
 
   std::optional<BuiltinEmitter::BuiltinFn> BuiltinEmitter::builtinEmitterFor(BuiltinId id) const {
-    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 26> emitters{{
+    static constexpr std::array<std::pair<BuiltinId, BuiltinFn>, 27> emitters{{
         {BuiltinId::Println, &BuiltinEmitter::emitPrintlnBuiltin},
         {BuiltinId::Print, &BuiltinEmitter::emitPrintBuiltin},
         {BuiltinId::PrintInt, &BuiltinEmitter::emitPrintIntBuiltin},
@@ -38,6 +38,7 @@ namespace noria::codegen_detail {
         {BuiltinId::Sqrt, &BuiltinEmitter::emitSqrtBuiltin},
         {BuiltinId::Pow, &BuiltinEmitter::emitPowBuiltin},
         {BuiltinId::Len, &BuiltinEmitter::emitLenBuiltin},
+        {BuiltinId::ParseInt, &BuiltinEmitter::emitParseIntBuiltin},
         {BuiltinId::Assert, &BuiltinEmitter::emitAssertBuiltin},
         {BuiltinId::Invalid, &BuiltinEmitter::emitInvalidBuiltin},
         {BuiltinId::RtAlloc, &BuiltinEmitter::emitRtAllocBuiltin},
@@ -154,6 +155,20 @@ namespace noria::codegen_detail {
     emitter.line(result + " = trunc i64 " + length + " to i32");
     ownership_.emitReleaseIfOwned(argument, emitter, context);
     return Value{result, Type::i32()};
+  }
+
+  Value BuiltinEmitter::emitParseIntBuiltin(const ast::CallExpression& call, IREmitter& emitter,
+                                            FunctionCodegenContext& context,
+                                            const ExpressionEmitter& expressions) const {
+    const Value argument = expressions.generateRvalue(
+        *call.arguments[0], emitter, context, std::nullopt, LLVMGenerator::OwnershipMode::Borrow);
+    const std::string result = emitter.freshTemp();
+    emitter.line(result + " = call { i1, i32 } @noria_parse_int(ptr " + argument.text + ")");
+    // Released before the split, so a `?` that returns from there leaves nothing behind.
+    ownership_.emitReleaseIfOwned(argument, emitter, context);
+    const std::string value =
+        expressions.splitInvalidInputResult(call, Type::i32(), result, emitter, context);
+    return Value{value, Type::i32()};
   }
 
   Value BuiltinEmitter::emitRtAllocBuiltin(const ast::CallExpression& call, IREmitter& emitter,

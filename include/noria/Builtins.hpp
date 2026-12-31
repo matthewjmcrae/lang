@@ -21,6 +21,7 @@ namespace noria {
     Sqrt,
     Pow,
     Len,
+    ParseInt,
     Assert,
     Invalid,
     RtAlloc,
@@ -53,9 +54,12 @@ namespace noria {
     std::array<TypeKind, 3> parameters;
     TypeKind returnKind;
     MismatchStyle style;
+    // The caller must check or propagate the result, as for a user function that can return
+    // INVALID_INPUT.
+    bool canReturnInvalidInput = false;
   };
 
-  inline constexpr std::array<BuiltinSignature, 26> builtinSignatures{{
+  inline constexpr std::array<BuiltinSignature, 27> builtinSignatures{{
       {BuiltinId::Print,
        "print",
        Visibility::Public,
@@ -112,6 +116,16 @@ namespace noria {
        {TypeKind::Str, TypeKind::Void, TypeKind::Void},
        TypeKind::I32,
        MismatchStyle::PerArgument},
+      // INVALID_INPUT when the text is not an optional '-' followed by decimal digits, or the
+      // number does not fit in an i32.
+      {BuiltinId::ParseInt,
+       "parse_int",
+       Visibility::Public,
+       1,
+       {TypeKind::Str, TypeKind::Void, TypeKind::Void},
+       TypeKind::I32,
+       MismatchStyle::PerArgument,
+       true},
       // Only valid inside a `test`; a failure is reported and the test keeps running.
       {BuiltinId::Assert,
        "assert",

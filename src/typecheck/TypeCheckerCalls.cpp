@@ -22,7 +22,7 @@ namespace noria {
     state_.calls_.requireTestCallRules(call);
 
     if (const BuiltinSignature* descriptor = lookupBuiltin(call.callee)) {
-      state_.calls_.requireInvalidInputHandled(call, false);
+      state_.calls_.requireInvalidInputHandled(call, descriptor->canReturnInvalidInput);
       result_ = state_.calls_.checkBuiltinCall(state_, call, *descriptor);
       return;
     }
