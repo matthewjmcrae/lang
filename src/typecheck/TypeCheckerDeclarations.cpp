@@ -7,10 +7,10 @@
 #include "noria/SemanticTables.hpp"
 
 #include "TypeCheckerSupport.hpp"
+#include <cstdint>
 #include <algorithm>
 #include <limits>
 #include <optional>
-#include <sstream>
 #include <unordered_map>
 #include <unordered_set>
 

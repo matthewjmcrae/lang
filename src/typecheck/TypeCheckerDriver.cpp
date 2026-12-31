@@ -8,9 +8,9 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
+#include <cstdint>
 #include <limits>
 #include <optional>
-#include <sstream>
 #include <unordered_map>
 #include <unordered_set>
 #include <utility>
