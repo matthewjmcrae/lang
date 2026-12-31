@@ -47,9 +47,11 @@ namespace noria {
   Type StructChecker::checkGenericStructLiteral(ExpressionChecker& expressions,
                                                 const ast::StructLiteral& literal,
                                                 const ast::StructDecl& templated) {
+    const bool inferTypeArgs = literal.typeArgs.empty();
     std::vector<Type> typeArgs = literal.typeArgs;
-    if (typeArgs.empty()) {
-      typeArgs = inferStructLiteralTypeArgs(expressions, literal, templated);
+    std::unordered_map<std::string, Type> inferredFieldTypes;
+    if (inferTypeArgs) {
+      typeArgs = inferStructLiteralTypeArgs(expressions, literal, templated, inferredFieldTypes);
     } else if (typeArgs.size() != templated.typeParams.size()) {
       std::ostringstream out;
       out << "struct '" << literal.structName << "' expects " << templated.typeParams.size()
@@ -64,14 +66,19 @@ namespace noria {
     relations_.recordStructSpecialization(literal.structName, typeArgs, literal.location);
     const StructInfo structInfo =
         resolveStructInfo(Type::structType(literal.structName, typeArgs), literal.location);
+    if (inferTypeArgs) {
+      // Inference already checked every field value. Checking them again would repeat the work
+      // for each nested literal, doubling it per level, so compare the types it found instead.
+      requireStructLiteralComplete(literal, structInfo, inferredFieldTypes);
+      return Type::structType(literal.structName, std::move(typeArgs));
+    }
     return checkConcreteStructLiteral(expressions, literal, structInfo, typeArgs);
   }
 
-  std::vector<Type> StructChecker::inferStructLiteralTypeArgs(ExpressionChecker& expressions,
-                                                               const ast::StructLiteral& literal,
-                                                               const ast::StructDecl& templated) {
+  std::vector<Type> StructChecker::inferStructLiteralTypeArgs(
+      ExpressionChecker& expressions, const ast::StructLiteral& literal,
+      const ast::StructDecl& templated, std::unordered_map<std::string, Type>& provided) {
     std::unordered_map<std::string, Type> bindings;
-    std::unordered_map<std::string, Type> provided;
 
     // Infer generic struct arguments from provided field values before resolving concrete fields.
     for (const auto& field : literal.fields) {
@@ -234,16 +241,21 @@ namespace noria {
 
   void StructChecker::checkStructAcyclic(const std::string& structName,
                                        SourceLocation location) const {
+    // Three-colour DFS: structs on `stack` are being walked, structs in `finished` were fully
+    // walked without reaching a cycle, and the rest are unvisited. Skipping finished structs walks
+    // a struct reached by several paths once, not once per path.
     std::vector<const std::string*> stack;
-    std::unordered_set<std::string> visiting;
+    std::vector<const std::string*> finished;
 
     const auto visitStruct = [&](const auto& visitStructRef, const std::string& name) -> void {
       if (!environment().structs.contains(name)) {
         return;
       }
 
-      if (!visiting.insert(name).second)
+      if (std::any_of(finished.begin(), finished.end(),
+                      [&](const std::string* finishedName) { return *finishedName == name; })) {
         return;
+      }
 
       stack.push_back(&name);
       if (stack.size() > environment().structs.size()) {
@@ -265,7 +277,7 @@ namespace noria {
       }
 
       stack.pop_back();
-      visiting.erase(name);
+      finished.push_back(&name);
     };
 
     visitStruct(visitStruct, structName);

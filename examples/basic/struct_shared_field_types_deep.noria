@@ -1,0 +1,171 @@
+// Regression for #91: each struct reaches the next through two fields. A struct-cycle check
+// that walks every path separately takes about 2^33 steps from Level0 alone and does not
+// finish within the end-to-end test timeout. Each struct must be walked once.
+
+struct Level0 {
+  left: Level1;
+  right: Level1;
+}
+
+struct Level1 {
+  left: Level2;
+  right: Level2;
+}
+
+struct Level2 {
+  left: Level3;
+  right: Level3;
+}
+
+struct Level3 {
+  left: Level4;
+  right: Level4;
+}
+
+struct Level4 {
+  left: Level5;
+  right: Level5;
+}
+
+struct Level5 {
+  left: Level6;
+  right: Level6;
+}
+
+struct Level6 {
+  left: Level7;
+  right: Level7;
+}
+
+struct Level7 {
+  left: Level8;
+  right: Level8;
+}
+
+struct Level8 {
+  left: Level9;
+  right: Level9;
+}
+
+struct Level9 {
+  left: Level10;
+  right: Level10;
+}
+
+struct Level10 {
+  left: Level11;
+  right: Level11;
+}
+
+struct Level11 {
+  left: Level12;
+  right: Level12;
+}
+
+struct Level12 {
+  left: Level13;
+  right: Level13;
+}
+
+struct Level13 {
+  left: Level14;
+  right: Level14;
+}
+
+struct Level14 {
+  left: Level15;
+  right: Level15;
+}
+
+struct Level15 {
+  left: Level16;
+  right: Level16;
+}
+
+struct Level16 {
+  left: Level17;
+  right: Level17;
+}
+
+struct Level17 {
+  left: Level18;
+  right: Level18;
+}
+
+struct Level18 {
+  left: Level19;
+  right: Level19;
+}
+
+struct Level19 {
+  left: Level20;
+  right: Level20;
+}
+
+struct Level20 {
+  left: Level21;
+  right: Level21;
+}
+
+struct Level21 {
+  left: Level22;
+  right: Level22;
+}
+
+struct Level22 {
+  left: Level23;
+  right: Level23;
+}
+
+struct Level23 {
+  left: Level24;
+  right: Level24;
+}
+
+struct Level24 {
+  left: Level25;
+  right: Level25;
+}
+
+struct Level25 {
+  left: Level26;
+  right: Level26;
+}
+
+struct Level26 {
+  left: Level27;
+  right: Level27;
+}
+
+struct Level27 {
+  left: Level28;
+  right: Level28;
+}
+
+struct Level28 {
+  left: Level29;
+  right: Level29;
+}
+
+struct Level29 {
+  left: Level30;
+  right: Level30;
+}
+
+struct Level30 {
+  left: Level31;
+  right: Level31;
+}
+
+struct Level31 {
+  left: Level32;
+  right: Level32;
+}
+
+struct Level32 {
+  value: i32;
+}
+
+fn main() -> i32 {
+  return 0;
+}
