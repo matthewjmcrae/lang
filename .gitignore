@@ -37,6 +37,8 @@ test-output/
 *.profdata
 
 /tests/fuzz/
+
+# Sketches of features that aren't implemented yet: kept locally, not in the repo
 /examples/future/
 
 # IR baseline is committed on purpose (see tests/ir_baseline.sh)
