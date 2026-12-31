@@ -8,6 +8,7 @@
 #include <string>
 #include <string_view>
 #include <unordered_set>
+#include <utility>
 #include <vector>
 
 namespace noria {
@@ -23,6 +24,22 @@ namespace noria {
       std::string name;
       Type type;
       SourceLocation location;
+    };
+
+    // Gives a piece of parser state a new value for the guard's scope, and puts the old value
+    // back when the scope exits, including when a CompileError unwinds through it.
+    template <typename State> class [[nodiscard]] StateGuard {
+    public:
+      StateGuard(State& state, State scopedValue)
+          : state_(state), savedValue_(std::exchange(state, std::move(scopedValue))) {}
+      ~StateGuard() { state_ = std::move(savedValue_); }
+
+      StateGuard(const StateGuard&) = delete;
+      StateGuard& operator=(const StateGuard&) = delete;
+
+    private:
+      State& state_;
+      State savedValue_;
     };
 
     const Token& peek(std::size_t offset = 0) const;
