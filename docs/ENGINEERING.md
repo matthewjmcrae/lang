@@ -54,6 +54,8 @@ host clang ──► final native link (or direct IR compilation fallback)
 | Code generator | Lower checked AST, runtime checks, ownership, and layouts to LLVM | Emitted functions have explicit terminators and managed paths carry correct clone/drop behavior |
 | CLI/toolchain | File I/O, executable/stdlib discovery, `opt`, `llc`, native linking | Front-end logic remains callable without subprocesses through `compileSource()`; native linking uses an explicit host target triple |
 
+A stage that finds one of these invariants broken calls `internalError()` from `include/noria/Diagnostic.hpp`. It throws a `CompileError` reading `<stage>: internal error: <message>`, so compiler bugs are reported in one recognizable form rather than as user diagnostics or standard-library exceptions.
+
 The compiler facade in `include/noria/Compiler.hpp` exposes `StopAfter::Tokens`, `StopAfter::Ast`, `StopAfter::Typed`, and `StopAfter::Ir` checkpoints. This separation is useful in two ways: the CLI is a thin integration layer, and C++ tests can exercise the compiler in memory without writing files or launching the binary.
 
 ## Architectural decisions
