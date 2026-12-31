@@ -2,7 +2,6 @@
 
 #include "noria/Diagnostic.hpp"
 
-#include <cstddef>
 #include <memory>
 #include <optional>
 #include <string>
@@ -230,7 +229,7 @@ namespace noria {
     }
 
     const Token& start = peek();
-    const std::size_t savedIndex = index_;
+    const Position saved = currentPosition();
     auto lhs = parsePostfix();
     if (peek().kind == TokenKind::Equal) {
       advance();
@@ -240,7 +239,7 @@ namespace noria {
                                                         start.location);
     }
 
-    index_ = savedIndex;
+    rewind(saved);
     return nullptr;
   }
 

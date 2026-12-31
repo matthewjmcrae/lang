@@ -4,7 +4,6 @@
 #include "noria/SemanticTables.hpp"
 
 #include <charconv>
-#include <cstddef>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -358,7 +357,7 @@ namespace noria {
 
     // Generic struct literals share '<...>' syntax with comparisons, so failed type-argument
     // parsing must rewind and let the expression parser continue normally.
-    const std::size_t savedIndex = index_;
+    const Position saved = currentPosition();
     std::vector<Type> typeArgs;
     bool parsedStructLiteral = false;
     try {
@@ -372,7 +371,7 @@ namespace noria {
       return parseStructLiteralAfterName(name, std::move(typeArgs));
     }
 
-    index_ = savedIndex;
+    rewind(saved);
     return nullptr;
   }
 

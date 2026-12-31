@@ -55,6 +55,9 @@ namespace noria {
 
   // utility functions to handle traversing the input
   const Token& Parser::peek(std::size_t offset) const {
+    if (offset == 0 && splitRemainder_ != nullptr) [[unlikely]]
+      return *splitRemainder_;
+
     const auto position = index_ + offset;
 
     if (position >= tokens_.size())
@@ -67,6 +70,8 @@ namespace noria {
     const Token& current = peek();
     if (current.kind != TokenKind::End)
       ++index_;
+    // Consuming a split remainder finishes its token. A remainder is never End.
+    splitRemainder_ = nullptr;
     return current;
   }
 
@@ -85,6 +90,15 @@ namespace noria {
     std::ostringstream out;
     out << message << ", got '" << peek().text << "' (" << tokenKindName(peek().kind) << ")";
     throw CompileError(formatDiagnostic(peek().location, out.str()));
+  }
+
+  Parser::Position Parser::currentPosition() const {
+    return Position{index_, splitRemainder_};
+  }
+
+  void Parser::rewind(Position saved) {
+    index_ = saved.tokenIndex;
+    splitRemainder_ = saved.splitRemainder;
   }
 
 } // namespace noria
