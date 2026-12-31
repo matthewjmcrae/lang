@@ -115,9 +115,8 @@ namespace noria {
     inferFunctionReturnTypes(module);
 
     for (const auto& function : module.functions) {
-      if (!function.returnType) {
-        throw CompileError("typecheck: internal error: function '" + function.name +
-                           "' has an unresolved return type");
+      if (!function.returnType) [[unlikely]] {
+        internalError(DiagnosticStage::TypeCheck, unresolvedReturnTypeMessage(function.name));
       }
       requireReturnForms(function.body, *function.returnType);
     }
@@ -327,14 +326,14 @@ namespace noria {
     session().currentFunctionName.clear();
 
     if (firstNewStruct > module.structs.size() || firstNewFunction > module.functions.size()) {
-      throw CompileError("typecheck: internal error: invalid specialization frontier");
+      internalError(DiagnosticStage::TypeCheck, "invalid specialization frontier");
     }
 
     for (std::size_t index = firstNewStruct; index < module.structs.size(); ++index) {
       const ast::StructDecl& decl = module.structs[index];
-      if (!decl.typeParams.empty()) {
-        throw CompileError(
-            "typecheck: internal error: specialization frontier contains generic struct");
+      if (!decl.typeParams.empty()) [[unlikely]] {
+        internalError(DiagnosticStage::TypeCheck,
+                      "specialization frontier contains generic struct");
       }
       structs_.collectConcreteStructDecl(decl);
     }
@@ -342,13 +341,13 @@ namespace noria {
 
     for (std::size_t index = firstNewFunction; index < module.functions.size(); ++index) {
       const ast::Function& function = module.functions[index];
-      if (!function.typeParams.empty()) {
-        throw CompileError(
-            "typecheck: internal error: specialization frontier contains generic function");
+      if (!function.typeParams.empty()) [[unlikely]] {
+        internalError(DiagnosticStage::TypeCheck,
+                      "specialization frontier contains generic function");
       }
       declarations_.collectConcreteFunctionSignature(function);
-      if (!function.returnType) {
-        throw CompileError("typecheck: internal error: specialization has an unresolved return type");
+      if (!function.returnType) [[unlikely]] {
+        internalError(DiagnosticStage::TypeCheck, unresolvedReturnTypeMessage(function.name));
       }
       requireReturnForms(function.body, *function.returnType);
       requireExplicitReturn(function);
@@ -364,7 +363,7 @@ namespace noria {
                                                       std::size_t lastFunction) {
     // Requests found here are appended to the frontier's; the caller drops already-emitted ones.
     if (firstFunction > lastFunction || lastFunction > module.functions.size()) {
-      throw CompileError("typecheck: internal error: invalid specialization recheck range");
+      internalError(DiagnosticStage::TypeCheck, "invalid specialization recheck range");
     }
     environment().activeModule = &module;
     for (std::size_t index = firstFunction; index < lastFunction; ++index) {
@@ -378,9 +377,8 @@ namespace noria {
 
     session().currentFunctionName = function.name;
 
-    if (!function.returnType) {
-      throw CompileError("typecheck: internal error: function '" + function.name +
-                         "' has an unresolved return type");
+    if (!function.returnType) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, unresolvedReturnTypeMessage(function.name));
     }
 
     const bool allowInternal = declarations_.isStdlibContext();
