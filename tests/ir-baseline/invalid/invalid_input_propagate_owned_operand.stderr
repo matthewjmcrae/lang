@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_propagate_owned_operand.noria:11:10: typecheck: '?' inside a larger expression needs every value in it to be i32, f64 or bool; store the call in a local with 'let' first

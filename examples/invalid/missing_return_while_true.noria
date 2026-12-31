@@ -1,4 +1,4 @@
-fn spin() -> i32 {
+[[allvalid]] fn spin() -> i32 {
   while true {
     return 1;
   }

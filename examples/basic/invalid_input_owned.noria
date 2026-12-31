@@ -1,0 +1,77 @@
+// INVALID_INPUT from functions whose results own memory, and from a generic function. With
+// INVALID_INPUT the caller receives the return type's default value, so every path here must
+// run without leaking.
+fn greeting(name: str) -> str {
+  if len(name) == 0 {
+    return INVALID_INPUT;
+  }
+  return "hello " + name;
+}
+
+fn pair_of(value: i32) -> [i32] {
+  if value < 0 {
+    return INVALID_INPUT;
+  }
+  return [value, value];
+}
+
+fn pick<T>(first: T, second: T, index: i32) -> T {
+  if index == 0 {
+    return first;
+  }
+  if index == 1 {
+    return second;
+  }
+  return INVALID_INPUT;
+}
+
+fn shout(name: str) -> str {
+  let text = greeting(name)?;
+  return text + "!";
+}
+
+[[allvalid]] fn show(name: str) -> void {
+  let text = shout(name);
+  if INVALID(text) {
+    text = "nobody";
+  }
+  print(text);
+  println();
+  return;
+}
+
+fn main() -> i32 {
+  show("ada");
+  show("");
+
+  if INVALID(greeting("")) {
+    print("no greeting");
+    println();
+  }
+  if INVALID(pair_of(-1)) {
+    print("no pair");
+    println();
+  }
+
+  let pair = pair_of(7);
+  if INVALID(pair) {
+    return 1;
+  }
+  print_int(pair[0] + pair[1]);
+  println();
+
+  let number = pick(10, 20, 1);
+  if INVALID(number) {
+    number = -1;
+  }
+  print_int(number);
+  println();
+
+  let word = pick("left", "right", 5);
+  if INVALID(word) {
+    word = "neither";
+  }
+  print(word);
+  println();
+  return 0;
+}

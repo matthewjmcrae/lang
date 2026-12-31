@@ -1,4 +1,4 @@
-fn make() -> str {
+[[allvalid]] fn make() -> str {
   return "hi" + "!";
 }
 

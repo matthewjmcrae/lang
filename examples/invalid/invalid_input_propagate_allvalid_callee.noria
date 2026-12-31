@@ -1,0 +1,15 @@
+[[allvalid]] fn add(a: i32, b: i32) -> i32 {
+  return a + b;
+}
+
+// `?` needs a call that can return INVALID_INPUT; `add` cannot.
+fn add_checked(a: i32, b: i32) -> i32 {
+  if a < 0 {
+    return INVALID_INPUT;
+  }
+  return add(a, b)?;
+}
+
+fn main() -> i32 {
+  return 0;
+}

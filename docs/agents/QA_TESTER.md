@@ -47,12 +47,14 @@ Check your program against this list before you run it:
 - No implicit conversions. `1 + 2.0` is invalid. The only casts are `i32 as f64`, `f64 as i32`, `i32 as bool` and `bool as i32`.
 - `if` and `while` conditions must be `bool`. `if x {` with an `i32` `x` is invalid.
 - Names are case-insensitive: `Total` and `total` are the same name.
-- You cannot declare a function named after a builtin (`print`, `print_int`, `print_float`, `print_char`, `println`, `len`, `sqrt`, `pow`).
+- You cannot declare a function named after a builtin (`print`, `print_int`, `print_float`, `print_char`, `println`, `len`, `sqrt`, `pow`, `invalid`).
 - An import must list every name you use from that module, including the type: `import std::sequence::{Sequence, sequence_new, sequence_push};`.
 - Imports come before all other declarations.
 - Structs cannot be elements of `[T]` arrays or of a `Sequence`. Containers cannot be nested (no `Sequence<Sequence<i32>>`).
 - `let values = [];` is invalid. Give it a type: `let values: [i32] = [];`.
-- Recursive functions need a return type annotation: `fn fact(n: i32) -> i32`.
+- Every function except `main` needs `[[allvalid]]` before its keyword, unless its body contains `return INVALID_INPUT;` or a `?` call: `[[allvalid]] fn add(a: i32, b: i32) -> i32`.
+- The result of a function that can return `INVALID_INPUT` cannot be used directly. Store it and check it in the next statement (`let r = f(x); if INVALID(r) { ... }`, where the block assigns `r` or returns), test it with `INVALID(f(x))`, or propagate it with `f(x)?`. See "Invalid input" in `docs/SYNTAX.md`.
+- Recursive functions need a return type annotation: `[[allvalid]] fn fact(n: i32) -> i32`.
 - String indexing is read-only: `s[0] = 65;` is invalid.
 - Literal division by zero, such as `1 / 0`, and literal shift counts outside `0..31` are compile errors. Use a variable if you want a runtime trap.
 

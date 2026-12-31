@@ -1,4 +1,4 @@
-fn max_profit(prices: [i32]) -> i32 {
+[[allvalid]] fn max_profit(prices: [i32]) -> i32 {
   let lowest: i32 = prices[0];
   let best: i32 = 0;
   let i: i32 = 1;

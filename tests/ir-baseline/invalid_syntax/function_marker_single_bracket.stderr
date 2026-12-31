@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/function_marker_single_bracket.noria:2:2: function markers use double brackets; write '[[allvalid]]'

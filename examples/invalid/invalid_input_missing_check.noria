@@ -1,0 +1,16 @@
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+// The statement after the let must be `if INVALID(result)`.
+[[allvalid]] fn half_or_zero(n: i32) -> i32 {
+  let result = half(n);
+  return result;
+}
+
+fn main() -> i32 {
+  return 0;
+}

@@ -1,7 +1,7 @@
 import std::heap::{heappop, heappush};
 import std::sequence::{Sequence, sequence_len, sequence_new};
 
-fn check_arr_i32() -> i32 {
+[[allvalid]] fn check_arr_i32() -> i32 {
   let s: Sequence<i32, arr> = sequence_new(0);
   heappush(s, 5);
   heappush(s, 3);
@@ -18,7 +18,7 @@ fn check_arr_i32() -> i32 {
   return 0;
 }
 
-fn check_arr_f64() -> i32 {
+[[allvalid]] fn check_arr_f64() -> i32 {
   let s: Sequence<f64, arr> = sequence_new(0.0);
   heappush(s, 5.5);
   heappush(s, 3.5);
@@ -31,7 +31,7 @@ fn check_arr_f64() -> i32 {
   return 0;
 }
 
-fn check_list_i32() -> i32 {
+[[allvalid]] fn check_list_i32() -> i32 {
   let s: Sequence<i32, list> = sequence_new(0);
   heappush(s, 5);
   heappush(s, 3);
@@ -45,7 +45,7 @@ fn check_list_i32() -> i32 {
   return 0;
 }
 
-fn check_list_f64() -> i32 {
+[[allvalid]] fn check_list_f64() -> i32 {
   let s: Sequence<f64, list> = sequence_new(0.0);
   heappush(s, 5.5);
   heappush(s, 3.5);

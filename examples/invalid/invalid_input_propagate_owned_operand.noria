@@ -1,0 +1,16 @@
+// `?` inside a larger expression is only allowed when every value in it is an i32, f64 or
+// bool: the owned string built from `name + ", "` would otherwise leak on the early return.
+fn greeting(name: str) -> str {
+  if len(name) == 0 {
+    return INVALID_INPUT;
+  }
+  return "hello " + name;
+}
+
+fn introduce(name: str) -> str {
+  return name + ", " + greeting(name)?;
+}
+
+fn main() -> i32 {
+  return 0;
+}

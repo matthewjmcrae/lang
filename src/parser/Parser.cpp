@@ -40,6 +40,12 @@ namespace noria {
         continue;
       }
 
+      if (peek().kind == TokenKind::LeftBracket) {
+        seenNonImportDecl = true;
+        module.functions.push_back(parseMarkedFunction());
+        continue;
+      }
+
       if (peek().kind == TokenKind::At) {
         seenNonImportDecl = true;
         module.functions.push_back(parseTest());

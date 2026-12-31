@@ -2,7 +2,7 @@ struct Holder {
   items: [i32];
 }
 
-fn make() -> Holder {
+[[allvalid]] fn make() -> Holder {
   return Holder { items: [1, 2] };
 }
 

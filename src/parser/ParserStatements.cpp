@@ -64,6 +64,13 @@ namespace noria {
     if (match(TokenKind::Semicolon)) {
       return std::make_unique<ast::ReturnStatement>(nullptr, returnToken.location);
     }
+    if (match(TokenKind::InvalidInput)) {
+      expect(TokenKind::Semicolon, "expected ';' after 'return INVALID_INPUT'");
+      auto statement = std::make_unique<ast::ReturnStatement>(nullptr, returnToken.location);
+      statement->invalidInput = true;
+      bodyCanReturnInvalidInput_ = true;
+      return statement;
+    }
     auto expression = parseExpression();
     expect(TokenKind::Semicolon, "expected ';' after return expression");
     return std::make_unique<ast::ReturnStatement>(std::move(expression), returnToken.location);

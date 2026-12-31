@@ -1,0 +1,5 @@
+test half_odd ... ok
+test half_even ... ok
+  assertion failed at 24:3: half returned INVALID_INPUT
+test half_value_of_invalid ... FAILED
+2 passed; 1 failed

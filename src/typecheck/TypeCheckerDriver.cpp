@@ -46,6 +46,10 @@ namespace noria {
     }
 
     void requireReturnForm(const ast::ReturnStatement& returnStatement, const Type& returnType) {
+      // `return INVALID_INPUT;` has no expression but fits every return type.
+      if (returnStatement.invalidInput) {
+        return;
+      }
       if (returnStatement.expression && returnType == Type::voidType()) {
         throw CompileError(formatDiagnostic(returnStatement.location, DiagnosticStage::TypeCheck,
                                             "void function cannot return a value"));
@@ -82,6 +86,19 @@ namespace noria {
       }
     }
 
+    // Every function says whether it can return INVALID_INPUT: its body does, or it is marked
+    // `[[allvalid]]`. A caller can then tell from the header whether it has to check the
+    // result. `main` is exempt because nothing could check its result.
+    void requireInvalidInputMarker(const ast::Function& function) {
+      if (function.allValid || function.canReturnInvalidInput || function.name == "main") {
+        return;
+      }
+      throw CompileError(formatDiagnostic(function.location, DiagnosticStage::TypeCheck,
+                                          "function '" + function.name +
+                                              "' never returns INVALID_INPUT; mark it "
+                                              "'[[allvalid]]'"));
+    }
+
     void requireExplicitReturn(const ast::Function& function) {
       if (statementsAlwaysReturn(function.body)) {
         return;
@@ -107,6 +124,8 @@ namespace noria {
     scopes().clear();
     session().currentFunctionName.clear();
     session().currentTest = nullptr;
+    session().currentFunction = nullptr;
+    session().invalidInput = {};
     session().testUtilities.clear();
     pendingReturnTypeFunctions_.clear();
     inferringReturnTypes_ = false;
@@ -126,6 +145,11 @@ namespace noria {
     for (const auto& function : module.functions) {
       requireExplicitReturn(function);
     }
+    // Tests come last and take no marker.
+    for (size_t index = 0; index < firstTest; ++index) {
+      requireInvalidInputMarker(module.functions[index]);
+    }
+    checkFunctionKeywordRules(module);
 
     structs_.collectStructDecls(module);
     inferFunctionReturnTypes(module);
@@ -193,6 +217,10 @@ namespace noria {
       ReturnInferenceResult& result) {
     for (const auto& statement : statements) {
       if (const auto* returnStatement = dynamic_cast<const ast::ReturnStatement*>(statement.get())) {
+        // `return INVALID_INPUT;` says nothing about the return type.
+        if (returnStatement->invalidInput) {
+          continue;
+        }
         if (!returnStatement->expression) {
           mergeInferredReturnType(result, Type::voidType(), returnStatement->location);
           continue;
@@ -412,6 +440,7 @@ namespace noria {
     auto scope = scopes().frame();
 
     session().currentFunctionName = function.name;
+    session().currentFunction = &function;
 
     if (!function.returnType) {
       throw CompileError("typecheck: internal error: function '" + function.name +
@@ -440,14 +469,18 @@ namespace noria {
     }
 
     statements_.checkStatements(function.body, expectedReturnType);
+    session().currentFunction = nullptr;
   }
 
   bool
   StatementChecker::checkStatements(const std::vector<std::unique_ptr<ast::Statement>>& statements,
                                      Type expectedReturnType) {
     bool returned = false;
-    for (const auto& statement : statements) {
-      returned = checkStatement(*statement, expectedReturnType) || returned;
+    for (size_t index = 0; index < statements.size(); ++index) {
+      returned = checkStatement(*statements[index], expectedReturnType) || returned;
+      if (session().invalidInput.uncheckedLocal != nullptr) [[unlikely]] {
+        requireInvalidCheckFollows(statements, index);
+      }
     }
 
     return returned;
@@ -463,6 +496,18 @@ namespace noria {
                                       std::optional<Type> expectedType) {
     ExpressionVisitor visitor(*this, std::move(expectedType));
     expression.accept(visitor);
+    if (session().invalidInput.requireScalarValues) [[unlikely]] {
+      // A `?` deeper in this statement may return early. Scalars own nothing, so nothing
+      // already evaluated can be left undropped.
+      const TypeKind kind = visitor.result().kind();
+      if (kind != TypeKind::I32 && kind != TypeKind::F64 && kind != TypeKind::Bool &&
+          kind != TypeKind::Void) {
+        throw CompileError(formatDiagnostic(
+            expression.location, DiagnosticStage::TypeCheck,
+            "'?' inside a larger expression needs every value in it to be i32, f64 or bool; "
+            "store the call in a local with 'let' first"));
+      }
+    }
     return visitor.result();
   }
 

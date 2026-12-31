@@ -22,6 +22,7 @@ namespace noria {
     Pow,
     Len,
     Assert,
+    Invalid,
     RtAlloc,
     RtRealloc,
     RtRelease,
@@ -54,7 +55,7 @@ namespace noria {
     MismatchStyle style;
   };
 
-  inline constexpr std::array<BuiltinSignature, 25> builtinSignatures{{
+  inline constexpr std::array<BuiltinSignature, 26> builtinSignatures{{
       {BuiltinId::Print,
        "print",
        Visibility::Public,
@@ -118,6 +119,15 @@ namespace noria {
        1,
        {TypeKind::Bool, TypeKind::Void, TypeKind::Void},
        TypeKind::Void,
+       MismatchStyle::PerArgument},
+      // `INVALID(local)` or `INVALID(call)`: whether a call returned INVALID_INPUT. The type
+      // checker restricts the argument, so the parameter kind here is only a placeholder.
+      {BuiltinId::Invalid,
+       "invalid",
+       Visibility::Public,
+       1,
+       {TypeKind::TypeParam, TypeKind::Void, TypeKind::Void},
+       TypeKind::Bool,
        MismatchStyle::PerArgument},
       {BuiltinId::RtAlloc,
        "__rt_alloc",

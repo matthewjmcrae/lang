@@ -1,4 +1,4 @@
-fn println() -> void {
+[[allvalid]] fn println() -> void {
   return;
 }
 

@@ -1,0 +1,17 @@
+// Every implementation of a tag-selected generic function must agree on whether it can return
+// INVALID_INPUT, because one call site may select any of them.
+struct Box<T, I> {
+  value: T;
+}
+
+fn kind<T, I>(b: Box<T, I>) -> i32 impl arr {
+  return INVALID_INPUT;
+}
+
+[[allvalid]] fn kind<T, I>(b: Box<T, I>) -> i32 impl list {
+  return 2;
+}
+
+fn main() -> i32 {
+  return 0;
+}

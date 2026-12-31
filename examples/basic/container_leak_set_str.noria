@@ -1,6 +1,6 @@
 import std::set::{Set, set_contains, set_insert, set_len, set_new, set_remove};
 
-fn heap_n(n: i32) -> str {
+[[allvalid]] fn heap_n(n: i32) -> str {
   let s: str = "";
   let i: i32 = 0;
   while i < n {
@@ -10,7 +10,7 @@ fn heap_n(n: i32) -> str {
   return s;
 }
 
-fn check_hash_str() -> i32 {
+[[allvalid]] fn check_hash_str() -> i32 {
   let s: Set<str, hashmap> = set_new("");
   set_insert(s, heap_n(1));
   set_insert(s, heap_n(2));
@@ -26,7 +26,7 @@ fn check_hash_str() -> i32 {
   return 0;
 }
 
-fn check_hash_str_resize() -> i32 {
+[[allvalid]] fn check_hash_str_resize() -> i32 {
   let s: Set<str, hashmap> = set_new("");
   let i: i32 = 1;
   while i <= 10 {

@@ -3,7 +3,7 @@ struct Bag {
   nums: [i32];
 }
 
-fn sum_nums(b: Bag) -> i32 {
+[[allvalid]] fn sum_nums(b: Bag) -> i32 {
   let total: i32 = 0;
   let index: i32 = 0;
   while index < len(b.nums) {

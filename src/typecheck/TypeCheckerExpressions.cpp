@@ -53,6 +53,11 @@ namespace noria {
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::IdentifierExpression& identifier) {
     result_ = state_.lookupLocal(identifier.name, identifier.location);
+    if (state_.scopes().isInvalid(identifier.name)) [[unlikely]] {
+      throw CompileError(formatDiagnostic(identifier.location, DiagnosticStage::TypeCheck,
+                                          "'" + identifier.name +
+                                              "' is INVALID_INPUT here; assign it before reading it"));
+    }
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::BinaryExpression& binary) {

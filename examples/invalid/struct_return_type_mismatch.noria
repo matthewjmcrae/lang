@@ -3,7 +3,7 @@ struct Point {
   y: i32;
 }
 
-fn bad() -> Point {
+[[allvalid]] fn bad() -> Point {
   return 1;
 }
 

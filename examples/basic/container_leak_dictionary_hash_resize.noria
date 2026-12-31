@@ -1,7 +1,7 @@
 import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictionary_len,
                          dictionary_new, dictionary_remove};
 
-fn heap_n(n: i32) -> str {
+[[allvalid]] fn heap_n(n: i32) -> str {
   let s: str = "";
   let i: i32 = 0;
   while i < n {

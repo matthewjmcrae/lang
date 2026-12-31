@@ -1,4 +1,4 @@
-fn value(flag: bool) {
+[[allvalid]] fn value(flag: bool) {
   if flag {
     return;
   }

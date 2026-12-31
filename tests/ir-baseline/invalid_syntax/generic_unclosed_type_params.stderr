@@ -1,1 +1,1 @@
-noria: error: examples/invalid_syntax/generic_unclosed_type_params.noria:1:8: expected '>' after type parameters, got '(' (()
+noria: error: examples/invalid_syntax/generic_unclosed_type_params.noria:1:21: expected '>' after type parameters, got '(' (()

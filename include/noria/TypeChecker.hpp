@@ -15,6 +15,8 @@ namespace noria {
   struct FunctionSignature {
     Type returnType;
     std::vector<Type> parameterTypes;
+    // True when the function can return INVALID_INPUT, so callers must check or propagate it.
+    bool canReturnInvalidInput = false;
   };
 
   class TypeChecker {

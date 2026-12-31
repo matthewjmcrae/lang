@@ -1,4 +1,4 @@
-fn pending<T>(value: T) -> T {
+[[allvalid]] fn pending<T>(value: T) -> T {
   if true {
     return value;
   }

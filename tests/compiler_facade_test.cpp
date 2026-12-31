@@ -10,6 +10,7 @@
 #include <cctype>
 #include <cstdlib>
 #include <iostream>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <type_traits>
@@ -44,6 +45,24 @@ namespace {
     } catch (const noria::CompileError& error) {
       expect(error.what() == expected, message);
     }
+  }
+
+  // A program whose util `total` has exactly `codeLines` lines of code. The comment and blank
+  // lines inside it are there because they must not be counted.
+  std::string utilSourceWithCodeLines(uint32_t codeLines) {
+    // The header, the `let`, the `return` and the closing brace are the other four lines.
+    const uint32_t assignmentLines = codeLines - 4;
+    std::string source = "[[allvalid]] util total() -> i32 {\n"
+                         "  // not a line of code\n"
+                         "\n"
+                         "  let sum: i32 = 0;\n";
+    for (uint32_t line = 0; line < assignmentLines; ++line) {
+      source += "  sum = sum + 1;\n";
+    }
+    source += "  return sum;\n"
+              "}\n"
+              "fn main() -> i32 { return total(); }\n";
+    return source;
   }
 
   bool instructionNamesAreUnique(std::string_view llvmIr) {
@@ -142,15 +161,15 @@ fn main() -> i32 {
 )";
 
   constexpr std::string_view functionKeywordSource = R"(
-UTIL Increment(VALUE: I32) -> I32 {
+[[ALLVALID]] UTIL Increment(VALUE: I32) -> I32 {
   RETURN VALUE + 1;
 }
 
-HELPER Double(VALUE: I32) -> I32 {
+[[ALLVALID]] HELPER Double(VALUE: I32) -> I32 {
   RETURN VALUE + VALUE;
 }
 
-RECFN Sum_To(VALUE: I32) -> I32 {
+[[ALLVALID]] RECFN Sum_To(VALUE: I32) -> I32 {
   IF VALUE == 0 {
     RETURN 0;
   }
@@ -169,7 +188,7 @@ FN MAIN() -> STR {
 )";
 
   constexpr std::string_view voidProcedureSource = R"(
-fn announce() -> void {
+[[allvalid]] fn announce() -> void {
   return;
 }
 
@@ -180,7 +199,7 @@ fn main() -> i32 {
 )";
 
   constexpr std::string_view missingReturnSource = R"(
-fn status(enabled: bool) -> i32 {
+[[allvalid]] fn status(enabled: bool) -> i32 {
   if enabled {
     return 7;
   }
@@ -204,7 +223,8 @@ fn main() -> i32 {
 }
 )";
 
-  constexpr std::string_view missingMainSource = "helper missing_entry() -> i32 { return 0; }\n";
+  constexpr std::string_view missingMainSource =
+      "[[allvalid]] fn missing_entry() -> i32 { return 0; }\n";
   constexpr std::string_view genericMainSource = "fn main<T>() -> i32 { return 0; }\n";
   constexpr std::string_view parameterizedMainSource =
       "fn main(argc: i32) -> i32 { return argc; }\n";
@@ -217,7 +237,7 @@ fn main() -> i32 {
   constexpr std::string_view duplicateMainSource = R"(fn main() -> i32 { return 0; }
 fn main() -> i32 { return 0; }
 )";
-  constexpr std::string_view userPrintSource = R"(fn print(msg: str) -> void {
+  constexpr std::string_view userPrintSource = R"([[allvalid]] fn print(msg: str) -> void {
   return;
 }
 
@@ -226,7 +246,7 @@ fn main() -> i32 {
   return 0;
 }
 )";
-  constexpr std::string_view unusedPrintlnSource = R"(fn println() -> void {
+  constexpr std::string_view unusedPrintlnSource = R"([[allvalid]] fn println() -> void {
   return;
 }
 
@@ -234,7 +254,7 @@ fn main() -> i32 {
   return 0;
 }
 )";
-  constexpr std::string_view userGenericLenSource = R"(fn len<T>(value: T) -> i32 {
+  constexpr std::string_view userGenericLenSource = R"([[allvalid]] fn len<T>(value: T) -> i32 {
   return 0;
 }
 
@@ -540,7 +560,7 @@ fn main() -> i32 {
          "sibling managed struct locals emit two uniquified %h.ownedN flags");
 
   constexpr std::string_view siblingManagedGenericSource = R"(
-fn id<T>(value: T) -> T {
+[[allvalid]] fn id<T>(value: T) -> T {
   return value;
 }
 
@@ -591,7 +611,7 @@ fn main() -> i32 {
          "sequential managed siblings emit three uniquified %s.ownedN flags");
 
   constexpr std::string_view shadowManagedParamSource = R"(
-fn length(s: str) -> i32 {
+[[allvalid]] fn length(s: str) -> i32 {
   if true {
     let s: str = "a" + "b";
     return len(s);
@@ -640,6 +660,16 @@ fn main() -> i32 {
   expectCompileErrorMessage(noria::StopAfter::Typed, missingMainSource,
                             "2:1: typecheck: missing entry point; expected 'fn main() -> i32'",
                             "Typed stop rejects missing main at end of file");
+  try {
+    noria::compileSource(utilSourceWithCodeLines(100), noria::StopAfter::Typed);
+  } catch (const noria::CompileError&) {
+    expect(false, "a util with 100 lines of code is within the limit");
+  }
+  expectCompileErrorMessage(
+      noria::StopAfter::Typed, utilSourceWithCodeLines(101),
+      "1:1: typecheck: function 'total' is declared 'util' but has 101 lines of code; the limit "
+      "is 100",
+      "a util with 101 lines of code is over the limit");
   expectCompileErrorMessage(
       noria::StopAfter::Ir, genericMainSource,
       "1:1: typecheck: entry point 'main' must not be generic; expected 'fn main() -> i32'",

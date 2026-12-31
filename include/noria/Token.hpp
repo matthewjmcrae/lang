@@ -63,6 +63,10 @@ namespace noria {
     At,
     // `/INV: <text>`: the invariant a test covers. The token's text is the trimmed <text>.
     Invariant,
+    // `INVALID_INPUT`, as in `return INVALID_INPUT;`.
+    InvalidInput,
+    // `?` after a call: return INVALID_INPUT from the current function if the call did.
+    Question,
     Unknown,
   };
 

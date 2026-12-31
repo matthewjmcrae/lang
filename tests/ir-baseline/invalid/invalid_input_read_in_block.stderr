@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_read_in_block.noria:12:15: typecheck: 'result' is INVALID_INPUT here; assign it before reading it

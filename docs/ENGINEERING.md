@@ -49,7 +49,7 @@ host clang ──► final native link (or direct IR compilation fallback)
 | Parser | Build declarations and expression/statement trees with explicit precedence | AST ownership is unique; imports precede declarations; syntax is structurally valid |
 | Module resolver | Load bundled `std::` sources, reject cycles/private imports, merge selected exports | Every merged symbol retains its module of origin |
 | ADT defaulting | Use the standard-container registry to expand omitted implementation arguments | `Sequence`, `Dictionary`, and `Set` reach semantic analysis with concrete tags |
-| Type checker | Collect declarations, infer returns/type arguments, enforce visibility and constraints | Every concrete function has a return type and every expression/place use is valid |
+| Type checker | Collect declarations, infer returns/type arguments, enforce visibility, constraints and function-keyword rules | Every concrete function has a return type, every expression/place use is valid, and every `util`, `recfn` and `helper` keeps its keyword's rule |
 | Monomorphizer | Materialize reachable generic functions/structs and rewrite applications | No generic template reaches code generation; specializations are deterministic and deduplicated |
 | Code generator | Lower checked AST, runtime checks, ownership, and layouts to LLVM | Emitted functions have explicit terminators and managed paths carry correct clone/drop behavior |
 | CLI/toolchain | File I/O, executable/stdlib discovery, `opt`, `llc`, native linking | Front-end logic remains callable without subprocesses through `compileSource()`; native linking uses an explicit host target triple |
@@ -136,13 +136,34 @@ Optional return annotations make this more involved than a single pass. Unannota
 
 All value returns must converge on the same type, bare and value returns cannot mix, and every control-flow path that can complete must contain an explicit return. Loops are treated conservatively as able to terminate, even `while true`, which favors sound, predictable checking over clever reachability proofs.
 
+### Function keywords are checked once, on source declarations
+
+`fn`, `util`, `helper` and `recfn` share one token kind, so the parser records the spelling on `ast::Function` as a `FunctionKeyword`, together with the declaration's count of code lines. `checkFunctionKeywordRules` in `src/typecheck/FunctionKeywordRules.cpp` then enforces the rules in [SYNTAX.md](SYNTAX.md#functions) at the start of the full-module check.
+
+Calls are plain names in the AST, so "calls itself" and "is called by another function" are name checks over the merged module and need no type information. The check runs before monomorphization and is not repeated on specializations, which are copies of declarations that have already been checked.
+
 ### Tests are ordinary functions until the last moment
 
 A `test` declaration (`@add`, a `/INV: <invariant>` line, then `test add_negative() { ... }`) parses into an `ast::Function` named `add_negative_test` with an `ast::TestDecl` (the test's name and its target), a void return, and no parameters. Monomorphization, AST clones, and codegen need no test-specific paths. The lexer turns `/INV:` and the rest of its line into one `Invariant` token, so the parser can require exactly one between `@target` and `test`; ordinary `//` comments stay invisible to it.
 
-The type checker owns the test rules. It moves tests behind every other function (keeping source order), checks their declarations, and checks their bodies last. Inside a test body, a call must be to the target, written `@target(...)`, to `assert`, or to a function every definition of which was declared `util` (the parser records the keyword in `ast::Function::isUtil`; it has no other effect). Tests are not registered as callable signatures. With `TestMode::Strip`, the compiler's default, the checker then truncates the specialization requests recorded while checking tests and erases the tests. Moving tests to the end first means the erase never shifts the module index of a generic family. Truncating means a specialization needed only by a test is never materialized in a normal build.
+The type checker owns the test rules. It moves tests behind every other function (keeping source order), checks their declarations, and checks their bodies last. Inside a test body, a call must be to the target, written `@target(...)`, to `assert`, or to a function every definition of which was declared `util` (`ast::Function::keyword`). Tests are not registered as callable signatures. With `TestMode::Strip`, the compiler's default, the checker then truncates the specialization requests recorded while checking tests and erases the tests. Moving tests to the end first means the erase never shifts the module index of a generic family. Truncating means a specialization needed only by a test is never materialized in a normal build.
 
 With `TestMode::Run` (`noria test`), the pipeline skips the `main` entry-point check. Codegen omits the program's `main` and emits a runner `main` that calls each test, reads a module-level failure flag that a failed `assert` sets, and returns 1 if any test failed. The checker walks the call graphs of each target and of each `util` function a test calls, and rejects any that reach `main`, so leaving it out cannot break a call.
+
+### `INVALID_INPUT` is a flagged return, checked at the call site
+
+Any function may `return INVALID_INPUT;`, and its caller must check or propagate the result (see [Invalid input](SYNTAX.md#invalid-input)). The feature adds no AST node and no type. The parser records four facts: `Function::allValid` (the `[[allvalid]]` marker), `Function::canReturnInvalidInput` (the body holds `return INVALID_INPUT` or a `?` call), `ReturnStatement::invalidInput`, and `CallExpression::propagatesInvalidInput` (the postfix `?`). `INVALID(...)` is a builtin, registered like `assert`.
+
+The type checker copies `canReturnInvalidInput` onto each `FunctionSignature` and enforces the rules:
+
+- **Marker.** A function other than `main` or a test must be marked `[[allvalid]]` or be able to return `INVALID_INPUT`, never both. All implementations of a generic family must agree, because one call site may select any of them.
+- **Call sites.** The call checker rejects a call to a flagged function unless the statement checker has acknowledged that exact call as the whole value of a `let` or of an assignment to a plain local, or the call carries `?`, or it is the operand of `INVALID(...)`, or it is a target call inside `assert`. After an acknowledged call, the statement checker requires the next statement to be `if INVALID(local)`.
+- **The checked local.** Inside the `if INVALID(local)` block, `ScopeStack` holds the local as invalid, keyed by scope index and name so a shadowing local is a different binding. Reading an invalid local is an error; a whole-local assignment clears it. An `if` keeps a local invalid unless every branch that can complete cleared it, and a `while` body cannot clear it, the same conservative shape as the return analysis. A block that ends with its checked local still invalid is an error.
+- **Nested `?`.** When `?` is not the whole value of its statement, every value in that statement's expression must be `i32`, `f64` or `bool`. The early return then has no half-built owned temporary to release, so ownership codegen needs no new state.
+
+Code generation changes only the functions that can return `INVALID_INPUT`. They return `{ i1, T }`, or a bare `i1` for a void function, where the `i1` is the invalid flag. `[[allvalid]]` functions and `main` keep their plain signature, so their IR is unchanged. `return INVALID_INPUT;` drops the live scopes and returns the flag with the return type's default value, the value `let x: T;` constructs. The caller therefore always receives a real value it can drop or overwrite, and the ownership model has no "invalid" state.
+
+At a flagged call, codegen splits the pair. For a stored call it keeps the flag's SSA name in `FunctionCodegenContext` for the `if INVALID(local)` that follows, which is why that check must be the next statement. `INVALID(call)` releases the value and yields the flag. `?` branches on the flag: the invalid side releases the callee's value, drops the live scopes, and returns the current function's own invalid result. Inside `assert`, each target call ORs its flag into a module-level `i1`. The assertion clears it before evaluating the condition and tests it before looking at the condition's value. It is a stored flag and not an SSA value because `&&` and `||` run some calls on only one path.
 
 ### Reachable monomorphization as a checked worklist
 
@@ -292,7 +313,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 279 accepted programs and 180 negative programs (155 semantic failures and 25 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 282 accepted programs and 200 negative programs (172 semantic failures and 28 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

@@ -1,4 +1,4 @@
-fn value() -> i32 {
+[[allvalid]] fn value() -> i32 {
   return;
 }
 

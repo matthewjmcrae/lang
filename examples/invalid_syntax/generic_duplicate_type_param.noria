@@ -1,4 +1,4 @@
-fn id<T, T>(x: T) -> T {
+[[allvalid]] fn id<T, T>(x: T) -> T {
   return x;
 }
 

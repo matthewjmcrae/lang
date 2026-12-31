@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_in_main.noria:3:3: typecheck: entry point 'main' cannot return INVALID_INPUT

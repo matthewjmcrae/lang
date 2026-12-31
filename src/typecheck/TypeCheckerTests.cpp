@@ -145,7 +145,7 @@ namespace noria::typecheck_detail {
       for (size_t index = 0; index < firstTest; ++index) {
         const ast::Function& function = module.functions[index];
         if (function.name == name) {
-          if (!function.isUtil) {
+          if (function.keyword != ast::FunctionKeyword::Util) {
             return false;
           }
           found = true;

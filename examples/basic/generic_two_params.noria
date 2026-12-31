@@ -1,4 +1,4 @@
-fn first<A, B>(a: A, b: B) -> A {
+[[allvalid]] fn first<A, B>(a: A, b: B) -> A {
   return a;
 }
 

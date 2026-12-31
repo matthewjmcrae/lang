@@ -1,1 +1,1 @@
-noria: error: examples/invalid_syntax/generic_duplicate_type_param.noria:1:10: duplicate type parameter 't'
+noria: error: examples/invalid_syntax/generic_duplicate_type_param.noria:1:23: duplicate type parameter 't'

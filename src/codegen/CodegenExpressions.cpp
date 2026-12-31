@@ -120,11 +120,18 @@ namespace noria::codegen_detail {
     }
 
     const bool returnsVoid = function->second.returnType == Type::voidType();
-    const std::string result =
-        emitCall(emitter_, call.callee, function->second.returnType, arguments);
+    const bool canReturnInvalidInput = function->second.canReturnInvalidInput;
+    std::string result = emitCall(emitter_, call.callee, function->second.returnType, arguments,
+                                  canReturnInvalidInput);
 
     for (const Value& argument : arguments) {
       state_.ownership_.emitReleaseIfOwned(argument, emitter_, context_);
+    }
+
+    // The arguments are released first, so a `?` that returns here leaves nothing behind.
+    if (canReturnInvalidInput) {
+      result = state_.splitInvalidInputResult(call, function->second.returnType, result,
+                                              emitter_, context_);
     }
 
     if (returnsVoid) {
@@ -332,6 +339,56 @@ namespace noria::codegen_detail {
     }
 
     throw CompileError("codegen: unsupported cast");
+  }
+
+  // Splits the `{ i1, T }` (or bare `i1`) result of a call that can return INVALID_INPUT.
+  // Returns the value's text ("" for void) and hands the flag to whoever checks it: `?`
+  // returns from the current function, an enclosing `assert` records it, and otherwise the
+  // statement or `INVALID(call)` that owns the call reads it from the context.
+  std::string ExpressionEmitter::splitInvalidInputResult(const ast::CallExpression& call,
+                                                         const Type& returnType,
+                                                         const std::string& result,
+                                                         IREmitter& emitter,
+                                                         FunctionCodegenContext& context) const {
+    std::string flag = result;
+    std::string value;
+    if (returnType != Type::voidType()) {
+      const std::string aggregate = llvmReturnType(returnType, true);
+      flag = emitter.freshTemp();
+      emitter.line(flag + " = extractvalue " + aggregate + " " + result + ", 0");
+      value = emitter.freshTemp();
+      emitter.line(value + " = extractvalue " + aggregate + " " + result + ", 1");
+    }
+
+    if (call.propagatesInvalidInput) {
+      const std::string labelId = std::to_string(emitter.freshLabelId());
+      const std::string invalidLabel = "propagate.invalid" + labelId;
+      const std::string validLabel = "propagate.valid" + labelId;
+      emitter.emitCondBranch(flag, invalidLabel, validLabel);
+
+      emitter.emitLabel(invalidLabel);
+      // The callee's default value is not used; this function returns its own.
+      if (returnType != Type::voidType() && ownership_.typeNeedsDrop(returnType, context)) {
+        ownership_.emitDropValue(Value{value, returnType, true}, emitter, context);
+      }
+      module().emitInvalidInputReturn(emitter, context);
+
+      emitter.emitLabel(validLabel);
+      return value;
+    }
+
+    if (context.insideAssert && &call != context.checkedCall) {
+      // The flag is kept in memory because the call may sit on one side of `&&` or `||`.
+      const std::string seen = emitter.freshTemp();
+      emitter.line(seen + " = load i1, ptr " + std::string(testInvalidInputFlag));
+      const std::string merged = emitter.freshTemp();
+      emitter.line(merged + " = or i1 " + seen + ", " + flag);
+      emitter.line("store i1 " + merged + ", ptr " + std::string(testInvalidInputFlag));
+      return value;
+    }
+
+    context.callInvalidFlag = flag;
+    return value;
   }
 
   std::string ExpressionEmitter::generateCondition(const ast::Expression& expression,

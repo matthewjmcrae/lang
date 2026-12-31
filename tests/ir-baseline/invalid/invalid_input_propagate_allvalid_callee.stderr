@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_propagate_allvalid_callee.noria:10:10: typecheck: '?' used on 'add', which cannot return INVALID_INPUT

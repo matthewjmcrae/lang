@@ -29,7 +29,7 @@ Noria V3 is currently in active development and will be the biggest update to th
 - **Generics have real compile-time semantics.** Noria infers type arguments, checks tag-specific constraints, emits only reachable concrete specializations, detects recursive specialization cycles, and gives specializations deterministic names.
 - **Managed values have defined ownership behavior.** Strings, arrays, structs containing managed fields, and standard-library ADTs are cloned, borrowed, moved, and dropped explicitly by generated code,without a garbage collector. Default-initialized locals, field and index assignment, collection `+`, and projections of temporaries follow the same unique-ownership rule.
 - **Compiler performance work is measured and reproducible.** On the 277 accepted corpus programs, compiled in-process through LLVM IR generation (front end only, no LLVM backend or linking), the process-local LFU cache and frontier-only specialization together cut aggregate time by **1.60×** for one cold pass over the whole corpus in one process and **1.52×** over 100 repeated rounds. A one-file compile starts with an empty cache and gains 1.04×, almost all from frontier-only specialization. On its own, the cache gives 1.38× cold (1.33× repeated) and frontier-only specialization about 1.11×. `just bench-frontend` reproduces the numbers; the [performance case study](PERFORMANCE.md) reports each effect separately and lists the measurement limits.
-- **Failure behavior is part of the contract.** The current regression suite compiles 279 accepted programs, rejects 155 semantic failures and 25 lexer/parser failures, runs native exit/stdout/trap checks, and includes 13 focused C++ test executables.
+- **Failure behavior is part of the contract.** The current regression suite compiles 282 accepted programs, rejects 172 semantic failures and 28 lexer/parser failures, runs native exit/stdout/trap checks, and includes 13 focused C++ test executables.
 - **Memory safety and resilience get dedicated workflows.** Compiler and generated-code sanitizers, portable leak checks, deterministic container reference models
 
 ## Examples
@@ -41,7 +41,7 @@ struct Score {
   i32: value; // Type:name and name:Type declarations are both valid.
 }
 
-helper sum(values: Sequence<i32>) { // Return type is inferred as i32.
+[[allvalid]] helper sum(values: Sequence<i32>) { // Never returns INVALID_INPUT; i32 is inferred.
   let i: i32;
   let total: i32; // Defaults to 0.
 
@@ -65,7 +65,7 @@ Several choices are intentionally unusual:
 - The public container abstraction is the **ADT name** (`Sequence`, `Dictionary`, or `Set`), not the backing-container name. `arr`, `list`, `bst`, `hashmap`, and `hashset` are compile-time implementation tags: changing a tag changes representation and complexity, not the API.
 - The last implementation argument has an ADT-specific default from the shared container registry: `Sequence<T>` uses `arr`; `Dictionary<K, V>` and `Set<T>` use `hashmap` (`hashset` is an alias used for Set).
 - Typed declarations can put the name or type first: `value: i32` and `i32: value` are equivalent.
-- `fn`, `helper`, `util`, and `recfn` are function declaration keywords used to describe behaviour from the function body in the function header.
+- `fn`, `helper`, `util`, and `recfn` are function declaration keywords that describe the function body in the function header. The compiler enforces them: a `util` is short and loop-free, a `recfn` calls itself, and a `helper` is called by another function.
 - A trailing `-> Type` is optional in function declarations when returns provide enough information, but can still be best practice to include to make function headers more descriptive.
 - Top-level structs and functions are collected before bodies are checked, so declarations do not need to be ordered around their uses. Imports are the exception: they must come first.
 
@@ -193,7 +193,7 @@ just valgrind   # wrap compiler invocations under Valgrind
 
 The end-to-end harness validates more than successful compilation. It checks located diagnostics, emitted IR patterns, native exit codes and stdout, stable runtime trap status/messages, ownership drops, specialization reuse, and ADT conformance across implementation tags. A named high-risk manifest reruns ownership and container cases at `-O2`. Ubuntu LSan on generated natives (`just sanitize`) is the leak gate for forgotten drops; Darwin generated-code ASan catches use-after-free and overflow, not leaks. Container fixtures cover both Sequence implementations, both Dictionary/Set representations, mixed scalar widths, heap-allocated strings, arrays, and heap-over-Sequence. Four generated-but-checked-in reference models each replay a deterministic 300-operation trace against expected state, including clone divergence, resize/tombstone behavior, and alternate representations.
 
-The harness also exercises `noria --help`, stdlib discovery through `PATH` from another directory, the `cmake --install` layout, and the same-LLVM `llc` object path used before host linking. GitHub Actions requires both `opt` and `llc` and runs normal, sanitizer, and required leak lanes on macOS and Ubuntu.
+The harness also exercises `noria --help`, stdlib discovery through `PATH` from another directory, the `cmake --install` layout, and the same-LLVM `llc` object path used before host linking. GitHub Actions requires both `opt` and `llc` and runs normal, sanitizer, and required leak lanes on Ubuntu. The same lanes run on macOS only when the newest commit's message contains `[macos]`, or on a manual run, because macOS runner minutes cost about ten times as much.
 
 See [PERFORMANCE.md](PERFORMANCE.md) for the front-end benchmark (`just bench-frontend`) and [BENCHMARKS.md](BENCHMARKS.md) for the runtime comparison with C++ and Rust (`just bench-runtime`); `just bench` runs both. Performance thresholds are not enforced in CI.
 

@@ -1,4 +1,4 @@
-fn merge(nums1: [i32], m: i32, nums2: [i32], n: i32) -> [i32] {
+[[allvalid]] fn merge(nums1: [i32], m: i32, nums2: [i32], n: i32) -> [i32] {
   let i: i32 = m - 1;
   let j: i32 = n - 1;
   let k: i32 = m + n - 1;

@@ -1,7 +1,7 @@
 import std::sequence::{Sequence, sequence_get, sequence_insert, sequence_len, sequence_new,
                        sequence_pop, sequence_push, sequence_remove, sequence_set};
 
-fn heap_n(n: i32) -> str {
+[[allvalid]] fn heap_n(n: i32) -> str {
   let s: str = "";
   let i: i32 = 0;
   while i < n {
@@ -11,7 +11,7 @@ fn heap_n(n: i32) -> str {
   return s;
 }
 
-fn check_i32() -> i32 {
+[[allvalid]] fn check_i32() -> i32 {
   let s: Sequence<i32, list> = sequence_new(0);
   sequence_push(s, 1);
   sequence_push(s, 2);
@@ -29,7 +29,7 @@ fn check_i32() -> i32 {
   return 0;
 }
 
-fn check_f64() -> i32 {
+[[allvalid]] fn check_f64() -> i32 {
   let s: Sequence<f64, list> = sequence_new(0.0);
   sequence_push(s, 1.5);
   sequence_push(s, 2.5);
@@ -40,7 +40,7 @@ fn check_f64() -> i32 {
   return 0;
 }
 
-fn check_bool() -> i32 {
+[[allvalid]] fn check_bool() -> i32 {
   let s: Sequence<bool, list> = sequence_new(false);
   sequence_push(s, true);
   sequence_push(s, false);
@@ -51,7 +51,7 @@ fn check_bool() -> i32 {
   return 0;
 }
 
-fn check_str() -> i32 {
+[[allvalid]] fn check_str() -> i32 {
   let s: Sequence<str, list> = sequence_new("");
   sequence_push(s, heap_n(1));
   sequence_push(s, heap_n(2));

@@ -1,4 +1,4 @@
-fn compute(value: i32) -> i32 {
+[[allvalid]] fn compute(value: i32) -> i32 {
   let doubled: i32 = value * 2;
   return doubled + 1;
 }

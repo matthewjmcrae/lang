@@ -1,7 +1,7 @@
 import std::sequence::{Sequence, sequence_get, sequence_len, sequence_new, sequence_push,
                          sequence_set};
 
-fn check(s: Sequence<bool, arr>) -> i32 {
+[[allvalid]] fn check(s: Sequence<bool, arr>) -> i32 {
   if sequence_len(s) != 3 {
     return 1;
   }

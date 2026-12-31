@@ -65,15 +65,40 @@ namespace noria::typecheck_detail {
       ScopeStack& scopes_;
     };
 
-    void clear() { scopes_.clear(); }
+    // A local that holds INVALID_INPUT: it sits in an `if INVALID(local)` block and has not
+    // been assigned yet. The scope index tells it apart from a local that shadows it.
+    struct InvalidLocal {
+      size_t scopeIndex;
+      std::string name;
+    };
+
+    void clear() {
+      scopes_.clear();
+      invalidLocals_.clear();
+    }
     void push() { scopes_.emplace_back(); }
-    void pop() { scopes_.pop_back(); }
+    void pop();
     Frame frame() { return Frame(*this); }
     bool declare(const std::string&, Type);
     Type lookup(const std::string&, SourceLocation) const;
 
+    bool hasInvalidLocals() const { return !invalidLocals_.empty(); }
+    bool isInvalid(const std::string&) const;
+    bool isInvalid(const InvalidLocal&) const;
+    // Returns the binding the name resolves to, or nothing if the name is not declared.
+    std::optional<InvalidLocal> markInvalid(const std::string&);
+    void clearInvalid(const std::string&);
+    const std::vector<InvalidLocal>& invalidLocals() const { return invalidLocals_; }
+    void setInvalidLocals(std::vector<InvalidLocal> locals) { invalidLocals_ = std::move(locals); }
+    // Adds the locals in the given list that are not already invalid.
+    void addInvalidLocals(const std::vector<InvalidLocal>&);
+
   private:
+    std::optional<size_t> scopeIndexOf(const std::string&) const;
+
     std::vector<Scope> scopes_;
+    // Almost always empty, and never more than a few entries: one per enclosing INVALID block.
+    std::vector<InvalidLocal> invalidLocals_;
   };
 
   class SpecializationRegistry {
@@ -103,6 +128,32 @@ namespace noria::typecheck_detail {
     std::string currentFunctionName;
     // The test whose body is being checked, if any.
     const ast::TestDecl* currentTest = nullptr;
+    // The function whose body is being checked. Null during return inference, which only
+    // needs types: the INVALID_INPUT rules are applied when the body is checked.
+    const ast::Function* currentFunction = nullptr;
+
+    // State for the rule that a call which can return INVALID_INPUT must be checked or
+    // propagated (see CallChecker::requireInvalidInputHandled).
+    struct InvalidInputRules {
+      // The one call allowed to go unchecked right now: the whole value of a `let` or of an
+      // assignment to a local, or the argument of `INVALID(...)`.
+      const ast::CallExpression* acknowledgedCall = nullptr;
+      // Set when `acknowledgedCall` was checked and can return INVALID_INPUT.
+      bool acknowledgedCallCanReturnInvalidInput = false;
+      // True while checking the argument of `assert`, where a target call may go unchecked.
+      bool insideAssert = false;
+      // True while checking a statement whose expression holds a `?` call inside a larger
+      // expression. Every value in it must then be an i32, f64 or bool.
+      bool requireScalarValues = false;
+      // The local just assigned from an unchecked call, and where. The next statement must be
+      // `if INVALID(local)`.
+      const std::string* uncheckedLocal = nullptr;
+      SourceLocation uncheckedLocation;
+      // The `INVALID(local)` call that is the condition of that `if`.
+      const ast::CallExpression* expectedCheck = nullptr;
+    };
+    InvalidInputRules invalidInput;
+
     // Sorted names of the `util` functions that tests call and may call.
     std::vector<std::string> testUtilities;
   };
@@ -195,9 +246,13 @@ namespace noria::typecheck_detail {
     Type checkConcreteFunctionCall(ExpressionChecker&, const ast::CallExpression&,
                                    const FunctionSignature&);
     void requireTestCallRules(const ast::CallExpression&) const;
+    void requireInvalidInputHandled(const ast::CallExpression&, bool calleeCanReturnInvalidInput);
 
   private:
     void requireBuiltinCallable(const ast::CallExpression&, const BuiltinSignature&) const;
+    Type checkInvalidBuiltin(ExpressionChecker&, const ast::CallExpression&);
+    Type checkAssertBuiltin(ExpressionChecker&, const ast::CallExpression&,
+                            const BuiltinSignature&);
     Type checkLenBuiltin(ExpressionChecker&, const ast::CallExpression&);
     Type checkRtSizeofBuiltin(const ast::CallExpression&) const;
     Type checkRtHashBuiltin(ExpressionChecker&, const ast::CallExpression&);
@@ -473,6 +528,14 @@ namespace noria::typecheck_detail {
       relations_.requireContainerOwnershipOps(type, location);
     }
     PlaceInfo checkPlace(const ast::Expression& expression) { return places_.checkPlace(expression); }
+    void requireMayReturnInvalidInput(SourceLocation) const;
+    bool nestsPropagatingCall(const ast::Expression&) const;
+    Type checkStatementExpression(const ast::Expression&, std::optional<Type> expected = std::nullopt);
+    void acknowledgeWholeCall(const ast::Expression&);
+    bool takeAcknowledgedCall();
+    void expectInvalidCheck(const std::string& local, SourceLocation);
+    void requireInvalidCheckFollows(const std::vector<std::unique_ptr<ast::Statement>>&,
+                                    size_t index);
   };
 
   struct ReturnInferenceResult {

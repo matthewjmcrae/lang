@@ -2,7 +2,7 @@ import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictiona
 import std::sequence::{Sequence, sequence_get, sequence_new, sequence_push};
 import std::set::{Set, set_contains, set_insert, set_new};
 
-fn identity_sequence(s: Sequence<i32>) -> Sequence<i32> {
+[[allvalid]] fn identity_sequence(s: Sequence<i32>) -> Sequence<i32> {
   return s;
 }
 

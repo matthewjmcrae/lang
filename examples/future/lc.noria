@@ -1,4 +1,4 @@
-fn validParenthesis(str: s) ->i32{
+[[allvalid]] fn validParenthesis(str: s) ->i32{
    Sequence<i32, arr>: stk = sequence_new(0);
    i32: i = 0;
 

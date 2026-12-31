@@ -240,6 +240,30 @@ grep -q "typecheck: unknown test target 'missing'" \
   "${TEST_OUT_DIR}/test_unknown_target.stderr"
 grep -q "typecheck: call the test target as '@square(...)'" \
   "${TEST_OUT_DIR}/test_target_without_at.stderr"
+grep -q "10:10: typecheck: result of 'half' may be INVALID_INPUT; store it in a local and check it with 'if INVALID(...)'\$" \
+  "${TEST_OUT_DIR}/invalid_input_unchecked_call.stderr"
+grep -q "10:3: typecheck: 'result' may be INVALID_INPUT; the next statement must be 'if INVALID(result)'" \
+  "${TEST_OUT_DIR}/invalid_input_missing_check.stderr"
+grep -q "11:3: typecheck: 'result' is still INVALID_INPUT at the end of this block; assign it or return" \
+  "${TEST_OUT_DIR}/invalid_input_block_not_fixed.stderr"
+grep -q "12:15: typecheck: 'result' is INVALID_INPUT here; assign it before reading it" \
+  "${TEST_OUT_DIR}/invalid_input_read_in_block.stderr"
+grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[\[allvalid\]\]'" \
+  "${TEST_OUT_DIR}/invalid_input_missing_marker.stderr"
+grep -q "11:1: typecheck: implementations of 'kind' must agree on whether they can return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_generic_family_mismatch.stderr"
+grep -q "4:5: typecheck: '\[\[allvalid\]\]' function 'half' cannot return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_allvalid_returns.stderr"
+grep -q "3:3: typecheck: entry point 'main' cannot return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_in_main.stderr"
+grep -q "10:14: typecheck: '\[\[allvalid\]\]' function 'quarter' cannot propagate INVALID_INPUT with '?'" \
+  "${TEST_OUT_DIR}/invalid_input_propagate_in_allvalid.stderr"
+grep -q "10:10: typecheck: '?' used on 'add', which cannot return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_propagate_allvalid_callee.stderr"
+grep -q "typecheck: '?' inside a larger expression needs every value in it to be i32, f64 or bool; store the call in a local with 'let' first" \
+  "${TEST_OUT_DIR}/invalid_input_propagate_owned_operand.stderr"
+grep -q "3:23: typecheck: 'INVALID(n)' is only allowed as the condition of the 'if' directly after 'n' is assigned from a call that can return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_check_outside_if.stderr"
 grep -q "typecheck: integer literal out of i32 range" \
   "${TEST_OUT_DIR}/integer_literal_overflow.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got bool and bool" \
@@ -270,6 +294,14 @@ grep -q "typecheck: cannot infer element type of empty array literal" \
   "${TEST_OUT_DIR}/inferred_return_empty_array.stderr"
 grep -q "typecheck: cannot infer return type for function 'loop'; add an explicit '-> Type'" \
   "${TEST_OUT_DIR}/inferred_return_unanchored_recursion.stderr"
+grep -q "5:1: typecheck: function 'not_recursive' is declared 'recfn' but never calls itself" \
+  "${TEST_OUT_DIR}/recfn_without_self_call.stderr"
+grep -q "1:1: typecheck: function 'unused' is declared 'helper' but no other function calls it" \
+  "${TEST_OUT_DIR}/helper_never_called.stderr"
+grep -q "1:1: typecheck: function 'count_up' is declared 'util' but contains a loop" \
+  "${TEST_OUT_DIR}/util_with_loop.stderr"
+grep -q "1:1: typecheck: function 'countdown' is declared 'util' but calls itself" \
+  "${TEST_OUT_DIR}/util_calls_itself.stderr"
 for name in void_parameter void_local void_struct_field void_array void_generic_argument void_cast; do
   grep -q "typecheck: void is only valid as a function return type" \
     "${TEST_OUT_DIR}/${name}.stderr"
@@ -473,6 +505,18 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "11:9: test 'add' cannot declare parameters"
       ;;
+    function_marker_unknown.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:3: unknown function marker 'pure'; expected '\[\[allvalid\]\]'"
+      ;;
+    function_marker_single_bracket.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:2: function markers use double brackets; write '\[\[allvalid\]\]'"
+      ;;
+    propagate_without_call.noria)
+      expect_compile_failure_contains "${source}" \
+        "6:11: '?' must follow a function call"
+      ;;
     generic_duplicate_type_param.noria)
       expect_compile_failure_contains "${source}" \
         "duplicate type parameter 't'"
@@ -608,6 +652,23 @@ if [[ -n "${CLANG}" ]]; then
     run_noria test "${ROOT_DIR}/examples/basic/unit_tests.noria" -o unit_tests_runner >/dev/null)
   test -x "${TEST_OUT_DIR}/unit_tests_runner"
 fi
+
+phase "INVALID_INPUT acceptance programs"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_check.noria" \
+  "${ROOT_DIR}/examples/basic/invalid_input_check.expected"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria" \
+  "${ROOT_DIR}/examples/basic/invalid_input_propagate.expected"
+run_native_stdout_test "${ROOT_DIR}/examples/basic/invalid_input_owned.noria" \
+  "${ROOT_DIR}/examples/basic/invalid_input_owned.expected"
+# Only a function that can return INVALID_INPUT pays for the flag: it returns { i1, T }
+# (i1 alone for void), and an [[allvalid]] function keeps its plain signature.
+grep -Fq 'define { i1, i32 } @half(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
+grep -Fq 'define i1 @require_positive(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
+grep -Fq 'define i32 @half_or_zero(i32' "${TEST_OUT_DIR}/invalid_input_check.ll"
+run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_owned.noria"
+run_noria_test_stdout "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.noria" \
+  "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.expected" 1
 
 phase "integer safety acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \

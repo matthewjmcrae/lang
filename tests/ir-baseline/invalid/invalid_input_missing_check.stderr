@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_missing_check.noria:10:3: typecheck: 'result' may be INVALID_INPUT; the next statement must be 'if INVALID(result)'

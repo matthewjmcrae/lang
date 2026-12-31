@@ -1,4 +1,4 @@
-fn announce() -> void {
+[[allvalid]] fn announce() -> void {
   println();
 }
 

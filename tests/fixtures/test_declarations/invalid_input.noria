@@ -1,0 +1,25 @@
+// How `assert` treats a target that can return INVALID_INPUT.
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+@half
+/INV: Odd numbers are invalid input.
+test half_odd() {
+  assert(INVALID(@half(3)));
+}
+
+@half
+/INV: Even numbers are halved.
+test half_even() {
+  assert(@half(8) == 4);
+}
+
+@half
+/INV: An INVALID_INPUT result fails an assertion on the value, even one its default value satisfies.
+test half_value_of_invalid() {
+  assert(@half(3) == 0);
+}

@@ -1,4 +1,4 @@
-fn heap_n(n: i32) -> str {
+[[allvalid]] fn heap_n(n: i32) -> str {
   let s: str = "";
   let i: i32 = 0;
   while i < n {
@@ -8,7 +8,7 @@ fn heap_n(n: i32) -> str {
   return s;
 }
 
-fn check_i32() -> i32 {
+[[allvalid]] fn check_i32() -> i32 {
   let a: [i32] = [1, 2, 3];
   a[1] = 20;
   let copy: [i32] = a;
@@ -26,7 +26,7 @@ fn check_i32() -> i32 {
   return 0;
 }
 
-fn check_str() -> i32 {
+[[allvalid]] fn check_str() -> i32 {
   let a: [str] = [heap_n(1), heap_n(2), heap_n(3)];
   a[1] = heap_n(4);
   let copy: [str] = a;
