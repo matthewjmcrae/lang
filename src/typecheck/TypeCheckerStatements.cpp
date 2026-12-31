@@ -127,7 +127,7 @@ namespace noria {
     if (conditionType != Type::boolean()) {
       throw CompileError(
           formatDiagnostic(ifStatement.condition->location, DiagnosticStage::TypeCheck,
-                           "if condition must be bool, got " + conditionType.name()));
+                           "if condition must be bool, got " + state_.displayName(conditionType)));
     }
 
     const bool thenReturns = [&] {
@@ -146,9 +146,9 @@ namespace noria {
   void StatementChecker::StatementVisitor::visit(const ast::WhileStatement& whileStatement) {
     const Type conditionType = state_.checkRvalue(*whileStatement.condition);
     if (conditionType != Type::boolean()) {
-      throw CompileError(
-          formatDiagnostic(whileStatement.condition->location, DiagnosticStage::TypeCheck,
-                           "while condition must be bool, got " + conditionType.name()));
+      throw CompileError(formatDiagnostic(
+          whileStatement.condition->location, DiagnosticStage::TypeCheck,
+          "while condition must be bool, got " + state_.displayName(conditionType)));
     }
 
     auto scope = state_.scopeFrame();

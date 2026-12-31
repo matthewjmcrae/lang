@@ -143,7 +143,7 @@ namespace noria {
     if (left != Type::boolean() || right != Type::boolean()) {
       throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
                                           "logical operator requires bool operands, got " +
-                                              left.name() + " and " + right.name()));
+                                              displayName(left) + " and " + displayName(right)));
     }
     return Type::boolean();
   }
@@ -156,14 +156,15 @@ namespace noria {
     if (binary.op == ast::BinaryOperator::Add && (left == Type::str() || right == Type::str())) {
       throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
                                           "string concatenation requires str operands, got " +
-                                              left.name() + " and " + right.name()));
+                                              displayName(left) + " and " + displayName(right)));
     }
     if (binary.op == ast::BinaryOperator::Add &&
         (left.kind() == TypeKind::Array || right.kind() == TypeKind::Array)) {
       if (left.kind() != TypeKind::Array || right.kind() != TypeKind::Array || left != right) {
-        throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
-                                            "collection addition requires matching array types, got " +
-                                                left.name() + " and " + right.name()));
+        throw CompileError(
+            formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
+                             "collection addition requires matching array types, got " +
+                                 displayName(left) + " and " + displayName(right)));
       }
       if (!supportsCollectionAddition(left.elementType())) {
         throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
@@ -177,10 +178,10 @@ namespace noria {
     const std::optional<Type> rightSequenceElement = sequenceElementType(right);
     if (binary.op == ast::BinaryOperator::Add && (leftSequenceElement || rightSequenceElement)) {
       if (!leftSequenceElement || !rightSequenceElement || left != right) {
-        throw CompileError(formatDiagnostic(
-            binary.location, DiagnosticStage::TypeCheck,
-            "collection addition requires matching Sequence operands, got " + left.name() +
-                " and " + right.name()));
+        throw CompileError(
+            formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
+                             "collection addition requires matching Sequence operands, got " +
+                                 displayName(left) + " and " + displayName(right)));
       }
       if (!supportsCollectionAddition(*leftSequenceElement)) {
         throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
@@ -198,7 +199,7 @@ namespace noria {
     throw CompileError(
         formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
                          "arithmetic operator requires matching numeric operands, got " +
-                             left.name() + " and " + right.name()));
+                             displayName(left) + " and " + displayName(right)));
   }
 
   std::optional<Type> ExpressionChecker::sequenceElementType(const Type& type) const {
@@ -244,7 +245,7 @@ namespace noria {
     if (left != Type::i32() || right != Type::i32()) {
       throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
                                           "integer operator requires i32 operands, got " +
-                                              left.name() + " and " + right.name()));
+                                              displayName(left) + " and " + displayName(right)));
     }
     return Type::i32();
   }
@@ -257,7 +258,7 @@ namespace noria {
     throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
                                         "ordered comparison requires matching numeric operands, "
                                         "got " +
-                                            left.name() + " and " + right.name()));
+                                            displayName(left) + " and " + displayName(right)));
   }
 
   Type ExpressionChecker::checkEqualityExpression(const ast::BinaryExpression& binary, const Type& left,
@@ -269,7 +270,7 @@ namespace noria {
     throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
                                         "equality requires matching i32, f64, bool, or str "
                                         "operands, got " +
-                                            left.name() + " and " + right.name()));
+                                            displayName(left) + " and " + displayName(right)));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::UnaryExpression& unary) {
@@ -306,9 +307,9 @@ namespace noria {
       return operandType;
     }
 
-    throw CompileError(
-        formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
-                         "unary negation requires numeric operand, got " + operandType.name()));
+    throw CompileError(formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
+                                        "unary negation requires numeric operand, got " +
+                                            displayName(operandType)));
   }
 
   Type ExpressionChecker::checkBooleanUnaryExpression(const ast::UnaryExpression& unary,
@@ -319,7 +320,7 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
-                         "logical not requires bool operand, got " + operandType.name()));
+                         "logical not requires bool operand, got " + displayName(operandType)));
   }
 
   Type ExpressionChecker::checkIntegerUnaryExpression(const ast::UnaryExpression& unary,
@@ -330,7 +331,7 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
-                         "unary operator requires i32 operand, got " + operandType.name()));
+                         "unary operator requires i32 operand, got " + displayName(operandType)));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CastExpression& castExpression) {
@@ -367,9 +368,9 @@ namespace noria {
       return;
     }
 
-    throw CompileError(
-        formatDiagnostic(castExpression.location, DiagnosticStage::TypeCheck,
-                         "cannot cast " + sourceType.name() + " to " + targetType.name()));
+    throw CompileError(formatDiagnostic(castExpression.location, DiagnosticStage::TypeCheck,
+                                        "cannot cast " + state_.displayName(sourceType) + " to " +
+                                            state_.displayName(targetType)));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::ArrayLiteral& literal) {
@@ -395,8 +396,8 @@ namespace noria {
       const Type actual = state_.checkRvalue(*literal.elements[index], expectedElementType);
       if (actual != elementType) {
         std::ostringstream out;
-        out << "array literal element " << (index + 1) << " has type " << actual.name()
-            << ", expected " << elementType.name();
+        out << "array literal element " << (index + 1) << " has type " << state_.displayName(actual)
+            << ", expected " << state_.displayName(elementType);
         throw CompileError(formatDiagnostic(literal.elements[index]->location,
                                             DiagnosticStage::TypeCheck, out.str()));
       }
@@ -412,8 +413,9 @@ namespace noria {
 
     if (baseType.kind() == TypeKind::Array) {
       if (indexType != Type::i32()) {
-        throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
-                                            "index requires i32 index, got " + indexType.name()));
+        throw CompileError(
+            formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
+                             "index requires i32 index, got " + state_.displayName(indexType)));
       }
       result_ = baseType.elementType();
       return;
@@ -421,8 +423,9 @@ namespace noria {
 
     if (baseType == Type::str()) {
       if (indexType != Type::i32()) {
-        throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
-                                            "index requires i32 index, got " + indexType.name()));
+        throw CompileError(
+            formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
+                             "index requires i32 index, got " + state_.displayName(indexType)));
       }
       result_ = Type::i32();
       return;
@@ -435,7 +438,8 @@ namespace noria {
         if (!state_.isAssignable(expected, indexType)) {
           throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
                                               std::string(name) + " index expects " +
-                                                  expected.name() + ", got " + indexType.name()));
+                                                  state_.displayName(expected) + ", got " +
+                                                  state_.displayName(indexType)));
         }
       };
 
@@ -472,23 +476,23 @@ namespace noria {
     throw CompileError(
         formatDiagnostic(index.base->location, DiagnosticStage::TypeCheck,
                          "index requires str, array, Sequence, Dictionary, or Set base, got " +
-                             baseType.name()));
+                             state_.displayName(baseType)));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::FieldAccessExpression& access) {
     const Type baseType = state_.checkRvalue(*access.base);
     if (baseType.kind() != TypeKind::Struct) {
-      throw CompileError(
-          formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
-                           "field access requires struct base, got " + baseType.name()));
+      throw CompileError(formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
+                                          "field access requires struct base, got " +
+                                              state_.displayName(baseType)));
     }
 
     const StructInfo structInfo = state_.resolveStructInfo(baseType, access.location);
     const auto fieldIndex = structInfo.fieldIndex.find(access.fieldName);
     if (fieldIndex == structInfo.fieldIndex.end()) {
       throw CompileError(formatDiagnostic(access.location, DiagnosticStage::TypeCheck,
-                                          "struct '" + baseType.structName() + "' has no field '" +
-                                              access.fieldName + "'"));
+                                          "struct '" + state_.displayName(baseType) +
+                                              "' has no field '" + access.fieldName + "'"));
     }
 
     const StructFieldInfo& fieldInfo = structInfo.fields[fieldIndex->second];

@@ -67,7 +67,7 @@ namespace noria {
       if (!relations_.isAssignable(expected, actual)) {
         std::ostringstream out;
         out << "argument " << (index + 1) << " of '" << call.callee << "' expects "
-            << expected.name() << ", got " << actual.name();
+            << relations_.displayName(expected) << ", got " << relations_.displayName(actual);
         throw CompileError(formatDiagnostic(call.arguments[index]->location,
                                             DiagnosticStage::TypeCheck, out.str()));
       }
@@ -217,8 +217,9 @@ namespace noria {
     if (actual == Type::str() || actual.kind() == TypeKind::Array)
       return Type::i32();
 
-    throw CompileError(formatDiagnostic(call.arguments[0]->location, DiagnosticStage::TypeCheck,
-                                        "len expects str or array, got " + actual.name()));
+    throw CompileError(
+        formatDiagnostic(call.arguments[0]->location, DiagnosticStage::TypeCheck,
+                         "len expects str or array, got " + relations_.displayName(actual)));
   }
 
   Type CallChecker::checkRtSizeofBuiltin(const ast::CallExpression& call) const {
@@ -336,7 +337,8 @@ namespace noria {
       throw CompileError(formatDiagnostic(
           call.location, DiagnosticStage::TypeCheck,
           formatBuiltinAllArgumentsMismatch(descriptor.name, descriptor.parameters[0],
-                                            firstType.name(), secondType.name())));
+                                            relations_.displayName(firstType),
+                                            relations_.displayName(secondType))));
     }
     return builtinTypeFromKind(descriptor.returnKind);
   }
@@ -352,10 +354,10 @@ namespace noria {
       }
       const Type expected = builtinTypeFromKind(expectedKind);
       if (actual != expected) {
-        throw CompileError(
-            formatDiagnostic(call.arguments[index]->location, DiagnosticStage::TypeCheck,
-                             formatBuiltinPerArgumentMismatch(
-                                 descriptor.name, descriptor.parameters[index], actual.name())));
+        throw CompileError(formatDiagnostic(
+            call.arguments[index]->location, DiagnosticStage::TypeCheck,
+            formatBuiltinPerArgumentMismatch(descriptor.name, descriptor.parameters[index],
+                                             relations_.displayName(actual))));
       }
     }
 
@@ -473,9 +475,11 @@ namespace noria {
     if (allTypeParamsSubstituted(returnType, substitution)) {
       const Type specializedReturn = substituteSpecializationType(returnType, substitution);
       if (!relations_.isAssignable(*expectedType, specializedReturn)) {
+        // The specialized return may not be registered yet, so print the unmangled substitution.
         throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                            "expected " + expectedType->name() + ", got " +
-                                                specializedReturn.name()));
+                                            "expected " + relations_.displayName(*expectedType) +
+                                                ", got " +
+                                                substitute(returnType, substitution).name()));
       }
       return;
     }

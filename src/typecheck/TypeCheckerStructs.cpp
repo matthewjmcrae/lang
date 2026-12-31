@@ -171,10 +171,11 @@ namespace noria {
       }
 
       if (!relations_.isAssignable(expectedField.type, actual->second)) {
-        throw CompileError(formatDiagnostic(
-            literal.location, DiagnosticStage::TypeCheck,
-            "field '" + expectedField.name + "' of '" + literal.structName + "' expects " +
-                expectedField.type.name() + ", got " + actual->second.name()));
+        throw CompileError(formatDiagnostic(literal.location, DiagnosticStage::TypeCheck,
+                                            "field '" + expectedField.name + "' of '" +
+                                                literal.structName + "' expects " +
+                                                relations_.displayName(expectedField.type) +
+                                                ", got " + relations_.displayName(actual->second)));
       }
     }
   }

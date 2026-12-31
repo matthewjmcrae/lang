@@ -1,0 +1,12 @@
+struct Box<T> {
+  value: T;
+}
+
+fn wrap<T>(x: T) -> Box<T> {
+  return Box { value: x };
+}
+
+fn main() -> i32 {
+  let b: Box<bool> = wrap(1);
+  return 0;
+}

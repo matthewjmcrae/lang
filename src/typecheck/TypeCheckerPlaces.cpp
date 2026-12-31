@@ -95,8 +95,9 @@ namespace noria {
 
     if (baseType.kind() == TypeKind::Array) {
       if (indexType != Type::i32()) {
-        throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
-                                            "index requires i32 index, got " + indexType.name()));
+        throw CompileError(
+            formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
+                             "index requires i32 index, got " + state_.displayName(indexType)));
       }
       type_ = baseType.elementType();
 
@@ -114,7 +115,8 @@ namespace noria {
         if (!state_.isAssignable(expected, indexType)) {
           throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
                                               std::string(name) + " index expects " +
-                                                  expected.name() + ", got " + indexType.name()));
+                                                  state_.displayName(expected) + ", got " +
+                                                  state_.displayName(indexType)));
         }
       };
 
@@ -146,23 +148,23 @@ namespace noria {
     throw CompileError(
         formatDiagnostic(index.base->location, DiagnosticStage::TypeCheck,
                          "index requires str, array, Sequence, Dictionary, or Set base, got " +
-                             baseType.name()));
+                             state_.displayName(baseType)));
   }
 
   void PlaceChecker::PlaceVisitor::visit(const ast::FieldAccessExpression& access) {
     const Type baseType = state_.checkRvalue(*access.base);
     if (baseType.kind() != TypeKind::Struct) {
-      throw CompileError(
-          formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
-                           "field access requires struct base, got " + baseType.name()));
+      throw CompileError(formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
+                                          "field access requires struct base, got " +
+                                              state_.displayName(baseType)));
     }
 
     const StructInfo structInfo = state_.resolveStructInfo(baseType, access.location);
     const auto fieldIndex = structInfo.fieldIndex.find(access.fieldName);
     if (fieldIndex == structInfo.fieldIndex.end()) {
       throw CompileError(formatDiagnostic(access.location, DiagnosticStage::TypeCheck,
-                                          "struct '" + baseType.structName() + "' has no field '" +
-                                              access.fieldName + "'"));
+                                          "struct '" + state_.displayName(baseType) +
+                                              "' has no field '" + access.fieldName + "'"));
     }
 
     const StructFieldInfo& fieldInfo = structInfo.fields[fieldIndex->second];

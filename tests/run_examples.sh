@@ -369,6 +369,10 @@ grep -q "typecheck: conflicting types i32 and bool for type parameter 't'" \
   "${TEST_OUT_DIR}/generic_conflicting_inference.stderr"
 grep -q "typecheck: arithmetic operator requires matching numeric operands, got bool and i32" \
   "${TEST_OUT_DIR}/generic_instantiation_body_error.stderr"
+grep -Fq "6:11: typecheck: struct 'box<i32>' has no field 'amount'" \
+  "${TEST_OUT_DIR}/generic_body_unknown_field.stderr"
+grep -Fq "10:22: typecheck: expected box<bool>, got box<i32>" \
+  "${TEST_OUT_DIR}/generic_result_struct_mismatch.stderr"
 grep -q "typecheck: specialization expansion limit exceeded" \
   "${TEST_OUT_DIR}/generic_recursive_specialization.stderr"
 grep -q "typecheck: type 'box<i32, bool>' expects 1 type argument(s), got 2" \

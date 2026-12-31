@@ -144,7 +144,7 @@ namespace noria {
                              "generic struct '" + type.structName() + "' requires type arguments"));
       }
       throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "unknown type '" + type.name() + "'"));
+                                          "unknown type '" + displayName(type) + "'"));
     }
   }
 
@@ -174,7 +174,7 @@ namespace noria {
     if (!isAssignable(expected, actual)) {
       throw CompileError(
           formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+                           "expected " + displayName(expected) + ", got " + displayName(actual)));
     }
   }
 
@@ -203,7 +203,7 @@ namespace noria {
     if (actual.kind() != TypeKind::Array) {
       throw CompileError(
           formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+                           "expected " + displayName(expected) + ", got " + displayName(actual)));
     }
     unifyTypes(expected.elementType(), actual.elementType(), bindings, location);
   }
@@ -214,7 +214,7 @@ namespace noria {
         expected.implementationTagValue() != actual.implementationTagValue()) {
       throw CompileError(
           formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+                           "expected " + displayName(expected) + ", got " + displayName(actual)));
     }
   }
 
@@ -235,13 +235,17 @@ namespace noria {
     return Type::structType(std::string(templateNameOf(type.structName())), specialization->second);
   }
 
+  std::string TypeRelations::displayName(const Type& type) const {
+    return canonicalStructType(type).name();
+  }
+
   void TypeRelations::unifyStructTypes(
       const Type& expected, const Type& actual, std::unordered_map<std::string, Type>& bindings,
       SourceLocation location) const {
     if (actual.kind() != TypeKind::Struct) {
       throw CompileError(
           formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+                           "expected " + displayName(expected) + ", got " + displayName(actual)));
     }
 
     const Type expectedStruct = canonicalStructType(expected);
@@ -261,7 +265,7 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                         "expected " + expected.name() + ", got " + actual.name()));
+                         "expected " + displayName(expected) + ", got " + displayName(actual)));
   }
 
   void TypeRelations::checkSpecializationConstraints(

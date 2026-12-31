@@ -133,6 +133,9 @@ namespace noria::typecheck_detail {
     void recordStructSpecialization(const std::string&, const std::vector<Type>&,
                                     SourceLocation) const;
     Type canonicalStructType(const Type&) const;
+    // The type as a diagnostic shows it: a specialized generic struct prints as `box<i32>`, not
+    // as its internal name. Only the outermost struct is mapped back.
+    std::string displayName(const Type&) const;
     std::optional<StandardContainer> standardContainerFor(const Type&) const;
     void recordImplicitContainerOperation(StandardContainer, ContainerOperation,
                                           const std::vector<Type>&, SourceLocation);
@@ -273,6 +276,7 @@ namespace noria::typecheck_detail {
       relations_.requireKnownType(type, location, params, allowImplTags, allowInternalTypes);
     }
     Type canonicalStructType(const Type& type) const { return relations_.canonicalStructType(type); }
+    std::string displayName(const Type& type) const { return relations_.displayName(type); }
     std::optional<StandardContainer> standardContainerFor(const Type& type) const {
       return relations_.standardContainerFor(type);
     }
@@ -391,6 +395,7 @@ namespace noria::typecheck_detail {
       return expressions_.checkRvalue(expression, std::move(expected));
     }
     Type canonicalStructType(const Type& type) const { return relations_.canonicalStructType(type); }
+    std::string displayName(const Type& type) const { return relations_.displayName(type); }
     std::optional<StandardContainer> standardContainerFor(const Type& type) const {
       return relations_.standardContainerFor(type);
     }
@@ -454,6 +459,7 @@ namespace noria::typecheck_detail {
     bool isAssignable(const Type& expected, const Type& actual) const {
       return relations_.isAssignable(expected, actual);
     }
+    std::string displayName(const Type& type) const { return relations_.displayName(type); }
     void requireDefaultInitializable(const Type& type, SourceLocation location) {
       structs_.requireDefaultInitializable(type, location);
     }

@@ -1,0 +1,12 @@
+struct Box<T> {
+  value: T;
+}
+
+fn get<T>(b: Box<T>) -> T {
+  return b.amount;
+}
+
+fn main() -> i32 {
+  let b: Box<i32> = Box { value: 1 };
+  return get(b);
+}
