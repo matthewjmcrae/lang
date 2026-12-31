@@ -1,0 +1,21 @@
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+// Declaring another `result` inside the INVALID block does not fix the checked one.
+[[allvalid]] fn show_half(n: i32) -> void {
+  let result = half(n);
+  if INVALID(result) {
+    let result = 0;
+    print_int(result);
+  }
+  return;
+}
+
+fn main() -> i32 {
+  show_half(3);
+  return 0;
+}

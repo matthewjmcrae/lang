@@ -246,6 +246,8 @@ grep -q "10:3: typecheck: 'result' may be INVALID_INPUT; the next statement must
   "${TEST_OUT_DIR}/invalid_input_missing_check.stderr"
 grep -q "11:3: typecheck: 'result' is still INVALID_INPUT at the end of this block; assign it or return" \
   "${TEST_OUT_DIR}/invalid_input_block_not_fixed.stderr"
+grep -q "11:3: typecheck: 'result' is still INVALID_INPUT at the end of this block; assign it or return" \
+  "${TEST_OUT_DIR}/invalid_input_block_shadows_local.stderr"
 grep -q "12:15: typecheck: 'result' is INVALID_INPUT here; assign it before reading it" \
   "${TEST_OUT_DIR}/invalid_input_read_in_block.stderr"
 grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[\[allvalid\]\]'" \
