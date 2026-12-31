@@ -694,6 +694,8 @@ fn main() -> i32 {
 }
 ```
 
+`as` binds tighter than the unary operators `-` and `!`: `-5 as f64` means `-(5 as f64)`, the same as `-x as f64`. To cast the result of a unary operator, add parentheses, as in `(!flag) as i32`. This matters for the smallest `i32`. `-2147483648 as f64` is rejected, because the cast applies to `2147483648`, which is out of `i32` range. Write `(-2147483648) as f64` instead.
+
 An `f64 as i32` cast truncates toward zero. It traps at runtime if the input is
 NaN or infinite, or if its truncated value cannot be represented by `i32`.
 For example, `2147483647.5 as i32` produces `2147483647`, while
