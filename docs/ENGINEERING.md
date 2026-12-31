@@ -282,11 +282,11 @@ The process cache assumes stdlib contents under a given canonical root stay stab
 
 ## Testing and quality strategy
 
-CTest combines focused host-language tests with an end-to-end shell harness and two repository-contract checks. The normal configured build currently exposes 16 CTest entries.
+CTest combines focused host-language tests with an end-to-end shell harness and three repository-contract checks. The normal configured build currently exposes 17 CTest entries.
 
 ### Focused C++ tests
 
-The 13 C++ test executables cover canonical types, builtin and semantic registries, AST visitation/cloning, constraints, module resolution, compiler facade stages, diagnostics, generics, the custom hash table, LFU behavior, compiler caching, and semantic tables. Two additional shell checks validate macOS `leaks` output classification and fail when the checked-in corpus counts drift from the claims in this documentation.
+The 13 C++ test executables cover canonical types, builtin and semantic registries, AST visitation/cloning, constraints, module resolution, compiler facade stages, diagnostics, generics, the custom hash table, LFU behavior, compiler caching, and semantic tables. Two additional shell checks validate macOS `leaks` output classification and fail when the checked-in corpus counts drift from the claims in this documentation. A Python check (`container_models`) fails when a checked-in `container_model_*.noria` fixture no longer matches `tools/generate_container_models.py`.
 
 ### Language corpus
 
