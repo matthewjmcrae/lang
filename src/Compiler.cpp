@@ -21,22 +21,22 @@ namespace noria {
       const auto main =
           std::find_if(module.functions.begin(), module.functions.end(),
                        [](const ast::Function& function) { return function.name == "main"; });
-      if (main == module.functions.end()) {
+      if (main == module.functions.end()) [[unlikely]] {
         throw CompileError(formatDiagnostic(endOfFile, DiagnosticStage::TypeCheck,
                                             "missing entry point; expected 'fn main() -> i32'"));
       }
 
-      if (!main->typeParams.empty() || main->implTag.has_value()) {
+      if (!main->typeParams.empty() || main->implTag.has_value()) [[unlikely]] {
         throw CompileError(formatDiagnostic(
             main->location, DiagnosticStage::TypeCheck,
             "entry point 'main' must not be generic; expected 'fn main() -> i32'"));
       }
-      if (!main->parameters.empty()) {
+      if (!main->parameters.empty()) [[unlikely]] {
         throw CompileError(formatDiagnostic(
             main->location, DiagnosticStage::TypeCheck,
             "entry point 'main' must accept no parameters; expected 'fn main() -> i32'"));
       }
-      if (!main->returnType || *main->returnType != Type::i32()) {
+      if (!main->returnType || *main->returnType != Type::i32()) [[unlikely]] {
         throw CompileError(
             formatDiagnostic(main->location, DiagnosticStage::TypeCheck,
                              "entry point 'main' must return i32, got " +
@@ -77,7 +77,7 @@ namespace noria {
       output.tokens = std::move(tokens);
       output.module = std::move(module);
 
-      if (stopAfter == StopAfter::Ast) {
+      if (stopAfter == StopAfter::Ast) [[unlikely]] {
         return output;
       }
 
@@ -91,7 +91,7 @@ namespace noria {
                                options.frontierOnlySpecialization);
       timer.lap("monomorphize");
 
-      if (stopAfter == StopAfter::Typed) {
+      if (stopAfter == StopAfter::Typed) [[unlikely]] {
         return output;
       }
 
@@ -112,7 +112,7 @@ namespace noria {
     Lexer lexer(source, options.rootFileName);
     std::vector<Token> tokens = lexer.lex();
     timer.lap("lex");
-    if (stopAfter == StopAfter::Tokens) {
+    if (stopAfter == StopAfter::Tokens) [[unlikely]] {
       PipelineOutput output;
       output.tokens = std::move(tokens);
       return output;
