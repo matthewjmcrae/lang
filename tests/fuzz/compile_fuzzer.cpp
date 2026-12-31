@@ -2,14 +2,16 @@
 #include "noria/CompilerCache.hpp"
 #include "noria/Diagnostic.hpp"
 
-#include <cstddef>
-#include <cstdint>
 #include <exception>
+#include <stddef.h>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 
+// libFuzzer's entry point. Its API fixes the signature, including the plain `int` return.
 extern "C" int LLVMFuzzerTestOneInput(const uint8_t* data, size_t size) {
-  // Bound inputs already via -max_len; still reject empty for stability.
+  // tests/fuzz/fuzz.sh caps input length with -max_len (tests/fuzz/compile_fuzzer.options).
+  // libFuzzer starts with an empty input; there is nothing to compile in it.
   if (data == nullptr || size == 0) {
     return 0;
   }

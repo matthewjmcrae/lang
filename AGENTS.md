@@ -74,6 +74,8 @@ You may commit, push your branch and open a PR without asking.
 | `just test` | Build and run all normal tests. Run before every push |
 | `just sanitize` | ASan and UBSan. Also run if you touched memory, ownership or codegen |
 | `just leak` | Leak checks. Also run if you touched drops, clones, strings, arrays or containers |
+| `just fuzz` | Fuzz the compiler with libFuzzer for five minutes; `just fuzz 60` for one. Needs an LLVM clang (see "Fuzzing" in `docs/ENGINEERING.md`) |
+| `just fuzz-replay` | Run the checked-in fuzz inputs once. Also run if you touched `tests/fuzz/` |
 
 Some tests need the LLVM tools `opt` and `llc`. To make missing tools an error, run `NORIA_REQUIRE_LLVM_TOOLS=1 just test`. If you can't run a check, say so. Never report it as passed.
 

@@ -63,6 +63,12 @@ jobs:
       - name: Run Noria program leak tests
         run: NORIA_REQUIRE_LLVM_TOOLS=1 just leak
 
+      # Builds the libFuzzer target and runs each checked-in input once. No fuzzing
+      # happens on pull requests; this only keeps the target building and the
+      # inputs passing.
+      - name: Build the fuzzer and replay its inputs
+        run: just fuzz-replay
+
   # macOS minutes cost about ten times as much as Linux minutes, so the macOS
   # job runs only when asked for: when the newest commit's message contains
   # [macos] (any case), or on a manual run with the macos input left on.

@@ -1,0 +1,12 @@
+# Limits for every run of the fuzz target. tests/fuzz/fuzz.sh turns each `name = value`
+# line into the libFuzzer flag `-name=value`, so `just fuzz`, `just fuzz-replay` and CI
+# all use the same numbers. Change them here and nowhere else.
+[libfuzzer]
+# Longest input in bytes. Also bounds how deep an operator chain can make the AST.
+max_len = 4096
+# Seconds one input may take before it is reported as a hang.
+timeout = 10
+# Megabytes of memory before an input is reported as out-of-memory.
+rss_limit_mb = 2048
+# Seconds one `just fuzz` runs. `just fuzz <seconds>` overrides it.
+max_total_time = 300
