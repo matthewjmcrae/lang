@@ -109,7 +109,3 @@ Example:
 ```
 
 Expected result: a nonzero compiler exit with a line/column parser or lexer diagnostic.
-
-## `future`
-
-These files are sketches of future features for the langauge
