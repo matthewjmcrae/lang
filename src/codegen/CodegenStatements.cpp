@@ -41,25 +41,14 @@ namespace noria::codegen_detail {
 
     const LocalBinding& local = context_.lookupLocal(letStatement.name);
     if (initializer) {
+      // Own-mode generateRvalue already clones identifiers and field reads into owned values.
       Value stored = *initializer;
-      if (letStatement.initializer &&
-          (dynamic_cast<const ast::IdentifierExpression*>(letStatement.initializer.get()) !=
-               nullptr ||
-           dynamic_cast<const ast::FieldAccessExpression*>(letStatement.initializer.get()) !=
-               nullptr) &&
-          state_.ownership_.typeNeedsDrop(localType, context_)) {
-        if (!stored.owned) {
-          stored = state_.ownership_.emitCloneValue(stored, emitter_, context_);
-        }
-      } else if (state_.ownership_.typeNeedsDrop(localType, context_) && !stored.owned) {
+      if (state_.ownership_.typeNeedsDrop(localType, context_) && !stored.owned) {
         stored.owned = true;
       }
       state_.ownership_.emitStoreManagedLocal(local, stored, emitter_);
     } else {
-      Value defaultValue = state_.module().emitDefaultValue(localType, emitter_, context_);
-      if (state_.ownership_.typeNeedsDrop(localType, context_) && !defaultValue.owned) {
-        defaultValue.owned = true;
-      }
+      const Value defaultValue = state_.module().emitDefaultValue(localType, emitter_, context_);
       state_.ownership_.emitStoreManagedLocal(local, defaultValue, emitter_);
     }
     returned_ = false;
@@ -121,8 +110,6 @@ namespace noria::codegen_detail {
         }
       } else if (!returnValue.owned) {
         returnValue = state_.ownership_.emitCloneValue(returnValue, emitter_, context_);
-      } else {
-        returnValue.owned = true;
       }
     }
 
