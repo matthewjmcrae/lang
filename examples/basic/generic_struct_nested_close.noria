@@ -1,0 +1,25 @@
+// Type argument lists that end in '>>' or '>=' with no space (#182). The lexer reads those as a
+// single shift or comparison token, so the parser has to split off the closing '>'.
+struct Box<T> {
+  value: T;
+}
+
+fn unwrap(b: Box<Box<i32>>) -> i32 {
+  return b.value.value;
+}
+
+// 'x < y >' starts like a type argument list, so the parser tries a generic struct literal first.
+// When that fails it must rewind to the whole '>>' and parse x < (y >> 1).
+fn less_than_half(x: i32, y: i32) -> bool {
+  return x < y >> 1;
+}
+
+fn main() -> i32 {
+  let two: Box<Box<i32>> = Box<Box<i32>> { value: Box<i32> { value: 2 } };
+  let three: Box<Box<Box<i32>>> = Box<Box<Box<i32>>> { value: Box<Box<i32>> { value: Box<i32> { value: 3 } } };
+  let five: Box<i32>= Box<i32> { value: 5 };
+  if less_than_half(1, 8) && !less_than_half(5, 8) {
+    return unwrap(two) + three.value.value.value + five.value;
+  }
+  return 0;
+}
