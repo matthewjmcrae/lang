@@ -307,6 +307,16 @@ The validation corpus includes 277 accepted programs and 175 negative programs (
 
 ASan/UBSan run through `just sanitize`, which also sets `NORIA_NATIVE_ASAN=1`. Linux instruments generated IR with LLVM ASan passes, clang-links that IR, and runs generated natives with `detect_leaks=1`. Darwin one-step compiles the original IR with Apple clang `-fsanitize=address -c` (Homebrew `opt` IR that Apple clang cannot parse falls back to `llc` without ASan hooks) and sets `detect_leaks=0` because Apple's ASan has no usable LSan. Portable leak checks (`run_leak_check`) run only when `NORIA_RUN_LEAK_CHECKS=1` (via `just leak`, which also sets `NORIA_REQUIRE_LEAK_CHECKS=1`) with Valgrind when present, otherwise Linux ASan/LSan or macOS `/usr/bin/leaks`. Ordinary `just test` and `just sanitize` skip leak checkers so the expensive leak corpus has one explicit lane. `just valgrind` can also wrap all compiler invocations under Valgrind. Ubuntu LSan on generated natives is therefore the leak gate for forgotten drops; Darwin generated-code ASan is for use-after-free and overflow.
 
+### Fuzzing
+
+`tests/fuzz/compile_fuzzer.cpp` is a libFuzzer target: it hands arbitrary bytes to `compileSource` and stops after IR generation. Compiling, or rejecting the input with a `CompileError`, is fine. A crash, a sanitizer report, any other exception, a hang or running out of memory is a bug.
+
+- **Run it:** `just fuzz` builds the target in `build-fuzz/` and fuzzes for the time set in `tests/fuzz/compile_fuzzer.options`; `just fuzz 60` runs for 60 seconds instead. New inputs that reach new code are kept in `build-fuzz/corpus/`, which is not checked in.
+- **Limits:** input length, per-input timeout, memory and run time are written once, in `tests/fuzz/compile_fuzzer.options`. `tests/fuzz/fuzz.sh` turns them into libFuzzer flags for every run.
+- **Findings:** the input that failed is saved in `build-fuzz/crashes/`. Reproduce it with `build-fuzz/noria_compile_fuzzer <crash-file>`.
+- **CI:** `just fuzz-replay` runs each input in `tests/fuzz/corpus/` once, with no mutation, on every pull request. It keeps the target building; it does not fuzz.
+- **Compiler:** the target needs an LLVM clang, because Apple clang ships no libFuzzer. On macOS set `LLVM_BIN` to a Homebrew LLVM's `bin` directory. If that LLVM is older than the installed macOS SDK and its C++ headers fail to compile, also set `SDKROOT` to an older SDK, for example `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk`.
+
 ## Notable engineering challenges
 
 ### Specializing source-written generic ADTs
