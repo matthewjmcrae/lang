@@ -30,6 +30,10 @@ namespace noria {
     std::vector<Type> typeArgs;
     SourceLocation useSiteLocation;
     std::string enclosingFunction;
+    // True only for the request a generic struct literal records for its own type, which is the one
+    // an inferred literal is renamed from. Checking the literal's type arguments records other
+    // requests at the same location, and they can share its template: Box<i32> in Box<Box<i32>>.
+    bool rewriteUseSite = false;
   };
 
   class SpecializationCache {

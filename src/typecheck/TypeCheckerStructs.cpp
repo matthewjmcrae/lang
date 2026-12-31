@@ -61,7 +61,7 @@ namespace noria {
       relations_.requireKnownType(typeArg, literal.location, nullptr, true);
     }
 
-    relations_.recordStructSpecialization(literal.structName, typeArgs, literal.location);
+    relations_.recordStructSpecialization(literal.structName, typeArgs, literal.location, true);
     const StructInfo structInfo =
         resolveStructInfo(Type::structType(literal.structName, typeArgs), literal.location);
     return checkConcreteStructLiteral(expressions, literal, structInfo, typeArgs);

@@ -153,6 +153,9 @@ namespace noria::monomorphize_detail {
     groupByEnclosingFunction(const std::vector<StructSpecializationRequest>& requests) {
       std::unordered_map<std::string, std::vector<StructSpecializationRequest>> grouped;
       for (const StructSpecializationRequest& request : requests) {
+        if (!request.rewriteUseSite) {
+          continue;
+        }
         grouped[request.enclosingFunction].push_back(request);
       }
       return grouped;

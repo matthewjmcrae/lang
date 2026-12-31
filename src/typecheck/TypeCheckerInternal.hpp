@@ -130,8 +130,8 @@ namespace noria::typecheck_detail {
     bool isAssignable(const Type&, const Type&) const;
     void checkSpecializationConstraints(const std::string&, const std::vector<Type>&,
                                         SourceLocation) const;
-    void recordStructSpecialization(const std::string&, const std::vector<Type>&,
-                                    SourceLocation) const;
+    void recordStructSpecialization(const std::string&, const std::vector<Type>&, SourceLocation,
+                                    bool rewriteUseSite = false) const;
     Type canonicalStructType(const Type&) const;
     std::optional<StandardContainer> standardContainerFor(const Type&) const;
     void recordImplicitContainerOperation(StandardContainer, ContainerOperation,
