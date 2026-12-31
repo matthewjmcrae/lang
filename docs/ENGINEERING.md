@@ -144,7 +144,7 @@ Calls are plain names in the AST, so "calls itself" and "is called by another fu
 
 ### Reachable monomorphization as a checked worklist
 
-Generic functions and structs are specialized rather than type-erased. A call unifies concrete argument and expected-result types against template types, checks implementation-tag constraints, and records a specialization request.
+Generic functions and structs are specialized rather than type-erased. A call unifies concrete argument and expected-result types against template types, checks implementation-tag constraints, and records a specialization request for the callee and for any generic struct its return type names, so the struct exists when the specialized signature is checked.
 
 Monomorphization then runs a frontier loop:
 

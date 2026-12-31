@@ -110,7 +110,14 @@ namespace noria {
     if (!selected->returnType) {
       throw CompileError("typecheck: internal error: selected generic function has no return type");
     }
-    return substitute(*selected->returnType, substitution);
+    Type returnType = substitute(*selected->returnType, substitution);
+    // The callee's specialization declares this struct by its mangled name, so request it here.
+    // Otherwise it exists only if something else, such as a typed let, happens to name it.
+    if (returnType.kind() == TypeKind::Struct && !containsUnboundTypeParam(returnType)) {
+      relations_.requireKnownType(returnType, call.location, nullptr, false,
+                                  declarations_.isStdlibContext());
+    }
+    return returnType;
   }
 
   std::vector<Type> CallChecker::inferGenericCallTypeArgs(
