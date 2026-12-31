@@ -313,15 +313,21 @@ ASan/UBSan run through `just sanitize`, which also sets `NORIA_NATIVE_ASAN=1`. L
 
 - **Run it:** `just fuzz` builds the target in `build-fuzz/` and fuzzes for the time set in `tests/fuzz/compile_fuzzer.options`; `just fuzz 60` runs for 60 seconds instead. New inputs that reach new code are kept in `build-fuzz/corpus/`, which is not checked in.
 - **Two targets from one harness:** `noria_compile_fuzzer` (`just fuzz`) stops at IR, so it finds front-end crashes but not invalid IR. `noria_ir_fuzzer` (`just fuzz-ir`) also pipes the IR of every input that compiles to `opt -passes=verify` and treats a rejection as a finding; it launches a process per compiled input, so it is slower and is meant for the nightly run. It keeps its own `build-fuzz/corpus-ir/` and `build-fuzz/crashes-ir/`. The `opt` it uses is found when the fuzzer is configured (`LLVM_BIN` first); `NORIA_FUZZ_OPT` overrides it.
-- **Starting inputs:** when `build-fuzz/corpus/` is missing, `just fuzz` first copies the programs in `examples/basic`, `examples/invalid` and `examples/invalid_syntax` and the seeds in `tests/fuzz/corpus/` to a temporary directory and lets libFuzzer keep the smallest set that reaches the same code (`-merge=1`). No copies of the examples are checked in. `tests/fuzz/fuzz.sh seed` rebuilds it.
+- **Starting inputs:** when `build-fuzz/corpus/` is missing, `just fuzz` first copies the programs in `examples/basic`, `examples/invalid` and `examples/invalid_syntax` and the seeds in `tests/fuzz/corpus/` to a temporary directory and lets libFuzzer keep the smallest set that reaches the same code (`-merge=1`). No copies of the examples are checked in. `tests/fuzz/fuzz.sh seed` adds the examples to a corpus that already exists, keeping what earlier runs found; delete `build-fuzz/corpus/` to start again from the examples alone.
 - **Dictionary:** `tests/fuzz/noria.dict` lists keywords, operators and common names, so a mutation can insert a whole token. The `fuzz_dictionary` test fails if a keyword or operator token kind is added to the lexer without a dictionary entry, or an entry stops lexing as what it claims to be.
 - **Limits:** input length, per-input timeout, memory and run time are written once, in `tests/fuzz/compile_fuzzer.options`. `tests/fuzz/fuzz.sh` turns them into libFuzzer flags for every run.
-- **Findings:** the input that failed is saved in `build-fuzz/crashes/`. Reproduce it with `build-fuzz/noria_compile_fuzzer <crash-file>`.
+- **Findings:** the input that failed is saved in `build-fuzz/crashes/`. That includes an example program or corpus input that fails while the corpus is seeded or trimmed. Reproduce it with `build-fuzz/noria_compile_fuzzer <crash-file>`.
 - **From a finding to a fixed bug:**
   1. Reproduce it: `build-fuzz/noria_compile_fuzzer <crash-file>` (or `noria_ir_fuzzer` for a finding from `just fuzz-ir`).
   2. Shrink it: `tests/fuzz/fuzz.sh minimize <crash-file>` (with `FUZZ_TARGET=ir` for the IR target).
   3. File a `[BUG]` issue with the minimised input.
   4. In the pull request that fixes it, add the input to `tests/fuzz/regressions/`; if it is a readable program, also add it to `examples/` with its baseline. `tests/fuzz/README.md` has the naming rule.
+- **Nightly run:** `.github/workflows/fuzz.yml` fuzzes each target for 30 minutes every night on Linux. It can also be started by hand from the Actions tab, with the number of seconds as an input. It never runs on pull requests. Each run:
+  1. restores the target's corpus from the Actions cache;
+  2. adds the current example programs to it (`fuzz.sh seed`);
+  3. fuzzes, stopping at the first finding;
+  4. drops inputs that reach no code the others miss (`fuzz.sh trim`) and saves the corpus for the next night, even if there was a finding;
+  5. uploads the failing inputs as the `fuzz-findings-compile` or `fuzz-findings-ir` artifact and fails, so a finding shows as a red run.
 - **CI:** `just fuzz-replay` runs each input in `tests/fuzz/corpus/` and `tests/fuzz/regressions/` once, with no mutation, on every pull request. It keeps the target building; it does not fuzz.
 - **Compiler:** the target needs an LLVM clang, because Apple clang ships no libFuzzer. On macOS set `LLVM_BIN` to a Homebrew LLVM's `bin` directory. If that LLVM is older than the installed macOS SDK and its C++ headers fail to compile, also set `SDKROOT` to an older SDK, for example `SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.sdk`.
 

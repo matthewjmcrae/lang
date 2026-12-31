@@ -1,0 +1,116 @@
+name: Fuzz
+
+# Fuzzes the compiler every night (docs/ENGINEERING.md, "Fuzzing"). It never runs on
+# pull requests: those only replay the checked-in inputs, in ci.yml.
+on:
+  schedule:
+    # 03:17 UTC. Off the hour, because scheduled runs queue up at :00.
+    - cron: "17 3 * * *"
+  workflow_dispatch:
+    inputs:
+      seconds:
+        description: "Seconds to fuzz each target for"
+        type: number
+        default: 1800
+
+permissions:
+  contents: read
+
+# One run at a time, so two runs never start from the same saved corpus and then
+# save over each other.
+concurrency:
+  group: fuzz
+  cancel-in-progress: false
+
+jobs:
+  fuzz:
+    name: Fuzz (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    # Fuzzing takes `seconds`; building, seeding and trimming take a few minutes more.
+    timeout-minutes: 75
+
+    strategy:
+      # A finding in one target must not stop the other.
+      fail-fast: false
+      matrix:
+        include:
+          # `suffix` is how tests/fuzz/fuzz.sh names each target's corpus and crash folders.
+          - target: compile
+            suffix: ""
+          - target: ir
+            suffix: "-ir"
+
+    env:
+      FUZZ_TARGET: ${{ matrix.target }}
+      FUZZ_SECONDS: ${{ inputs.seconds || 1800 }}
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang llvm
+
+      - name: Configure LLVM tools
+        run: |
+          llvm_bin="$(llvm-config --bindir)"
+          echo "LLVM_BIN=${llvm_bin}" >> "$GITHUB_ENV"
+          echo "${llvm_bin}" >> "$GITHUB_PATH"
+
+      # The newest saved corpus for this target. There is none on the first run, and the
+      # corpus is then built from the example programs alone.
+      - name: Restore the corpus
+        uses: actions/cache/restore@v6
+        with:
+          path: build-fuzz/corpus${{ matrix.suffix }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: fuzz-corpus-${{ matrix.target }}-
+
+      - name: Build the fuzz target
+        id: build
+        run: tests/fuzz/fuzz.sh build
+
+      # Adds example programs written since the corpus was saved.
+      - name: Add the example programs to the corpus
+        run: tests/fuzz/fuzz.sh seed
+
+      # Stops at the first crash, sanitizer report, timeout or out-of-memory input and
+      # fails the job.
+      - name: Fuzz
+        run: tests/fuzz/fuzz.sh run "${FUZZ_SECONDS}"
+
+      # The corpus is kept even when the run found something: the inputs it gathered
+      # before the finding are still good.
+      - name: Drop corpus inputs that reach no code the others miss
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: tests/fuzz/fuzz.sh trim
+
+      - name: Save the corpus
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        uses: actions/cache/save@v6
+        with:
+          path: build-fuzz/corpus${{ matrix.suffix }}
+          key: fuzz-corpus-${{ matrix.target }}-${{ github.run_id }}-${{ github.run_attempt }}
+
+      - name: Upload the inputs that failed
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: fuzz-findings-${{ matrix.target }}
+          path: build-fuzz/crashes${{ matrix.suffix }}/
+          if-no-files-found: ignore
+
+      - name: Fail if anything was found
+        if: ${{ !cancelled() }}
+        env:
+          CRASH_DIR: build-fuzz/crashes${{ matrix.suffix }}
+        run: |
+          shopt -s nullglob
+          findings=("${CRASH_DIR}"/*)
+          if [ "${#findings[@]}" -gt 0 ]; then
+            echo "::error::the ${FUZZ_TARGET} target found ${#findings[@]} failing input(s); they are in the fuzz-findings-${FUZZ_TARGET} artifact"
+            printf '%s\n' "${findings[@]}"
+            exit 1
+          fi
