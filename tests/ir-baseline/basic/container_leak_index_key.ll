@@ -235,6 +235,7 @@ dictionary.index.missing2:
   br label %dictionary.index.ready2
 dictionary.index.ready2:
   %t21 = call i32 @__noria_dictionary_get$s.str$s.i32$tag.hashmap(%dictionary$s.str$s.i32$tag.hashmap %t17, ptr %t19)
+  call void @__noria.rt.drop_str(ptr %t19)
   %t22 = icmp ne i32 %t21, 5
   br i1 %t22, label %if.then1, label %if.else1
 if.then1:
@@ -291,6 +292,7 @@ dictionary.index.missing7:
   br label %dictionary.index.ready7
 dictionary.index.ready7:
   %t43 = call i32 @__noria_dictionary_get$s.str$s.i32$tag.hashmap(%dictionary$s.str$s.i32$tag.hashmap %t39, ptr %t41)
+  call void @__noria.rt.drop_str(ptr %t41)
   %t44 = icmp ne i32 %t43, 0
   br i1 %t44, label %if.then6, label %if.else6
 if.then6:
@@ -391,6 +393,7 @@ dictionary.index.missing18:
   br label %dictionary.index.ready18
 dictionary.index.ready18:
   %t78 = call i32 @__noria_dictionary_get$s.str$s.i32$tag.hashmap(%dictionary$s.str$s.i32$tag.hashmap %t65, ptr %t76)
+  call void @__noria.rt.drop_str(ptr %t76)
   %t79 = icmp ne i32 %t78, 5
   br i1 %t79, label %if.then16, label %if.else16
 if.then16:
@@ -481,6 +484,7 @@ alloc.ok0:
   %t18 = load ptr, ptr %key.slot16
   %t19 = call ptr @__noria.rt.clone_str(ptr %t18)
   %t20 = call i1 @__noria_set_contains$s.str$tag.hashmap(%set$s.str$tag.hashmap %t17, ptr %t19)
+  call void @__noria.rt.drop_str(ptr %t19)
   %t21 = xor i1 %t20, true
   br i1 %t21, label %if.then1, label %if.else1
 if.then1:
@@ -523,6 +527,7 @@ alloc.ok5:
   call ptr @strcpy(ptr %t37, ptr %t27)
   call ptr @strcat(ptr %t37, ptr %t28)
   %t38 = call i1 @__noria_set_contains$s.str$tag.hashmap(%set$s.str$tag.hashmap %t26, ptr %t37)
+  call void @__noria.rt.drop_str(ptr %t37)
   %t39 = xor i1 %t38, true
   br i1 %t39, label %if.then4, label %if.else4
 if.then4:
@@ -565,6 +570,7 @@ alloc.ok9:
   call ptr @strcpy(ptr %t55, ptr %t45)
   call ptr @strcat(ptr %t55, ptr %t46)
   %t56 = call i1 @__noria_set_contains$s.str$tag.hashmap(%set$s.str$tag.hashmap %t44, ptr %t55)
+  call void @__noria.rt.drop_str(ptr %t55)
   br i1 %t56, label %if.then8, label %if.else8
 if.then8:
   %t57 = load i1, ptr %key.owned16

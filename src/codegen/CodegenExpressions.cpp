@@ -220,8 +220,10 @@ namespace noria::codegen_detail {
       const std::vector<Type>& typeArgs = index.standardContainer->second.typeArguments();
       // Elements are scalars or str (the only `__rt_load` witnesses), and a str Get is already an
       // owned clone, so the result never borrows from the base and a temporary base can be
-      // dropped as soon as the lookup returns.
+      // dropped as soon as the lookup returns. An owned key (a str local is cloned in Own mode)
+      // is ours to drop too: Insert stores its own clone (`__rt_store` clones str).
       const auto releaseTemporaries = [&](Value result) {
+        ownership_.emitReleaseIfOwned(indexValue, emitter, context);
         ownership_.emitReleaseIfOwned(base, emitter, context);
         return result;
       };
