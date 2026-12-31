@@ -14,6 +14,7 @@
 #include <cstdlib>
 #include <fstream>
 #include <iostream>
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <string_view>
@@ -21,7 +22,7 @@
 
 namespace {
 
-  int failures = 0;
+  uint32_t failures = 0;
 
   void fail(std::string_view message, std::string_view detail) {
     std::cerr << "FAIL: " << message << ": " << detail << '\n';
