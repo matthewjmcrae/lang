@@ -440,6 +440,7 @@ define i32 @main() {
 entry:
   %t0 = call %sequence$s.i32$tag.arr @mk()
   %t1 = call i32 @__noria_sequence_get$s.i32$tag.arr(%sequence$s.i32$tag.arr %t0, i32 0)
+  call void @__noria_sequence_drop$s.i32$tag.arr(%sequence$s.i32$tag.arr %t0)
   %t2 = icmp ne i32 %t1, 7
   br i1 %t2, label %if.then0, label %if.else0
 if.then0:
@@ -449,6 +450,7 @@ if.else0:
 if.end0:
   %t3 = call %sequence$s.str$tag.arr @mkstrs()
   %t4 = call ptr @__noria_sequence_get$s.str$tag.arr(%sequence$s.str$tag.arr %t3, i32 0)
+  call void @__noria_sequence_drop$s.str$tag.arr(%sequence$s.str$tag.arr %t3)
   %t5 = call i64 @strlen(ptr %t4)
   %t6 = trunc i64 %t5 to i32
   call void @__noria.rt.drop_str(ptr %t4)
@@ -470,6 +472,7 @@ dictionary.index.missing3:
   br label %dictionary.index.ready3
 dictionary.index.ready3:
   %t11 = call ptr @__noria_dictionary_get$s.i32$s.str$tag.hashmap(%dictionary$s.i32$s.str$tag.hashmap %t8, i32 1)
+  call void @__noria_dictionary_drop$s.i32$s.str$tag.hashmap(%dictionary$s.i32$s.str$tag.hashmap %t8)
   %t12 = call i64 @strlen(ptr %t11)
   %t13 = trunc i64 %t12 to i32
   call void @__noria.rt.drop_str(ptr %t11)
@@ -491,6 +494,7 @@ dictionary.index.missing5:
   br label %dictionary.index.ready5
 dictionary.index.ready5:
   %t18 = call ptr @__noria_dictionary_get$s.i32$s.str$tag.hashmap(%dictionary$s.i32$s.str$tag.hashmap %t15, i32 2)
+  call void @__noria_dictionary_drop$s.i32$s.str$tag.hashmap(%dictionary$s.i32$s.str$tag.hashmap %t15)
   %t19 = call i64 @strlen(ptr %t18)
   %t20 = trunc i64 %t19 to i32
   call void @__noria.rt.drop_str(ptr %t18)
@@ -503,6 +507,7 @@ if.else4:
 if.end4:
   %t22 = call %set$s.i32$tag.hashmap @mkset()
   %t23 = call i1 @__noria_set_contains$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t22, i32 4)
+  call void @__noria_set_drop$s.i32$tag.hashmap(%set$s.i32$tag.hashmap %t22)
   %t24 = xor i1 %t23, true
   br i1 %t24, label %if.then6, label %if.else6
 if.then6:
@@ -522,6 +527,7 @@ if.end6:
   %t32 = load %sequence$s.str$tag.arr, ptr %t31
   call void @__noria_sequence_drop$s.str$tag.arr(%sequence$s.str$tag.arr %t32)
   %t33 = call ptr @__noria_sequence_get$s.str$tag.arr(%sequence$s.str$tag.arr %t29, i32 0)
+  call void @__noria_sequence_drop$s.str$tag.arr(%sequence$s.str$tag.arr %t29)
   %t34 = call i64 @strlen(ptr %t33)
   %t35 = trunc i64 %t34 to i32
   call void @__noria.rt.drop_str(ptr %t33)
