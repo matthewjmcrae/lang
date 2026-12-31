@@ -116,9 +116,8 @@ namespace noria::monomorphize_detail {
 
     ast::Function specialized = ast::cloneFunction(templated);
     specialized.name = mangleSpecialization(templated.name, typeArgs);
-    if (!templated.returnType) {
-      throw CompileError("monomorphize: generic function '" + templated.name +
-                         "' has an unresolved return type");
+    if (!templated.returnType) [[unlikely]] {
+      internalError(DiagnosticStage::Monomorphize, unresolvedReturnTypeMessage(templated.name));
     }
     specialized.returnType =
         rewriteAppliedStructType(substituteType(*templated.returnType, substitution));

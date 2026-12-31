@@ -1,9 +1,12 @@
 #include "noria/Builtins.hpp"
+#include "noria/Diagnostic.hpp"
 #include "noria/Types.hpp"
 
 #include <cstdlib>
+#include <exception>
 #include <iostream>
 #include <string>
+#include <string_view>
 
 namespace {
 
@@ -172,6 +175,18 @@ int main() {
   expect(builtinTypeFromKind(powDescriptor->parameters[1]) == Type::f64(),
          "pow second parameter type");
   expect(builtinTypeFromKind(powDescriptor->returnKind) == Type::f64(), "pow return type");
+
+  // A kind that needs a payload has no builtin type. Asking for one is a compiler bug, so it must
+  // be a CompileError marked as an internal error, not a standard exception.
+  try {
+    (void)builtinTypeFromKind(TypeKind::Array);
+    expect(false, "array kind has no builtin type");
+  } catch (const noria::CompileError& error) {
+    expect(std::string_view(error.what()).starts_with("typecheck: internal error: "),
+           "array kind reports a typecheck internal error");
+  } catch (const std::exception&) {
+    expect(false, "array kind throws CompileError, not another exception");
+  }
 
   if (failures != 0) {
     std::cerr << failures << " builtin registry test(s) failed\n";

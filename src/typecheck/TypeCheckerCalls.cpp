@@ -92,23 +92,28 @@ namespace noria {
     const std::vector<Type> typeArgs = inferGenericCallTypeArgs(
         expressions, call, signature, specializedNestedImplCall, expectedType, bindings);
 
-    if (environment().activeModule == nullptr) {
-      throw CompileError(
-          "typecheck: internal error: generic function lookup without active module");
+    if (environment().activeModule == nullptr) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "generic function lookup without active module");
     }
     const ast::Function* selected = selectGenericImplementation(
         *environment().activeModule, family, findImplTag(typeArgs), call.callee, call.location);
 
     Substitution substitution;
     for (const auto& typeParam : selected->typeParams) {
-      substitution.emplace(typeParam.name, bindings.at(typeParam.name));
+      const auto binding = bindings.find(typeParam.name);
+      if (binding == bindings.end()) [[unlikely]] {
+        internalError(DiagnosticStage::TypeCheck, "generic call to '" + call.callee +
+                                                      "' has no binding for type parameter '" +
+                                                      typeParam.name + "'");
+      }
+      substitution.emplace(typeParam.name, binding->second);
     }
 
     relations_.checkSpecializationConstraints(call.callee, typeArgs, call.location);
     specializations().recordFunctionRequest(
         SpecializationRequest{call.callee, typeArgs, call.location, session().currentFunctionName});
-    if (!selected->returnType) {
-      throw CompileError("typecheck: internal error: selected generic function has no return type");
+    if (!selected->returnType) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "selected generic function has no return type");
     }
     return substitute(*selected->returnType, substitution);
   }
@@ -140,8 +145,8 @@ namespace noria {
     }
 
     seedMatchingTypeParamsFromCaller(bindings, signature.typeParams);
-    if (!signature.returnType) {
-      throw CompileError("typecheck: internal error: generic function has no return type");
+    if (!signature.returnType) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "generic function has no return type");
     }
     seedUnboundTypeParamsFromExpectedType(bindings, *signature.returnType, expectedType,
                                           call.location);

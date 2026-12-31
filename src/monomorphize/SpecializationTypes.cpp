@@ -24,8 +24,9 @@ namespace noria::monomorphize_detail {
   Type substituteType(const Type& type, const Substitution& substitution) {
     if (type.kind() == TypeKind::TypeParam) {
       const auto bound = substitution.find(type.typeParameterName());
-      if (bound == substitution.end()) {
-        throw CompileError("internal: unbound type parameter '" + type.typeParameterName() + "'");
+      if (bound == substitution.end()) [[unlikely]] {
+        internalError(DiagnosticStage::Monomorphize,
+                      "unbound type parameter '" + type.typeParameterName() + "'");
       }
       return bound->second;
     }
@@ -66,8 +67,9 @@ namespace noria::monomorphize_detail {
 
   Substitution bindTypeParameters(const std::vector<ast::TypeParameter>& typeParams,
                                   const std::vector<Type>& typeArgs, std::string_view context) {
-    if (typeArgs.size() != typeParams.size()) {
-      throw CompileError("internal: " + std::string(context) + " type argument count mismatch");
+    if (typeArgs.size() != typeParams.size()) [[unlikely]] {
+      internalError(DiagnosticStage::Monomorphize,
+                    std::string(context) + " type argument count mismatch");
     }
 
     Substitution substitution;
@@ -114,15 +116,15 @@ namespace noria {
       return "tag." + std::string(implementationTagName(type.implementationTagValue()));
     }
 
-    if (type.kind() == TypeKind::TypeParam) {
-      throw CompileError("internal: cannot mangle unsubstituted type parameter '" +
-                         type.typeParameterName() + "'");
+    if (type.kind() == TypeKind::TypeParam) [[unlikely]] {
+      internalError(DiagnosticStage::Monomorphize, "cannot mangle unsubstituted type parameter '" +
+                                                       type.typeParameterName() + "'");
     }
 
     if (const TypeKindInfo* info = typeKindInfo(type.kind()); info && !info->mangleAtom.empty()) {
       return std::string(info->mangleAtom);
     }
-    return "unknown";
+    internalError(DiagnosticStage::Monomorphize, "type '" + type.name() + "' has no mangled name");
   }
 
   std::string mangleSpecialization(std::string_view templateName,

@@ -81,13 +81,13 @@ namespace noria {
         };
 
     const BinaryOperatorInfo* info = binaryOperatorInfo(binary.op);
-    if (info == nullptr) {
-      throw CompileError("typecheck: internal error: unknown binary operator");
+    if (info == nullptr) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "unknown binary operator");
     }
 
     const auto check = checks.find(info->typeCheckRule);
-    if (check == checks.end()) {
-      throw CompileError("typecheck: internal error: unknown binary type-check rule");
+    if (check == checks.end()) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "unknown binary type-check rule");
     }
 
     const Type result = (this->*check->second)(binary, left, right);
@@ -102,8 +102,8 @@ namespace noria {
     }
 
     const BinaryOperatorInfo* info = binaryOperatorInfo(binary.op);
-    if (info == nullptr) {
-      throw CompileError("typecheck: internal error: unknown binary operator");
+    if (info == nullptr) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "unknown binary operator");
     }
 
     const auto* right = dynamic_cast<const ast::IntegerLiteral*>(binary.right.get());
@@ -288,13 +288,13 @@ namespace noria {
         };
 
     const UnaryOperatorInfo* info = unaryOperatorInfo(unary.op);
-    if (info == nullptr) {
-      throw CompileError("typecheck: internal error: unknown unary operator");
+    if (info == nullptr) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "unknown unary operator");
     }
 
     const auto check = checks.find(info->typeCheckRule);
-    if (check == checks.end()) {
-      throw CompileError("typecheck: internal error: unknown unary type-check rule");
+    if (check == checks.end()) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "unknown unary type-check rule");
     }
 
     return (this->*check->second)(unary, operandType);

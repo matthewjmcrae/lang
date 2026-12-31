@@ -1,12 +1,12 @@
 #pragma once
 
+#include "noria/Diagnostic.hpp"
 #include "noria/SemanticTables.hpp"
 #include "noria/Types.hpp"
 
 #include <array>
 #include <cstddef>
 #include <sstream>
-#include <stdexcept>
 #include <string>
 #include <string_view>
 
@@ -247,9 +247,10 @@ namespace noria {
     case TypeKind::Array:
     case TypeKind::Struct:
     case TypeKind::TypeParam:
-    case TypeKind::ImplTag: throw std::logic_error("builtin kind requires a payload");
+    case TypeKind::ImplTag:
+      internalError(DiagnosticStage::TypeCheck, "builtin kind requires a payload");
     }
-    throw std::logic_error("unknown builtin type kind");
+    internalError(DiagnosticStage::TypeCheck, "unknown builtin type kind");
   }
 
   inline std::string formatBuiltinArityError(const BuiltinSignature& signature) {

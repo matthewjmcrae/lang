@@ -181,9 +181,8 @@ namespace noria {
 
   StructInfo StructChecker::resolveStructInfo(const Type& structType,
                                                          SourceLocation location) const {
-    if (structType.kind() != TypeKind::Struct) {
-      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "internal: resolveStructInfo requires struct type"));
+    if (structType.kind() != TypeKind::Struct) [[unlikely]] {
+      internalError(location, DiagnosticStage::TypeCheck, "resolveStructInfo requires struct type");
     }
 
     if (structType.typeArguments().empty()) {

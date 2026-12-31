@@ -71,12 +71,12 @@ namespace noria {
         throw CompileError("codegen: struct element size is not supported");
       }
 
-      if (type.kind() == TypeKind::ImplTag) {
-        throw CompileError("codegen: internal: implementation tag is not a runtime type");
+      if (type.kind() == TypeKind::ImplTag) [[unlikely]] {
+        internalError(DiagnosticStage::Codegen, "implementation tag is not a runtime type");
       }
 
-      if (type.kind() == TypeKind::TypeParam) {
-        throw CompileError("internal: unsubstituted type parameter");
+      if (type.kind() == TypeKind::TypeParam) [[unlikely]] {
+        internalError(DiagnosticStage::Codegen, "unsubstituted type parameter");
       }
 
       if (const TypeKindInfo* info = typeKindInfo(type.kind()); info && info->runtimeElementSize) {

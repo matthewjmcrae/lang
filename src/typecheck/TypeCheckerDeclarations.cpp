@@ -54,16 +54,16 @@ namespace noria {
 
   const ast::Function& DeclarationChecker::genericFunctionAt(std::size_t moduleIndex) const {
     if (environment().activeModule == nullptr ||
-        moduleIndex >= environment().activeModule->functions.size()) {
-      throw CompileError("typecheck: internal error: invalid generic function index");
+        moduleIndex >= environment().activeModule->functions.size()) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "invalid generic function index");
     }
     return environment().activeModule->functions[moduleIndex];
   }
 
   const ast::StructDecl& DeclarationChecker::genericStructAt(std::size_t moduleIndex) const {
     if (environment().activeModule == nullptr ||
-        moduleIndex >= environment().activeModule->structs.size()) {
-      throw CompileError("typecheck: internal error: invalid generic struct index");
+        moduleIndex >= environment().activeModule->structs.size()) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "invalid generic struct index");
     }
     return environment().activeModule->structs[moduleIndex];
   }
@@ -133,9 +133,8 @@ namespace noria {
       allowedTypeParams.insert(typeParam.name);
     }
 
-    if (!function.returnType) {
-      throw CompileError("typecheck: internal error: function '" + function.name +
-                         "' has an unresolved return type");
+    if (!function.returnType) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, unresolvedReturnTypeMessage(function.name));
     }
     if (*function.returnType != Type::voidType()) {
       relations_.requireKnownType(*function.returnType, function.location, &allowedTypeParams, false,
@@ -160,9 +159,8 @@ namespace noria {
     const bool allowInternal = allowsInternalFunctionTypes(function);
 
     FunctionSignature signature;
-    if (!function.returnType) {
-      throw CompileError("typecheck: internal error: function '" + function.name +
-                         "' has an unresolved return type");
+    if (!function.returnType) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, unresolvedReturnTypeMessage(function.name));
     }
     if (*function.returnType != Type::voidType()) {
       relations_.requireKnownType(*function.returnType, function.location, nullptr, false,

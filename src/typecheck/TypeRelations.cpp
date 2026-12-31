@@ -116,8 +116,8 @@ namespace noria {
       }
 
       if (environment().activeModule == nullptr ||
-          genericStruct->second >= environment().activeModule->structs.size()) {
-        throw CompileError("typecheck: internal error: invalid generic struct index");
+          genericStruct->second >= environment().activeModule->structs.size()) [[unlikely]] {
+        internalError(DiagnosticStage::TypeCheck, "invalid generic struct index");
       }
       const ast::StructDecl& templated = environment().activeModule->structs[genericStruct->second];
       if (type.typeArguments().size() != templated.typeParams.size()) {
@@ -342,8 +342,8 @@ namespace noria {
                                                        const std::vector<Type>& typeArgs,
                                                        SourceLocation location) {
     const std::string name(containerOperationHiddenName(container, operation));
-    if (name.empty() || !environment().genericFunctions.contains(name)) {
-      throw CompileError("typecheck: internal error: missing container operation");
+    if (name.empty() || !environment().genericFunctions.contains(name)) [[unlikely]] {
+      internalError(DiagnosticStage::TypeCheck, "missing container operation");
     }
     checkSpecializationConstraints(name, typeArgs, location);
     specializations().recordFunctionRequest(
