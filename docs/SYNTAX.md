@@ -458,8 +458,8 @@ function. `allvalid` is only special inside the double brackets.
 
 ### Checking a result
 
-A call to a function that can return `INVALID_INPUT` is a compile error unless it takes one of
-these forms:
+A call to a function that can return `INVALID_INPUT`, or to the builtin `parse_int` (see
+[Parsing numbers](#parsing-numbers)), is a compile error unless it takes one of these forms:
 
 | Form | Meaning |
 |------|---------|
@@ -1115,6 +1115,7 @@ Noria provides a small set of builtin functions:
 | `sqrt` | 1 | `f64` | `f64` |
 | `pow` | 2 | `f64`, `f64` | `f64` |
 | `len` | 1 | `str` or array | `i32` |
+| `parse_int` | 1 | `str` | `i32`, or `INVALID_INPUT` (see [Parsing numbers](#parsing-numbers)) |
 | `assert` | 1 | `bool` | `void` (only inside a `test`; see [Tests](#tests)) |
 | `INVALID` | 1 | a checked local, or a call that can return `INVALID_INPUT` | `bool` (see [Invalid input](#invalid-input)) |
 
@@ -1124,6 +1125,35 @@ Builtin names are reserved. Declaring a user function whose name matches a built
 them.
 
 `print`, `print_int`, `print_float`, and `print_char` write to stdout without a trailing newline. `println()` is the only builtin that writes a newline.
+
+### Parsing numbers
+
+`parse_int(text)` turns a `str` into an `i32`. The text must be an optional `-` followed by one
+or more decimal digits, with nothing before, between or after them: no `+`, no spaces, no
+decimal point. Leading zeros are allowed. If the text has any other shape, or the number does
+not fit in an `i32`, `parse_int` returns `INVALID_INPUT`.
+
+`parse_int` is the one builtin that can return `INVALID_INPUT`, so its result must be checked or
+propagated like the result of a user function (see [Checking a result](#checking-a-result)):
+
+```noria
+[[allvalid]] fn parse_or_zero(text: str) -> i32 {
+  let value = parse_int(text);
+  if INVALID(value) {
+    value = 0;
+  }
+  return value;
+}
+
+fn add_texts(a: str, b: str) -> i32 {
+  let first = parse_int(a)?;
+  let second = parse_int(b)?;
+  return first + second;
+}
+```
+
+`parse_or_zero("42")` is `42`, and `parse_or_zero("4 2")`, `parse_or_zero("")` and
+`parse_or_zero("2147483648")` are all `0`.
 
 Example:
 
