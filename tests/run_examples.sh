@@ -507,7 +507,11 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     function_marker_unknown.noria)
       expect_compile_failure_contains "${source}" \
-        "2:2: unknown function marker 'pure'; expected '\[allvalid\]'"
+        "2:3: unknown function marker 'pure'; expected '\[\[allvalid\]\]'"
+      ;;
+    function_marker_single_bracket.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:2: function markers use double brackets; write '\[\[allvalid\]\]'"
       ;;
     propagate_without_call.noria)
       expect_compile_failure_contains "${source}" \
