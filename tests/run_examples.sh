@@ -1177,6 +1177,7 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_nested.noria" 15
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_reuse.noria" 3
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_array_field.noria" 6
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_infer.noria" 42
+run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_infer_nested_self.noria" 1
 grep -c '%box$s.i32 = type' "${TEST_OUT_DIR}/generic_struct_reuse.ll" | grep -q "^1$"
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_impl_tag.noria" 42
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_impl_tag_distinct.noria" 3

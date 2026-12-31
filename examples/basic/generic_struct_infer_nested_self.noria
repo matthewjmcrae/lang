@@ -1,0 +1,13 @@
+// Regression for #181: an inferred Box literal that holds another Box literal must get its own
+// Box<Box<i32>> specialization, not the inner literal's Box<i32> one. Without an annotation the
+// compiler failed in codegen; with one it emitted IR that llc rejected.
+
+struct Box<T> {
+  value: T;
+}
+
+fn main() -> i32 {
+  let inferred = Box { value: Box { value: 3 } };
+  let annotated: Box<Box<i32> > = Box { value: Box { value: 4 } };
+  return annotated.value.value - inferred.value.value;
+}
