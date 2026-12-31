@@ -2,7 +2,7 @@ import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictiona
                          dictionary_new};
 
 fn main() -> i32 {
-  let d: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
+  let d: Dictionary<i32, i32, chain_map> = dictionary_new(0, 0);
   dictionary_insert(d, 1, 10);
   dictionary_insert(d, 2, 20);
   dictionary_insert(d, 3, 30);

@@ -2,7 +2,7 @@ import std::dictionary::{Dictionary, dictionary_get, dictionary_insert, dictiona
                          dictionary_new};
 
 fn main() -> i32 {
-  let d: Dictionary<i32, str, flat_map> = dictionary_new(0, "");
+  let d: Dictionary<i32, str, chain_map> = dictionary_new(0, "");
   dictionary_insert(d, 1, "one");
   dictionary_insert(d, 2, "two");
   if dictionary_len(d) != 2 {

@@ -988,16 +988,16 @@ run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_index_oob.noria" 70
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_insert_get.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_contains_remove.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_get_or.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_insert_get.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_insert_get.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_contains_remove.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_get_or.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_resize.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_tombstone.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_dense.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_i32_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_resize.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_remove_reinsert.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_dense.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_i32_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_str_i32.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_bool_i32.noria" 0
-run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_map_str_tombstone.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_chain_map_str_remove_reinsert.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_flat_set_alias.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_i32_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_f64.noria" 0
@@ -1011,6 +1011,8 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_update_remove_str.nori
 run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_index_count.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_loop_shapes.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/flat_set_fill_then_query.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_map_leak_str.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/flat_set_leak_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sealed_sequence_fill_then_read.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sealed_dictionary_update.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/dictionary_update_missing.noria" 70 \
@@ -1019,9 +1021,9 @@ grep -c '%dictionary$s.i32$s.i32$tag.bst = type' "${TEST_OUT_DIR}/dictionary_bst
 grep -c 'define %dictionary$s.i32$s.i32$tag.bst @dictionary_new$s.i32$s.i32$tag.bst' \
   "${TEST_OUT_DIR}/dictionary_bst_insert_get.ll" | grep -q "^1$"
 grep -c '%dictionary$s.i32$s.i32$tag.flat_map = type' \
-  "${TEST_OUT_DIR}/dictionary_flat_map_insert_get.ll" | grep -q "^1$"
+  "${TEST_OUT_DIR}/flat_map_fill_then_read.ll" | grep -q "^1$"
 grep -c 'define %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32$tag.flat_map' \
-  "${TEST_OUT_DIR}/dictionary_flat_map_insert_get.ll" | grep -q "^1$"
+  "${TEST_OUT_DIR}/flat_map_fill_then_read.ll" | grep -q "^1$"
 grep -c '%dictionary$s.i32$s.i32$tag.flat_map = type' \
   "${TEST_OUT_DIR}/dictionary_flat_set_alias.ll" | grep -q "^1$"
 grep -c 'define %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32$tag.flat_map' \
@@ -1095,6 +1097,8 @@ run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_dictionary_chain_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_chain_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/flat_map_update_remove_str.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/flat_map_leak_str.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/flat_set_leak_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/sealed_dictionary_update.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_heap.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_array.noria"
@@ -1105,12 +1109,16 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary.nori
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary_chain_map.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set_chain_map.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_dictionary_flat_map.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_set_flat_map.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_heap.noria" 0
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_sequence.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_set.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary_chain_map.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_set_chain_map.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_model_dictionary_flat_map.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_model_set_flat_map.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_model_heap.noria"
 
 phase "phase 7 sequence diagnostics"
@@ -1360,9 +1368,15 @@ if [[ -n "${CLANG}" ]]; then
       "sequence_insert_remove.noria:55"
       "sequence_list_insert_remove.noria:55"
       "dictionary_bst_sorted_delete.noria:0"
-      "dictionary_flat_map_resize.noria:0"
-      "dictionary_flat_map_tombstone.noria:0"
+      "dictionary_chain_map_resize.noria:0"
+      "dictionary_chain_map_remove_reinsert.noria:0"
       "dictionary_chain_map_ops.noria:0"
+      "flat_map_fill_then_read.noria:0"
+      "flat_map_update_remove_str.noria:0"
+      "flat_map_leak_str.noria:0"
+      "flat_set_leak_str.noria:0"
+      "container_model_dictionary_flat_map.noria:0"
+      "container_model_set_flat_map.noria:0"
       "container_model_sequence.noria:0"
       "container_model_dictionary.noria:0"
       "container_model_set.noria:0"

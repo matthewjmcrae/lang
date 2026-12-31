@@ -166,8 +166,54 @@ entry:
 @.str.12 = private unnamed_addr constant { i32, [34 x i8] } { i32 -1, [34 x i8] c"dictionary_insert: flat_map full\0A\00" }
 @.str.13 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
 @.str.14 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-define i32 @main() {
+define i32 @per_iteration_total() {
 entry:
+  %total.slot0 = alloca i32
+  store i32 0, ptr %total.slot0
+  %i.slot1 = alloca i32
+  store i32 0, ptr %i.slot1
+  br label %while.cond0
+while.cond0:
+  %t2 = load i32, ptr %i.slot1
+  %t3 = icmp slt i32 %t2, 3
+  br i1 %t3, label %while.body0, label %while.end0
+while.body0:
+  %t4 = call %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32$tag.flat_map(i32 0, i32 0)
+  %d.slot5 = alloca %dictionary$s.i32$s.i32$tag.flat_map
+  %d.owned5 = alloca i1
+  store %dictionary$s.i32$s.i32$tag.flat_map %t4, ptr %d.slot5
+  store i1 true, ptr %d.owned5
+  %t6 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot5
+  %t7 = load i32, ptr %i.slot1
+  %t8 = load i32, ptr %i.slot1
+  %t9 = mul i32 %t8, 10
+  call void @dictionary_insert$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t6, i32 %t7, i32 %t9)
+  %t10 = load i32, ptr %total.slot0
+  %t11 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot5
+  %t12 = load i32, ptr %i.slot1
+  %t13 = call i32 @dictionary_get$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t11, i32 %t12)
+  %t14 = add i32 %t10, %t13
+  store i32 %t14, ptr %total.slot0
+  %t15 = load i32, ptr %i.slot1
+  %t16 = add i32 %t15, 1
+  store i32 %t16, ptr %i.slot1
+  %t17 = load i1, ptr %d.owned5
+  br i1 %t17, label %drop.local.body1, label %drop.local.end1
+drop.local.body1:
+  %t18 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot5
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t18)
+  br label %drop.local.end1
+drop.local.end1:
+  br label %while.cond0
+while.end0:
+  %t19 = load i32, ptr %total.slot0
+  ret i32 %t19
+}
+
+define i32 @fill_until(i32 %limit.param) {
+entry:
+  %limit = alloca i32
+  store i32 %limit.param, ptr %limit
   %t0 = call %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32$tag.flat_map(i32 0, i32 0)
   %d.slot1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
   %d.owned1 = alloca i1
@@ -178,107 +224,66 @@ entry:
   br label %while.cond0
 while.cond0:
   %t3 = load i32, ptr %i.slot2
-  %t4 = icmp slt i32 %t3, 20
+  %t4 = icmp slt i32 %t3, 100
   br i1 %t4, label %while.body0, label %while.end0
 while.body0:
   %t5 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
   %t6 = load i32, ptr %i.slot2
   %t7 = load i32, ptr %i.slot2
-  %t8 = mul i32 %t7, 10
+  %t8 = add i32 %t7, 1
   call void @dictionary_insert$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t5, i32 %t6, i32 %t8)
   %t9 = load i32, ptr %i.slot2
-  %t10 = add i32 %t9, 1
-  store i32 %t10, ptr %i.slot2
-  br label %while.cond0
-while.end0:
-  %t11 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  %t12 = call i32 @dictionary_len$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t11)
-  %t13 = icmp ne i32 %t12, 20
-  br i1 %t13, label %if.then1, label %if.else1
+  %t10 = load i32, ptr %limit
+  %t11 = icmp eq i32 %t9, %t10
+  br i1 %t11, label %if.then1, label %if.else1
 if.then1:
-  %t14 = load i1, ptr %d.owned1
-  br i1 %t14, label %drop.local.body2, label %drop.local.end2
+  %t12 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
+  %t13 = load i32, ptr %limit
+  %t14 = call i32 @dictionary_get$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t12, i32 %t13)
+  %t15 = load i1, ptr %d.owned1
+  br i1 %t15, label %drop.local.body2, label %drop.local.end2
 drop.local.body2:
-  %t15 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t15)
+  %t16 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t16)
   br label %drop.local.end2
 drop.local.end2:
-  ret i32 1
+  ret i32 %t14
 if.else1:
   br label %if.end1
 if.end1:
-  store i32 0, ptr %i.slot2
-  br label %while.cond3
-while.cond3:
-  %t16 = load i32, ptr %i.slot2
-  %t17 = icmp slt i32 %t16, 20
-  br i1 %t17, label %while.body3, label %while.end3
-while.body3:
-  %t18 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  %t19 = load i32, ptr %i.slot2
-  %t20 = call i32 @dictionary_get$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t18, i32 %t19)
-  %t21 = load i32, ptr %i.slot2
-  %t22 = mul i32 %t21, 10
-  %t23 = icmp ne i32 %t20, %t22
-  br i1 %t23, label %if.then4, label %if.else4
-if.then4:
-  %t24 = load i1, ptr %d.owned1
-  br i1 %t24, label %drop.local.body5, label %drop.local.end5
-drop.local.body5:
-  %t25 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t25)
-  br label %drop.local.end5
-drop.local.end5:
+  %t17 = load i32, ptr %i.slot2
+  %t18 = add i32 %t17, 1
+  store i32 %t18, ptr %i.slot2
+  br label %while.cond0
+while.end0:
+  %t19 = load i1, ptr %d.owned1
+  br i1 %t19, label %drop.local.body3, label %drop.local.end3
+drop.local.body3:
+  %t20 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
+  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t20)
+  br label %drop.local.end3
+drop.local.end3:
+  ret i32 -1
+}
+
+define i32 @main() {
+entry:
+  %t0 = call i32 @per_iteration_total()
+  %t1 = icmp ne i32 %t0, 30
+  br i1 %t1, label %if.then0, label %if.else0
+if.then0:
+  ret i32 1
+if.else0:
+  br label %if.end0
+if.end0:
+  %t2 = call i32 @fill_until(i32 5)
+  %t3 = icmp ne i32 %t2, 6
+  br i1 %t3, label %if.then1, label %if.else1
+if.then1:
   ret i32 2
-if.else4:
-  br label %if.end4
-if.end4:
-  %t26 = load i32, ptr %i.slot2
-  %t27 = add i32 %t26, 1
-  store i32 %t27, ptr %i.slot2
-  br label %while.cond3
-while.end3:
-  %t28 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  call void @dictionary_insert$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t28, i32 7, i32 700)
-  %t29 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  %t30 = call i32 @dictionary_get$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t29, i32 7)
-  %t31 = icmp ne i32 %t30, 700
-  br i1 %t31, label %if.then6, label %if.else6
-if.then6:
-  %t32 = load i1, ptr %d.owned1
-  br i1 %t32, label %drop.local.body7, label %drop.local.end7
-drop.local.body7:
-  %t33 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t33)
-  br label %drop.local.end7
-drop.local.end7:
-  ret i32 3
-if.else6:
-  br label %if.end6
-if.end6:
-  %t34 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  %t35 = call i32 @dictionary_len$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t34)
-  %t36 = icmp ne i32 %t35, 20
-  br i1 %t36, label %if.then8, label %if.else8
-if.then8:
-  %t37 = load i1, ptr %d.owned1
-  br i1 %t37, label %drop.local.body9, label %drop.local.end9
-drop.local.body9:
-  %t38 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t38)
-  br label %drop.local.end9
-drop.local.end9:
-  ret i32 4
-if.else8:
-  br label %if.end8
-if.end8:
-  %t39 = load i1, ptr %d.owned1
-  br i1 %t39, label %drop.local.body10, label %drop.local.end10
-drop.local.body10:
-  %t40 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d.slot1
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t40)
-  br label %drop.local.end10
-drop.local.end10:
+if.else1:
+  br label %if.end1
+if.end1:
   ret i32 0
 }
 
@@ -1297,28 +1302,6 @@ drop.local.body1:
   br label %drop.local.end1
 drop.local.end1:
   ret void
-}
-
-define i32 @dictionary_len$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %d.param) {
-entry:
-  %d.owned = alloca i1
-  %d = alloca %dictionary$s.i32$s.i32$tag.flat_map
-  store %dictionary$s.i32$s.i32$tag.flat_map %d.param, ptr %d
-  store i1 false, ptr %d.owned
-  %t0 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
-  %t1 = alloca %dictionary$s.i32$s.i32$tag.flat_map
-  store %dictionary$s.i32$s.i32$tag.flat_map %t0, ptr %t1
-  %t2 = getelementptr inbounds %dictionary$s.i32$s.i32$tag.flat_map, ptr %t1, i32 0, i32 0
-  %t3 = load ptr, ptr %t2
-  %t4 = call i32 @load_i32_at(ptr %t3, i32 0)
-  %t5 = load i1, ptr %d.owned
-  br i1 %t5, label %drop.local.body0, label %drop.local.end0
-drop.local.body0:
-  %t6 = load %dictionary$s.i32$s.i32$tag.flat_map, ptr %d
-  call void @__noria_dictionary_drop$s.i32$s.i32$tag.flat_map(%dictionary$s.i32$s.i32$tag.flat_map %t6)
-  br label %drop.local.end0
-drop.local.end0:
-  ret i32 %t4
 }
 
 define %dictionary$s.i32$s.i32$tag.flat_map @dictionary_new$s.i32$s.i32$tag.flat_map(i32 %ksample.param, i32 %vsample.param) {
