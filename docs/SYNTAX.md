@@ -23,6 +23,7 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 | Type | Default                           |
 | --- |-----------------------------------|
 | `i32` | `0`                               |
+| `ui8`, `ui16`, `ui32`, `ui64` | `0`                               |
 | `f64` | `0.0`                             |
 | `bool` | `false`                           |
 | `str` | immortal empty string `""`        |
@@ -40,6 +41,10 @@ Noria currently supports:
 
 ```noria
 i32
+ui8
+ui16
+ui32
+ui64
 bool
 f64
 str
@@ -47,6 +52,8 @@ void
 ```
 
 `i32` is a signed 32-bit integer.
+
+`ui8`, `ui16`, `ui32`, and `ui64` are unsigned 8-, 16-, 32-, and 64-bit integers (see [Unsigned integers](#unsigned-integers)).
 
 `bool` is a boolean value:
 
@@ -62,7 +69,7 @@ false
 `void` is available only as a function return type. A void function must end every potentially
 completing control-flow path with a bare `return;`.
 
-Noria does not perform implicit conversions among `i32`, `bool`, `f64`, or `str`. Use `as` casts where conversions are supported (see [Casts](#casts)).
+Noria does not perform implicit conversions among integer types, `bool`, `f64`, or `str`. Use `as` casts where conversions are supported (see [Casts](#casts)).
 
 ## Program structure
 
@@ -448,7 +455,7 @@ String literals and the default empty string are immortal: `drop` is a no-op on 
 
 ## Expressions
 
-Integer literals are signed 32-bit values in the range `[-2147483648, 2147483647]`. The literal `-2147483648` is accepted. Values outside that range are rejected with a located diagnostic.
+An integer literal is an `i32` unless another integer type is expected for it (see [Unsigned integers](#unsigned-integers)). An `i32` literal is in the range `[-2147483648, 2147483647]`, and the literal `-2147483648` is accepted. A literal outside its type's range is rejected with a located diagnostic.
 
 ```noria
 42
@@ -507,7 +514,7 @@ Operator precedence is supported:
 (1 + 2) * 3   // 9
 ```
 
-Division is signed integer division that truncates toward zero. Integer `+`, `-`, and `*` wrap on overflow. Direct literal division or remainder by zero, `-2147483648 / -1`, `-2147483648 % -1`, and shifts with counts outside `0..31` are type errors. The same invalid operations with computed operands trap at runtime with exit status 70. Valid shifts use counts `0..31` and preserve LLVM's wrapping shift behavior.
+Integer division truncates toward zero; it is signed for `i32` and unsigned for the unsigned types. Integer `+`, `-`, and `*` wrap on overflow. Direct literal division or remainder by zero, `-2147483648 / -1`, `-2147483648 % -1`, and shifts with counts outside `0..31` (outside `0` to one less than the bit width for other integer types) are type errors. The same invalid operations with computed operands trap at runtime with exit status 70. Valid shifts preserve LLVM's wrapping shift behavior. `>>` is an arithmetic shift on `i32` and a logical shift on unsigned types.
 
 ## Comparisons
 
@@ -529,7 +536,7 @@ let flag: bool = x >= 10;
 let same: bool = "noria" == "noria";
 ```
 
-`==` and `!=` work on matching `i32`, `f64`, `bool`, or `str` operands. Ordered comparisons (`<`, `<=`, `>`, `>=`) work only on matching `i32` or `f64` operands.
+`==` and `!=` work on matching integer, `f64`, `bool`, or `str` operands. Ordered comparisons (`<`, `<=`, `>`, `>=`) work only on matching integer or `f64` operands. Unsigned values compare as unsigned.
 
 `f64` `==` is IEEE-754 ordered equality: it is false if either operand is NaN.
 `f64` `!=` is unordered not-equal: it is true if the values differ or if either
@@ -543,7 +550,7 @@ Unary operators apply to a single operand:
 ```noria
 !   // logical not (bool -> bool)
 -   // negation (i32 -> i32 or f64 -> f64)
-~   // bitwise not (i32 -> i32)
+~   // bitwise not (any integer type, keeping its type)
 ```
 
 Example:
@@ -585,7 +592,7 @@ The right-hand side is not evaluated when the result is already determined.
 
 ## Bitwise Operators and Modulo
 
-Bitwise operators and modulo apply to `i32` operands only:
+Bitwise operators and modulo apply to integer operands of the same type:
 
 ```noria
 &    // bitwise and
@@ -672,10 +679,9 @@ fn main() -> i32 {
 
 Use `as` to convert between supported types. Identity casts (`T as T`) are allowed. Cross-type casts are limited to:
 
-- `i32` to `f64`
-- `f64` to `i32`
-- `i32` to `bool`
-- `bool` to `i32`
+- an integer type to another integer type
+- an integer type to `f64` or `bool`
+- `f64` or `bool` to an integer type
 
 Example:
 
@@ -697,13 +703,65 @@ fn main() -> i32 {
 An `f64 as i32` cast truncates toward zero. It traps at runtime if the input is
 NaN or infinite, or if its truncated value cannot be represented by `i32`.
 For example, `2147483647.5 as i32` produces `2147483647`, while
-`2147483648.0 as i32` traps.
+`2147483648.0 as i32` traps. Casts from `f64` to the unsigned types work the
+same way: `(-0.5) as ui32` is `0`, and `(-1.0) as ui32` traps.
+
+A cast between integer types keeps the value, and traps at runtime when the
+target type cannot hold it: `300` in a `ui32` traps when cast to `ui8`, and `-1`
+in an `i32` traps when cast to `ui64`. An integer literal directly under `as`
+takes the target type, so `4000000000 as ui32` works and `300 as ui8` is a type
+error. A cast to `bool` is `true` for any nonzero value.
 
 Other combinations are rejected:
 
 ```text
 noria: error: 3:10: typecheck: cannot cast bool to f64
 ```
+
+## Unsigned integers
+
+`ui8`, `ui16`, `ui32`, and `ui64` hold values from `0` up to `255`, `65535`,
+`4294967295`, and `18446744073709551615`.
+
+```noria
+fn main() -> i32 {
+  let count: ui32 = 4000000000;
+  let widest: ui64 = 18446744073709551615;
+  print_int(count / 3); // 1333333333
+  print_int(widest);
+  return 0;
+}
+```
+
+An integer literal takes an integer type that is expected for it, and is an
+`i32` otherwise. A type is expected from a typed `let`, an assignment target, a
+function parameter, a return type, a struct field, an array element, a
+`Dictionary` or `Set` key, an `as` target when the literal is the whole operand,
+and the other operand of an arithmetic, bitwise, or comparison operator. A
+generic function's parameter counts once its type is known, either written in
+the signature or fixed by an earlier argument. The literal must fit its type:
+`let x: ui32 = -1;` and `let b: ui8 = 256;` are type errors.
+
+```noria
+let count: ui32 = 10;
+let next: ui32 = count + 1;     // 1 is a ui32
+let room: ui32 = 4294967295 - count;
+let mask: ui8 = ~0;             // 255
+```
+
+A generic function whose parameter is still an unbound type parameter infers it
+from the literal, which is then `i32`. Cast the literal to pick an unsigned
+type: `dictionary_new(0 as ui64, 0)`.
+
+- `+`, `-`, and `*` wrap, as for `i32`: `0 - 1` in a `ui32` is `4294967295`.
+- `/` and `%` are unsigned; division or remainder by zero traps.
+- `>>` is a logical shift, and a shift count must be below the bit width (`0..7` for `ui8`, `0..63` for `ui64`).
+- Comparisons are unsigned.
+- `-` cannot negate an unsigned value; `~` flips every bit of its type.
+- Both operands of an operator must have the same type: `ui32 + i32` is a type error. Convert with `as`.
+- `print_int` prints any integer type.
+- Unsigned types can be `Dictionary` and `Set` keys (with any implementation), `Sequence` and array elements, and struct fields. Arrays of them support `+`.
+- Array and string indexes, `len`, `Sequence` indexes, and `main`'s return type stay `i32`.
 
 ## Floats
 
@@ -754,7 +812,7 @@ fn main() -> i32 {
 }
 ```
 
-Use `print`, `print_int`, `print_float`, and `print_char` to write to stdout without adding a newline; call `println()` when a newline is needed. For example, `print("A"); print("B");` writes `AB`, and `print_int(7); print(" items");` writes `7 items`. Use `len(s)` to get the byte length of a string as an `i32`. Index a string with `s[i]` where `i` is an `i32`; the result is an `i32` byte value (0–255). Out-of-range indexes, including negatives, trap at runtime. Concatenate strings with `+`; the result is a newly allocated C string (`malloc` + `strcpy`/`strcat`) and owned operands are released. String literals and the default empty string live in the program binary, are immortal and are never freed. Strings from concatenation are heap allocated and uniquely owned: reassignment, scope exit, and `main` return drop the previous value. `let b = a` on `str` locals deep-copies; function parameters borrow the caller's pointer without cloning. Returning a borrowed parameter clones so the caller keeps a valid value. A temporary string is released after it is consumed: `print(a + "!")` and `print_int(("xy" + "z")[2])` drop the concatenation after the builtin or index copies its result, without consuming `a`. `str` values compare with `==` and `!=`. A typed `str` local without an initializer is the empty string, not a null pointer. See [Ownership](#ownership).
+Use `print`, `print_int`, `print_float`, and `print_char` to write to stdout without adding a newline; call `println()` when a newline is needed. For example, `print("A"); print("B");` writes `AB`, and `print_int(7); print(" items");` writes `7 items`. `print_int` accepts any integer type. Use `len(s)` to get the byte length of a string as an `i32`. Index a string with `s[i]` where `i` is an `i32`; the result is an `i32` byte value (0–255). Out-of-range indexes, including negatives, trap at runtime. Concatenate strings with `+`; the result is a newly allocated C string (`malloc` + `strcpy`/`strcat`) and owned operands are released. String literals and the default empty string live in the program binary, are immortal and are never freed. Strings from concatenation are heap allocated and uniquely owned: reassignment, scope exit, and `main` return drop the previous value. `let b = a` on `str` locals deep-copies; function parameters borrow the caller's pointer without cloning. Returning a borrowed parameter clones so the caller keeps a valid value. A temporary string is released after it is consumed: `print(a + "!")` and `print_int(("xy" + "z")[2])` drop the concatenation after the builtin or index copies its result, without consuming `a`. `str` values compare with `==` and `!=`. A typed `str` local without an initializer is the empty string, not a null pointer. See [Ownership](#ownership).
 
 ## Arrays
 
@@ -872,7 +930,7 @@ Noria provides a small set of builtin functions:
 | Name | Arity | Parameters | Return |
 |------|-------|------------|--------|
 | `print` | 1 | `str` | `void` |
-| `print_int` | 1 | `i32` | `void` |
+| `print_int` | 1 | any integer type | `void` |
 | `print_float` | 1 | `f64` | `void` |
 | `print_char` | 1 | `i32` | `void` |
 | `println` | 0 | ,  | `void` |
@@ -1025,7 +1083,7 @@ Noria currently does not support:
 - `for` loops
 - global variables
 - implicit conversions between types
-- additional integer types (`i64`, unsigned, or character types)
+- signed integer types other than `i32` (such as `i64`), or character types
 - float exponent literals (for example, `1e3` does not parse)
 - boxed recursive types (trees/graphs as user structs)
 - `Sequence<T>` elements that are structs
