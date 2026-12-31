@@ -78,7 +78,7 @@ namespace noria {
     const SourceLocation sealedLocation = advance().location;
     std::unique_ptr<ast::LetStatement> declaration =
         peek().kind == TokenKind::Let ? parseLetStatement() : tryParseLocalDeclarationStatement();
-    if (!declaration) {
+    if (!declaration) [[unlikely]] {
       throw CompileError(
           formatDiagnostic(peek().location, "expected a local declaration after 'sealed'"));
     }

@@ -212,7 +212,7 @@ namespace noria::typecheck_detail {
       uint32_t slot;
       PushForm form;
       std::string_view callee;
-      const SourceLocation* location; // Owned by the AST.
+      const SourceLocation& location; // Owned by the AST, which outlives the tracker's function.
     };
 
     struct LoopFrame {

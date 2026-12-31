@@ -77,7 +77,8 @@ namespace noria::typecheck_detail {
                                       std::string_view callee, const SourceLocation& location,
                                       uint32_t loopSealLine = 0) {
       const std::string name = "'" + std::string(variable.name) + "'";
-      std::string message = "cannot add to " + name + " with " + pushDescription(form, callee) + ": ";
+      std::string message =
+          "cannot add to " + name + " with " + pushDescription(form, callee) + ": ";
 
       const std::string_view tag = flatTagName(variable.container);
       if (loopSealLine == 0 && mark.cause == SealTracker::Cause::Parameter) {
@@ -140,11 +141,11 @@ namespace noria::typecheck_detail {
 
   void SealTracker::push(uint32_t slot, PushForm form, std::string_view callee,
                          const SourceLocation& location) {
-    if (marks_[slot].sealed) {
+    if (marks_[slot].sealed) [[unlikely]] {
       throwSealedPush(variables_[slot], marks_[slot], form, callee, location);
     }
     if (!loops_.empty()) {
-      pushSites_.push_back(PushSite{slot, form, callee, &location});
+      pushSites_.push_back(PushSite{slot, form, callee, location});
     }
   }
 
@@ -162,7 +163,9 @@ namespace noria::typecheck_detail {
     }
   }
 
-  void SealTracker::enterLoop() { loops_.push_back(LoopFrame{marks_, pushSites_.size()}); }
+  void SealTracker::enterLoop() {
+    loops_.push_back(LoopFrame{marks_, pushSites_.size()});
+  }
 
   // One pass over the body is enough. A use seals whatever state it finds, so a second iteration
   // ends in the same state as the first. It can differ only by starting with a variable sealed
@@ -177,9 +180,10 @@ namespace noria::typecheck_detail {
         const PushSite& site = pushSites_[index];
         // A variable declared inside the loop is a new container on every iteration.
         const bool declaredBeforeLoop = site.slot < frame.head.size();
-        if (declaredBeforeLoop && !frame.head[site.slot].sealed && marks_[site.slot].sealed) {
+        if (declaredBeforeLoop && !frame.head[site.slot].sealed && marks_[site.slot].sealed)
+            [[unlikely]] {
           throwSealedPush(variables_[site.slot], marks_[site.slot], site.form, site.callee,
-                          *site.location, marks_[site.slot].line);
+                          site.location, marks_[site.slot].line);
         }
       }
     }
@@ -203,13 +207,14 @@ namespace noria::typecheck_detail {
                                                      bool declaredSealed, const std::string& name,
                                                      const SourceLocation& location) {
       std::optional<StandardContainer> container;
-      Type canonical = type;
+      bool flat = false;
       if (type.kind() == TypeKind::Struct) {
-        canonical = relations.canonicalStructType(type);
+        const Type canonical = relations.canonicalStructType(type);
         container = relations.standardContainerFor(canonical);
+        flat = container.has_value() && isFlatContainer(canonical);
       }
       if (!container) {
-        if (declaredSealed) {
+        if (declaredSealed) [[unlikely]] {
           throwSealError(location, "'sealed' applies only to Sequence, Dictionary and Set, but '" +
                                        name + "' has type " + type.name());
         }
@@ -219,7 +224,6 @@ namespace noria::typecheck_detail {
         return std::nullopt;
       }
 
-      const bool flat = isFlatContainer(canonical);
       if (!flat && !declaredSealed) {
         return std::nullopt;
       }
@@ -264,7 +268,8 @@ namespace noria::typecheck_detail {
     // constructor. A copy or a function's result may already have been used.
     if (const auto* call = dynamic_cast<const ast::CallExpression*>(let.initializer.get())) {
       const auto origin = environment().symbolOrigins.functions.find(call->callee);
-      if (call->callee == containerOperationSourceName(tracked->container, ContainerOperation::New) &&
+      if (call->callee ==
+              containerOperationSourceName(tracked->container, ContainerOperation::New) &&
           origin != environment().symbolOrigins.functions.end() &&
           origin->second == modulePathOf(tracked->container)) {
         return seals().declareOpen(variable);
@@ -284,7 +289,8 @@ namespace noria::typecheck_detail {
     }
   }
 
-  const ContainerEffectInfo* TypeRelations::containerEffectOfCallee(const std::string& callee) const {
+  const ContainerEffectInfo*
+  TypeRelations::containerEffectOfCallee(const std::string& callee) const {
     if (!seals().enabled()) {
       return nullptr;
     }
@@ -300,7 +306,8 @@ namespace noria::typecheck_detail {
     return info;
   }
 
-  const ast::Expression* TypeRelations::trackedDictionaryOperand(const ast::Expression& base) const {
+  const ast::Expression*
+  TypeRelations::trackedDictionaryOperand(const ast::Expression& base) const {
     if (!seals().tracking()) {
       return nullptr;
     }
@@ -323,7 +330,7 @@ namespace noria::typecheck_detail {
       seals().push(slot, form, callee, location);
       return;
     }
-    if (flat) {
+    if (flat) [[unlikely]] {
       // Every flat local and parameter is tracked, so this one is reached some other way: through
       // a struct field, an array element or a call. Its fill state is not followed, so it counts
       // as sealed.
@@ -353,8 +360,8 @@ namespace noria::typecheck_detail {
     }
     throwSealError(argument.location, "'" + std::string(seals().variable(slot).name) +
                                           "' is declared sealed, but parameter " +
-                                          std::to_string(argumentIndex + 1) + " of '" + call.callee +
-                                          "' is not: declare that parameter sealed");
+                                          std::to_string(argumentIndex + 1) + " of '" +
+                                          call.callee + "' is not: declare that parameter sealed");
   }
 
 } // namespace noria::typecheck_detail

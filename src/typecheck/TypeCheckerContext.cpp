@@ -2,6 +2,7 @@
 
 #include "noria/Diagnostic.hpp"
 
+#include <stdint.h>
 #include <utility>
 
 namespace noria::typecheck_detail {

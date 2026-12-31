@@ -11,6 +11,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -117,10 +118,9 @@ namespace noria {
 
     relations_.checkSpecializationConstraints(call.callee, typeArgs, call.location);
     if (containerEffect != nullptr && containerEffect->effect == ContainerEffect::Push) {
-      relations_.recordContainerPush(*call.arguments[0], PushForm::Call, call.callee,
-                                     containerEffect->container,
-                                     findImplTag(typeArgs) == ImplementationTag::FlatMap,
-                                     call.location);
+      relations_.recordContainerPush(
+          *call.arguments[0], PushForm::Call, call.callee, containerEffect->container,
+          findImplTag(typeArgs) == ImplementationTag::FlatMap, call.location);
     }
     if (seals().hasKeywordVariables()) {
       for (size_t index = 0; index < call.arguments.size(); ++index) {
