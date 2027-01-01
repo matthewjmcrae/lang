@@ -14,21 +14,31 @@
 #include <iomanip>
 #include <iostream>
 #include <optional>
-#include <spawn.h>
 #include <sstream>
 #include <stdint.h>
 #include <string>
 #include <string_view>
-#include <sys/wait.h>
 #include <system_error>
-#include <unistd.h>
 #include <vector>
+
+#if defined(_WIN32)
+#define NOMINMAX
+#define WIN32_LEAN_AND_MEAN
+#include <fcntl.h>
+#include <io.h>
+#include <random>
+#include <windows.h>
+#else
+#include <spawn.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+extern char** environ;
+#endif
 
 #if defined(__APPLE__)
 #include <mach-o/dyld.h>
 #endif
-
-extern char** environ;
 
 namespace {
 
@@ -136,10 +146,30 @@ namespace {
       return path;
     }
     return std::filesystem::path("/proc/self") / path;
+#elif defined(_WIN32)
+    std::vector<wchar_t> buffer(MAX_PATH);
+    while (true) {
+      const DWORD length =
+          GetModuleFileNameW(nullptr, buffer.data(), static_cast<DWORD>(buffer.size()));
+      if (length == 0) {
+        return std::nullopt;
+      }
+      // A full buffer means the path was truncated.
+      if (length < buffer.size()) {
+        return std::filesystem::path(std::wstring(buffer.data(), length));
+      }
+      buffer.resize(buffer.size() * 2);
+    }
 #else
     return std::nullopt;
 #endif
   }
+
+#if defined(_WIN32)
+  constexpr char pathListSeparator = ';';
+#else
+  constexpr char pathListSeparator = ':';
+#endif
 
   void collectArgv0Directories(std::vector<std::filesystem::path>& directories, const char* argv0) {
     if (argv0 == nullptr || argv0[0] == '\0') {
@@ -164,13 +194,19 @@ namespace {
 
     std::string_view remaining(pathEnv);
     while (true) {
-      const auto colon = remaining.find(':');
+      const auto separator = remaining.find(pathListSeparator);
       const std::string_view dirView =
-          colon == std::string_view::npos ? remaining : remaining.substr(0, colon);
+          separator == std::string_view::npos ? remaining : remaining.substr(0, separator);
       const std::filesystem::path dir = dirView.empty()
                                             ? std::filesystem::path(".")
                                             : std::filesystem::path(std::string(dirView));
-      const std::filesystem::path candidate = dir / given;
+      std::filesystem::path candidate = dir / given;
+#if defined(_WIN32)
+      // Windows finds `noria` on PATH as noria.exe.
+      if (!given.has_extension()) {
+        candidate += ".exe";
+      }
+#endif
       std::error_code error;
       if (std::filesystem::exists(candidate, error) && !error) {
         appendUnique(directories, dir);
@@ -180,10 +216,10 @@ namespace {
         }
         return;
       }
-      if (colon == std::string_view::npos) {
+      if (separator == std::string_view::npos) {
         return;
       }
-      remaining.remove_prefix(colon + 1);
+      remaining.remove_prefix(separator + 1);
     }
   }
 
@@ -328,7 +364,8 @@ namespace {
       return;
     }
 
-    std::ofstream file(path);
+    // Binary mode: emitted IR, tokens and ASTs are LF text on every host.
+    std::ofstream file(path, std::ios::binary);
     if (!file) {
       throw noria::CompileError("failed to open output file: " + path.string());
     }
@@ -346,6 +383,88 @@ namespace {
     return out.str();
   }
 
+#if defined(_WIN32)
+  std::string windowsErrorMessage(DWORD code) {
+    char buffer[512];
+    const DWORD length = FormatMessageA(FORMAT_MESSAGE_FROM_SYSTEM | FORMAT_MESSAGE_IGNORE_INSERTS,
+                                        nullptr, code, 0, buffer, sizeof(buffer), nullptr);
+    std::string message(buffer, length);
+    while (!message.empty() &&
+           (message.back() == '\n' || message.back() == '\r' || message.back() == '.')) {
+      message.pop_back();
+    }
+    return message.empty() ? "error " + std::to_string(code) : message;
+  }
+
+  // Quotes one argument so the child's C runtime splits the command line back into
+  // exactly this argument (the CommandLineToArgvW rules).
+  std::wstring quoteWindowsArgument(const std::string& arg) {
+    const std::wstring wide = std::filesystem::path(arg).wstring();
+    if (!wide.empty() && wide.find_first_of(L" \t\n\v\"") == std::wstring::npos) {
+      return wide;
+    }
+
+    std::wstring quoted = L"\"";
+    size_t backslashes = 0;
+    for (const wchar_t character : wide) {
+      if (character == L'\\') {
+        ++backslashes;
+        continue;
+      }
+      if (character == L'"') {
+        quoted.append(backslashes * 2 + 1, L'\\');
+      } else {
+        quoted.append(backslashes, L'\\');
+      }
+      quoted.push_back(character);
+      backslashes = 0;
+    }
+    quoted.append(backslashes * 2, L'\\');
+    quoted.push_back(L'"');
+    return quoted;
+  }
+
+  void runCommand(const std::vector<std::string>& args) {
+    if (args.empty()) {
+      throw noria::CompileError("internal error: empty command");
+    }
+
+    std::wstring commandLine;
+    for (const auto& arg : args) {
+      if (!commandLine.empty()) {
+        commandLine.push_back(L' ');
+      }
+      commandLine += quoteWindowsArgument(arg);
+    }
+
+    STARTUPINFOW startup{};
+    startup.cb = sizeof(startup);
+    PROCESS_INFORMATION process{};
+    // With no application name, CreateProcessW searches PATH and adds .exe, like posix_spawnp.
+    // Inheriting handles lets the tool write to the same stdout and stderr as the compiler.
+    if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr,
+                        &startup, &process)) {
+      throw noria::CompileError("failed to launch " + args.front() + ": " +
+                                windowsErrorMessage(GetLastError()));
+    }
+    CloseHandle(process.hThread);
+
+    DWORD exitCode = 0;
+    const bool waited = WaitForSingleObject(process.hProcess, INFINITE) == WAIT_OBJECT_0 &&
+                        GetExitCodeProcess(process.hProcess, &exitCode);
+    const DWORD waitError = waited ? 0 : GetLastError();
+    CloseHandle(process.hProcess);
+    if (!waited) {
+      throw noria::CompileError("failed to wait for " + args.front() + ": " +
+                                windowsErrorMessage(waitError));
+    }
+
+    if (exitCode != 0) {
+      throw noria::CompileError("command failed (" + std::to_string(exitCode) +
+                                "): " + joinCommand(args));
+    }
+  }
+#else
   void runCommand(const std::vector<std::string>& args) {
     if (args.empty()) {
       throw noria::CompileError("internal error: empty command");
@@ -390,6 +509,7 @@ namespace {
 
     throw noria::CompileError("command failed: " + joinCommand(args));
   }
+#endif
 
   bool pathExists(const std::filesystem::path& path) {
     std::error_code error;
@@ -434,12 +554,29 @@ namespace {
       throw noria::CompileError("failed to resolve temporary directory: " + error.message());
     }
 
+#if defined(_WIN32)
+    // MinGW has no mkdtemp: pick a random name and let create_directory report collisions.
+    std::random_device random;
+    for (uint32_t attempt = 0; attempt < 100; ++attempt) {
+      std::ostringstream name;
+      name << "noria-" << std::hex << static_cast<uint32_t>(random());
+      const std::filesystem::path candidate = tmpRoot / name.str();
+      if (std::filesystem::create_directory(candidate, error)) {
+        return candidate;
+      }
+      if (error) {
+        throw noria::CompileError("failed to create temporary directory: " + error.message());
+      }
+    }
+    throw noria::CompileError("failed to create temporary directory: every name tried exists");
+#else
     std::string tmpl = (tmpRoot / "noria-XXXXXX").string();
     if (mkdtemp(tmpl.data()) == nullptr) {
       throw noria::CompileError(std::string("failed to create temporary directory: ") +
                                 std::strerror(errno));
     }
     return tmpl;
+#endif
   }
 
   struct ScopedTempDirectory {
@@ -472,7 +609,13 @@ namespace {
 
   void buildNativeExecutable(const std::filesystem::path& outputPath, const std::string& llvmIr,
                              DriverTimer& timer) {
-    const std::filesystem::path executable = outputPath.empty() ? "a.out" : outputPath;
+#if defined(_WIN32)
+    constexpr std::string_view defaultExecutable = "a.exe";
+#else
+    constexpr std::string_view defaultExecutable = "a.out";
+#endif
+    const std::filesystem::path executable =
+        outputPath.empty() ? std::filesystem::path(defaultExecutable) : outputPath;
     const ScopedTempDirectory temp;
     const std::filesystem::path llPath = temp.path / "program.ll";
     const std::filesystem::path objPath = temp.path / "program.o";
@@ -625,6 +768,10 @@ namespace {
 } // namespace
 
 int main(int argc, char** argv) {
+#if defined(_WIN32)
+  // IR, tokens and ASTs written to stdout stay LF, as they are when written to a file.
+  _setmode(_fileno(stdout), _O_BINARY);
+#endif
   try {
     runCompiler(argc, argv);
   } catch (const noria::CompileError& error) {
