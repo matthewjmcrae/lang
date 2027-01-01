@@ -46,7 +46,7 @@ Current work is for versions V2.5 and V3. It is split into small GitHub issues, 
 You may commit, push your branch and open a PR without asking.
 
 - Never commit or push to `main`. Create a branch for the issue.
-- Never merge a PR, and never force-push a branch you did not create.
+- Never merge a PR, and never force-push a branch you did not create. The one exception is the mergebot agent, which merges only the PRs Matt approved, as [docs/agents/MERGEBOT.md](docs/agents/MERGEBOT.md) says.
 - Keep commits small and granular for ease of review: one logical step per commit. Each should build and pass tests where practical (a commit that adds tests first may fail).
 - Commit messages say why the change was made, not only what changed.
 - Link the issue in the PR description, for example `Closes #12`. Use `Part of #12` if work remains.
