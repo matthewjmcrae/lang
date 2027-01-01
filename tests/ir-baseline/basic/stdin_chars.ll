@@ -107,7 +107,7 @@ finish:
   ret i32 %masked
 }
 
-define i32 @noria_read_char() {
+define i32 @__noria.rt.read_char() {
 entry:
   %held = load i32, ptr @.noria.stdin.peek
   %nothing_held = icmp eq i32 %held, -2
@@ -130,7 +130,7 @@ done:
   ret i32 %result
 }
 
-define i1 @noria_input_done() {
+define i1 @__noria.rt.input_done() {
 entry:
   %held = load i32, ptr @.noria.stdin.peek
   %nothing_held = icmp eq i32 %held, -2
@@ -147,7 +147,7 @@ done:
   ret i1 %ended
 }
 
-define ptr @noria_read_line() {
+define ptr @__noria.rt.read_line() {
 entry:
   %first = call ptr @malloc(i64 68)
   %first_null = icmp eq ptr %first, null
@@ -159,7 +159,7 @@ next:
   %buf = phi ptr [ %first, %init ], [ %room, %append ]
   %cap = phi i64 [ 64, %init ], [ %room_cap, %append ]
   %len = phi i64 [ 0, %init ], [ %len1, %append ]
-  %c = call i32 @noria_read_char()
+  %c = call i32 @__noria.rt.read_char()
   %ended = icmp eq i32 %c, -1
   %newline = icmp eq i32 %c, 10
   %stop = or i1 %ended, %newline
@@ -247,31 +247,46 @@ entry:
 }
 
 @.str.0 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c" \00" }
+define i32 @noria_read_char() {
+entry:
+  ret i32 1
+}
+
+define i32 @noria_read_line() {
+entry:
+  ret i32 2
+}
+
+define i32 @noria_input_done() {
+entry:
+  ret i32 3
+}
+
 define i32 @main() {
 entry:
-  %t0 = call i1 @noria_input_done()
+  %t0 = call i1 @__noria.rt.input_done()
   br i1 %t0, label %if.then0, label %if.else0
 if.then0:
   ret i32 1
 if.else0:
   br label %if.end0
 if.end0:
-  %t1 = call i1 @noria_input_done()
+  %t1 = call i1 @__noria.rt.input_done()
   br i1 %t1, label %if.then1, label %if.else1
 if.then1:
   ret i32 2
 if.else1:
   br label %if.end1
 if.end1:
-  %t2 = call i32 @noria_read_char()
+  %t2 = call i32 @__noria.rt.read_char()
   call i32 @putchar(i32 %t2)
   call i32 @putchar(i32 10)
-  %t3 = call ptr @noria_read_line()
+  %t3 = call ptr @__noria.rt.read_line()
   %t4 = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0
   call i32 (ptr, ...) @printf(ptr %t4, ptr %t3)
   call void @__noria.rt.drop_str(ptr %t3)
   call i32 @putchar(i32 10)
-  %t5 = call i32 @noria_read_char()
+  %t5 = call i32 @__noria.rt.read_char()
   %byte.slot6 = alloca i32
   store i32 %t5, ptr %byte.slot6
   br label %while.cond2
@@ -285,15 +300,15 @@ while.body2:
   %t10 = getelementptr inbounds { i32, [2 x i8] }, ptr @.str.0, i32 0, i32 1
   %t11 = getelementptr inbounds [3 x i8], ptr @.fmt.str, i32 0, i32 0
   call i32 (ptr, ...) @printf(ptr %t11, ptr %t10)
-  %t12 = call i32 @noria_read_char()
+  %t12 = call i32 @__noria.rt.read_char()
   store i32 %t12, ptr %byte.slot6
   br label %while.cond2
 while.end2:
   call i32 @putchar(i32 10)
-  %t13 = call i32 @noria_read_char()
+  %t13 = call i32 @__noria.rt.read_char()
   call void @noria_print_int(i32 %t13)
   call i32 @putchar(i32 10)
-  %t14 = call i1 @noria_input_done()
+  %t14 = call i1 @__noria.rt.input_done()
   %t15 = xor i1 %t14, true
   br i1 %t15, label %if.then3, label %if.else3
 if.then3:
@@ -301,6 +316,13 @@ if.then3:
 if.else3:
   br label %if.end3
 if.end3:
+  %t16 = call i32 @noria_read_char()
+  %t17 = call i32 @noria_read_line()
+  %t18 = add i32 %t16, %t17
+  %t19 = call i32 @noria_input_done()
+  %t20 = add i32 %t18, %t19
+  call void @noria_print_int(i32 %t20)
+  call i32 @putchar(i32 10)
   ret i32 0
 }
 

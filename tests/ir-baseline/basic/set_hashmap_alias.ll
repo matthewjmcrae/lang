@@ -107,7 +107,7 @@ finish:
   ret i32 %masked
 }
 
-define i32 @noria_read_char() {
+define i32 @__noria.rt.read_char() {
 entry:
   %held = load i32, ptr @.noria.stdin.peek
   %nothing_held = icmp eq i32 %held, -2
@@ -130,7 +130,7 @@ done:
   ret i32 %result
 }
 
-define i1 @noria_input_done() {
+define i1 @__noria.rt.input_done() {
 entry:
   %held = load i32, ptr @.noria.stdin.peek
   %nothing_held = icmp eq i32 %held, -2
@@ -147,7 +147,7 @@ done:
   ret i1 %ended
 }
 
-define ptr @noria_read_line() {
+define ptr @__noria.rt.read_line() {
 entry:
   %first = call ptr @malloc(i64 68)
   %first_null = icmp eq ptr %first, null
@@ -159,7 +159,7 @@ next:
   %buf = phi ptr [ %first, %init ], [ %room, %append ]
   %cap = phi i64 [ 64, %init ], [ %room_cap, %append ]
   %len = phi i64 [ 0, %init ], [ %len1, %append ]
-  %c = call i32 @noria_read_char()
+  %c = call i32 @__noria.rt.read_char()
   %ended = icmp eq i32 %c, -1
   %newline = icmp eq i32 %c, 10
   %stop = or i1 %ended, %newline
