@@ -250,6 +250,10 @@ add_test(
   COMMAND ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
 )
 add_test(
+  NAME native_asan_hooks
+  COMMAND ${CMAKE_SOURCE_DIR}/tests/native_asan_hooks_test.sh
+)
+add_test(
   NAME corpus_count
   COMMAND ${CMAKE_SOURCE_DIR}/tests/corpus_count_check.sh
 )
@@ -271,6 +275,7 @@ set(NORIA_UNIT_TESTS
   constraints
   semantic_tables
   macos_leaks_classify
+  native_asan_hooks
   corpus_count
 )
 set_tests_properties(${NORIA_UNIT_TESTS} PROPERTIES LABELS "unit" TIMEOUT 60)
