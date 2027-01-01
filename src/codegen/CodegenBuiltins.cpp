@@ -161,7 +161,7 @@ namespace noria::codegen_detail {
                                             FunctionCodegenContext&,
                                             const ExpressionEmitter&) const {
     const std::string result = emitter.freshTemp();
-    emitter.line(result + " = call i32 @noria_read_char()");
+    emitter.line(result + " = call i32 @__noria.rt.read_char()");
     return Value{result, Type::i32()};
   }
 
@@ -169,7 +169,7 @@ namespace noria::codegen_detail {
                                             FunctionCodegenContext&,
                                             const ExpressionEmitter&) const {
     const std::string result = emitter.freshTemp();
-    emitter.line(result + " = call ptr @noria_read_line()");
+    emitter.line(result + " = call ptr @__noria.rt.read_line()");
     // Every line is a new heap string, so the caller owns it.
     return Value{result, Type::str(), true};
   }
@@ -178,7 +178,7 @@ namespace noria::codegen_detail {
                                              FunctionCodegenContext&,
                                              const ExpressionEmitter&) const {
     const std::string result = emitter.freshTemp();
-    emitter.line(result + " = call i1 @noria_input_done()");
+    emitter.line(result + " = call i1 @__noria.rt.input_done()");
     return Value{result, Type::boolean()};
   }
 

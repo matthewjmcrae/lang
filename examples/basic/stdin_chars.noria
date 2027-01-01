@@ -1,3 +1,17 @@
+// The runtime helpers behind the stdin builtins have names no Noria function can have, so a
+// program may use these names for itself.
+fn noria_read_char() -> i32 {
+  return 1;
+}
+
+fn noria_read_line() -> i32 {
+  return 2;
+}
+
+fn noria_input_done() -> i32 {
+  return 3;
+}
+
 // Reads stdin one byte at a time. read_char returns the byte as 0..255, or -1 at the end.
 fn main() -> i32 {
   // input_done looks one byte ahead without consuming it, however often it is asked.
@@ -26,5 +40,7 @@ fn main() -> i32 {
   if !input_done() {
     return 3;
   }
+  print_int(noria_read_char() + noria_read_line() + noria_input_done());
+  println();
   return 0;
 }
