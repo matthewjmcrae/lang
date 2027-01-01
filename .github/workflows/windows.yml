@@ -7,10 +7,6 @@ on:
   schedule:
     - cron: "30 5 * * *"
   workflow_dispatch:
-  # TEMPORARY(#196): scheduled and manual runs only start once this file is on
-  # main, so run on the development branch until then. Removed before review.
-  push:
-    branches: [feature/196-windows-support]
 
 permissions:
   contents: read
