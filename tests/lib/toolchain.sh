@@ -27,7 +27,7 @@ resolve_host_clang() {
 }
 
 # Windows (MSYS2). The compiler is a native Windows program: it prints paths in
-# the D:/dir form and names executables *.exe.
+# the D:/dir form, names executables *.exe, and Noria programs write CRLF.
 is_windows() {
   [[ "${OSTYPE:-}" == msys* || "${OSTYPE:-}" == cygwin* ]]
 }
@@ -61,3 +61,12 @@ path_entry() {
   fi
 }
 
+# diff for program stdout: on Windows the C runtime writes \n as \r\n, and the
+# .expected files are LF.
+diff_stdout() {
+  if is_windows; then
+    diff -u --strip-trailing-cr "$@"
+  else
+    diff -u "$@"
+  fi
+}
