@@ -248,16 +248,20 @@ grep -q "11:3: typecheck: 'result' is still INVALID_INPUT at the end of this blo
   "${TEST_OUT_DIR}/invalid_input_block_not_fixed.stderr"
 grep -q "12:15: typecheck: 'result' is INVALID_INPUT here; assign it before reading it" \
   "${TEST_OUT_DIR}/invalid_input_read_in_block.stderr"
-grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[\[allvalid\]\]'" \
+grep -q "2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '\[\[allvalid\]\]', or '\[\[assumevalid\]\]' if some inputs are not valid\$" \
   "${TEST_OUT_DIR}/invalid_input_missing_marker.stderr"
 grep -q "11:1: typecheck: implementations of 'kind' must agree on whether they can return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_generic_family_mismatch.stderr"
 grep -q "4:5: typecheck: '\[\[allvalid\]\]' function 'half' cannot return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_allvalid_returns.stderr"
+grep -q "5:5: typecheck: '\[\[assumevalid\]\]' function 'half' cannot return INVALID_INPUT" \
+  "${TEST_OUT_DIR}/invalid_input_assumevalid_returns.stderr"
 grep -q "3:3: typecheck: entry point 'main' cannot return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_in_main.stderr"
 grep -q "10:14: typecheck: '\[\[allvalid\]\]' function 'quarter' cannot propagate INVALID_INPUT with '?'" \
   "${TEST_OUT_DIR}/invalid_input_propagate_in_allvalid.stderr"
+grep -q "11:14: typecheck: '\[\[assumevalid\]\]' function 'quarter' cannot propagate INVALID_INPUT with '?'" \
+  "${TEST_OUT_DIR}/invalid_input_propagate_in_assumevalid.stderr"
 grep -q "10:10: typecheck: '?' used on 'add', which cannot return INVALID_INPUT" \
   "${TEST_OUT_DIR}/invalid_input_propagate_allvalid_callee.stderr"
 grep -q "typecheck: '?' inside a larger expression needs every value in it to be i32, f64 or bool; store the call in a local with 'let' first" \
@@ -513,6 +517,30 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "2:2: function markers use double brackets; write '\[\[allvalid\]\]'"
       ;;
+    assumevalid_missing_assumes.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:1: '\[\[assumevalid\]\]' must follow a '/ASSUMES:' line stating what the function assumes about its inputs"
+      ;;
+    assumevalid_not_below_assumes.noria)
+      expect_compile_failure_contains "${source}" \
+        "4:1: '\[\[assumevalid\]\]' must be on the line after '/ASSUMES:'"
+      ;;
+    assumes_above_allvalid.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:1: a '/ASSUMES:' line must sit on the line above an '\[\[assumevalid\]\]' function"
+      ;;
+    assumes_above_unmarked_function.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:1: a '/ASSUMES:' line must sit on the line above an '\[\[assumevalid\]\]' function"
+      ;;
+    assumes_two_lines.noria)
+      expect_compile_failure_contains "${source}" \
+        "3:1: a function states its assumptions in one '/ASSUMES:' line; expected '\[\[assumevalid\]\]' after it"
+      ;;
+    assumes_empty.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:1: lexer: '/ASSUMES:' needs text stating what the function assumes about its inputs"
+      ;;
     propagate_without_call.noria)
       expect_compile_failure_contains "${source}" \
         "6:11: '?' must follow a function call"
@@ -669,6 +697,9 @@ run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_propagate.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/invalid_input_owned.noria"
 run_noria_test_stdout "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.noria" \
   "${ROOT_DIR}/tests/fixtures/test_declarations/invalid_input.expected" 1
+# An [[assumevalid]] function does not check its inputs, so it keeps its plain signature too.
+run_native_exit_test "${ROOT_DIR}/examples/basic/assumevalid_factorial.noria" 120
+grep -Fq 'define i32 @factorial(i32' "${TEST_OUT_DIR}/assumevalid_factorial.ll"
 
 phase "integer safety acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \

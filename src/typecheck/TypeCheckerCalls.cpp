@@ -115,8 +115,8 @@ namespace noria {
       throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, message));
     };
     // `?` would make the current function return INVALID_INPUT, so these cannot use it.
-    const bool cannotPropagate =
-        function->allValid || function->test.has_value() || function->name == "main";
+    const bool cannotPropagate = function->marker != ast::FunctionMarker::None ||
+                                 function->test.has_value() || function->name == "main";
 
     if (call.propagatesInvalidInput) [[unlikely]] {
       if (!calleeCanReturnInvalidInput) {
@@ -128,9 +128,9 @@ namespace noria {
       if (function->name == "main") {
         fail("entry point 'main' cannot propagate INVALID_INPUT with '?'");
       }
-      if (function->allValid) {
-        fail("'[[allvalid]]' function '" + function->name +
-             "' cannot propagate INVALID_INPUT with '?'");
+      if (function->marker != ast::FunctionMarker::None) {
+        fail("'" + std::string(ast::functionMarkerSpelling(function->marker)) + "' function '" +
+             function->name + "' cannot propagate INVALID_INPUT with '?'");
       }
       return;
     }

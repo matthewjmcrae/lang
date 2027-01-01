@@ -1,0 +1,14 @@
+// `[[assumevalid]]` marks a function that does not check its inputs. The `/ASSUMES:` line above
+// it states what they must be. The compiler requires the line but does not read its text.
+// Like an `[[allvalid]]` function, it never returns INVALID_INPUT, so its caller checks nothing.
+/ASSUMES: n is not negative, and n! fits in an i32.
+[[assumevalid]] recfn factorial(n: i32) -> i32 {
+  if n <= 1 {
+    return 1;
+  }
+  return n * factorial(n - 1);
+}
+
+fn main() -> i32 {
+  return factorial(5);
+}

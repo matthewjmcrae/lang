@@ -297,7 +297,7 @@ namespace noria {
   }
 
   // `return INVALID_INPUT;` fits any return type, but nothing could check it from `main` or a
-  // test, and `[[allvalid]]` promises it never happens.
+  // test, and a marker (`[[allvalid]]` or `[[assumevalid]]`) promises it never happens.
   void StatementChecker::requireMayReturnInvalidInput(SourceLocation location) const {
     const ast::Function* function = session().currentFunction;
     if (function == nullptr) {
@@ -309,8 +309,9 @@ namespace noria {
       message = "test '" + function->test->name + "' cannot return INVALID_INPUT";
     } else if (function->name == "main") {
       message = "entry point 'main' cannot return INVALID_INPUT";
-    } else if (function->allValid) {
-      message = "'[[allvalid]]' function '" + function->name + "' cannot return INVALID_INPUT";
+    } else if (function->marker != ast::FunctionMarker::None) {
+      message = "'" + std::string(ast::functionMarkerSpelling(function->marker)) + "' function '" +
+                function->name + "' cannot return INVALID_INPUT";
     } else {
       return;
     }

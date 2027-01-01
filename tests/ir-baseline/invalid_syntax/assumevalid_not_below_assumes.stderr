@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/assumevalid_not_below_assumes.noria:4:1: '[[assumevalid]]' must be on the line after '/ASSUMES:'

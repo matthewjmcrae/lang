@@ -301,8 +301,8 @@ namespace noria {
       if (function.test) {
         out << " test " << function.test->name << " @" << function.test->target;
       }
-      if (function.allValid) {
-        out << " [[allvalid]]";
+      if (function.marker != ast::FunctionMarker::None) {
+        out << " " << functionMarkerSpelling(function.marker);
       }
       out << "\n";
       printBlock("Block", function.body, out, indent + 1);

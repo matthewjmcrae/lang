@@ -12,7 +12,28 @@
 namespace noria {
 
   namespace {
-    constexpr std::string_view invariantMarker = "/INV:";
+    // A line that starts with one of these is not a comment. The rest of the line becomes one
+    // token, so the parser can require the line where the language does.
+    struct MarkedLine {
+      std::string_view marker;
+      TokenKind kind;
+      std::string_view emptyMessage;
+    };
+
+    constexpr std::array<MarkedLine, 2> markedLines{{
+        {"/INV:", TokenKind::Invariant, "'/INV:' needs text stating the invariant the test covers"},
+        {"/ASSUMES:", TokenKind::Assumes,
+         "'/ASSUMES:' needs text stating what the function assumes about its inputs"},
+    }};
+
+    const MarkedLine* markedLineAt(std::string_view rest) {
+      for (const MarkedLine& line : markedLines) {
+        if (rest.starts_with(line.marker)) {
+          return &line;
+        }
+      }
+      return nullptr;
+    }
   } // namespace
 
 
@@ -42,9 +63,11 @@ namespace noria {
         continue;
       }
 
-      if (source_.substr(index_, invariantMarker.size()) == invariantMarker) {
-        tokens.push_back(lexInvariant());
-        continue;
+      if (current == '/') {
+        if (const MarkedLine* line = markedLineAt(source_.substr(index_))) {
+          tokens.push_back(lexMarkedLine(line->marker, line->kind, line->emptyMessage));
+          continue;
+        }
       }
 
       tokens.push_back(lexToken());
@@ -232,11 +255,13 @@ namespace noria {
     return makeToken(TokenKind::String, std::move(value), start);
   }
 
-  // `/INV: <text>` runs to the end of the line, like a comment, but is a token so the parser can
-  // require one before each test. The text keeps its case, unlike identifiers.
-  Token Lexer::lexInvariant() {
+  // `/INV: <text>` or `/ASSUMES: <text>` runs to the end of the line, like a comment, but is a
+  // token so the parser can require one before each test or `[[assumevalid]]` function. The text
+  // keeps its case, unlike identifiers.
+  Token Lexer::lexMarkedLine(std::string_view marker, TokenKind kind,
+                             std::string_view emptyMessage) {
     const auto start = location_;
-    for (size_t index = 0; index < invariantMarker.size(); ++index) {
+    for (size_t index = 0; index < marker.size(); ++index) {
       advance();
     }
 
@@ -245,11 +270,10 @@ namespace noria {
     std::string_view text = source_.substr(textStart, index_ - textStart);
     const size_t first = text.find_first_not_of(" \t\r");
     if (first == std::string_view::npos) {
-      throw CompileError(formatDiagnostic(start, DiagnosticStage::Lexer,
-                                          "'/INV:' needs text stating the invariant the test covers"));
+      throw CompileError(formatDiagnostic(start, DiagnosticStage::Lexer, emptyMessage));
     }
     text = text.substr(first, text.find_last_not_of(" \t\r") - first + 1);
-    return makeToken(TokenKind::Invariant, std::string(text), start);
+    return makeToken(kind, std::string(text), start);
   }
 
   // helper functions
@@ -298,7 +322,7 @@ namespace noria {
   }
 
   std::string_view tokenKindName(TokenKind kind) {
-    static constexpr std::array<std::pair<TokenKind, std::string_view>, 57> names{{
+    static constexpr std::array<std::pair<TokenKind, std::string_view>, 58> names{{
         {TokenKind::End, "end of file"}, {TokenKind::Identifier, "identifier"},
         {TokenKind::Integer, "integer"}, {TokenKind::Float, "float"},
         {TokenKind::String, "string"},   {TokenKind::Import, "import"},
@@ -327,7 +351,7 @@ namespace noria {
         {TokenKind::Private, "private"}, {TokenKind::Public, "public"},
         {TokenKind::Test, "test"},       {TokenKind::At, "@"},
         {TokenKind::Invariant, "/INV:"}, {TokenKind::InvalidInput, "INVALID_INPUT"},
-        {TokenKind::Question, "?"},
+        {TokenKind::Question, "?"},      {TokenKind::Assumes, "/ASSUMES:"},
     }};
 
     for (const auto& [candidate, name] : names) {

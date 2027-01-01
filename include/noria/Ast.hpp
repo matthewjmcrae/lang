@@ -4,6 +4,7 @@
 #include <optional>
 #include <stdint.h>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "Token.hpp"
@@ -344,6 +345,30 @@ namespace noria::ast {
     Recfn,
   };
 
+  // The marker before a function's keyword. Either marker promises that the function never
+  // returns INVALID_INPUT, so its caller has nothing to check.
+  enum class FunctionMarker : uint8_t {
+    None,
+    // `[[allvalid]]`: every input is valid.
+    AllValid,
+    // `[[assumevalid]]`: the function does not check its inputs. The `/ASSUMES:` line above it
+    // states what they must be.
+    AssumeValid,
+  };
+
+  // How a marker is written in source, for diagnostics. Empty for `None`.
+  constexpr std::string_view functionMarkerSpelling(FunctionMarker marker) {
+    switch (marker) {
+    case FunctionMarker::None:
+      return "";
+    case FunctionMarker::AllValid:
+      return "[[allvalid]]";
+    case FunctionMarker::AssumeValid:
+      return "[[assumevalid]]";
+    }
+    return "";
+  }
+
   struct Function {
     std::string name;
     // Empty after parsing means the function's return type must be inferred during type checking.
@@ -353,8 +378,8 @@ namespace noria::ast {
     std::vector<Parameter> parameters;
     std::vector<std::unique_ptr<Statement>> body;
     std::optional<ImplementationTag> implTag;
-    // True when declared `[[allvalid]]`: a promise that the function never returns INVALID_INPUT.
-    bool allValid = false;
+    // `[[allvalid]]` or `[[assumevalid]]`, when the function is declared with one.
+    FunctionMarker marker = FunctionMarker::None;
     // True when the body holds `return INVALID_INPUT;` or a `?` call. The parser sets it, so it
     // is known for every function before any body is type-checked.
     bool canReturnInvalidInput = false;
