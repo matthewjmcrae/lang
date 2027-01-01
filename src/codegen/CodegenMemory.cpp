@@ -61,6 +61,7 @@ namespace noria::codegen_detail {
                                            FunctionCodegenContext& context) const {
     const std::string isNonNull = emitter.freshTemp();
     emitter.line(isNonNull + " = icmp ne ptr " + pointer + ", null");
+    // Same text as @.noria.alloc.fail in include/noria/Runtime.hpp.
     emitTrapUnless(isNonNull, "alloc", emitter, context,
                    "noria: runtime error: out of memory (allocation failed)\n");
   }

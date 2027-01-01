@@ -65,8 +65,10 @@ namespace noria::runtime {
   constexpr std::array<std::string_view, 3> runtimeGlobals = {
       "@.fmt.float = private unnamed_addr constant [3 x i8] c\"%g\\00\"\n",
       "@.fmt.str = private unnamed_addr constant [3 x i8] c\"%s\\00\"\n",
-      "@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } "
-      "{ i32 -1, [18 x i8] c\"allocation failed\\00\" }\n",
+      // Same text as the codegen out-of-memory trap (MemoryEmitter::emitNullPointerCheck).
+      "@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } "
+      "{ i32 -1, [57 x i8] "
+      "c\"noria: runtime error: out of memory (allocation failed)\\0A\\00\" }\n",
   };
 
   constexpr std::string_view runtimeDefinitions =
