@@ -115,7 +115,7 @@ namespace noria {
 
   std::vector<Type> CallChecker::inferGenericCallTypeArgs(
       ExpressionChecker& expressions, const ast::CallExpression& call, const ast::Function& signature,
-      bool seedFromSpecializedCaller, const std::optional<Type>& expectedType,
+      bool specializedNestedImplCall, const std::optional<Type>& expectedType,
       std::unordered_map<std::string, Type>& bindings) {
     if (call.arguments.size() != signature.parameters.size()) {
       std::ostringstream out;
@@ -124,13 +124,10 @@ namespace noria {
       throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, out.str()));
     }
 
-    if (seedFromSpecializedCaller) {
-      seedMatchingTypeParamsFromCaller(bindings, signature.typeParams);
-    }
     for (std::size_t index{}; index < call.arguments.size(); ++index) {
       const Type actual = expressions.checkRvalue(*call.arguments[index]);
       Type expectedParam = signature.parameters[index].type;
-      if (seedFromSpecializedCaller) {
+      if (specializedNestedImplCall) {
         Substitution substitution(bindings.begin(), bindings.end());
         if (allTypeParamsSubstituted(expectedParam, substitution)) {
           expectedParam = substituteSpecializationType(expectedParam, substitution);
@@ -139,6 +136,8 @@ namespace noria {
       relations_.unifyTypes(expectedParam, actual, bindings, call.arguments[index]->location);
     }
 
+    // The caller's type parameters only fill what the arguments leave unbound. A caller parameter
+    // can share a name with a callee parameter and still have a different type.
     seedMatchingTypeParamsFromCaller(bindings, signature.typeParams);
     if (!signature.returnType) {
       throw CompileError("typecheck: internal error: generic function has no return type");
