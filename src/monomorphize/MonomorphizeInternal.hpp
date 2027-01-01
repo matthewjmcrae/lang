@@ -27,10 +27,6 @@ namespace noria::monomorphize_detail {
   ast::StructDecl cloneStructSpecialization(const ast::StructDecl& templated,
                                             const std::vector<Type>& typeArgs);
 
-  std::vector<SpecializationRequest>
-  sortedFunctionRequests(const std::vector<SpecializationRequest>& requests);
-  std::vector<StructSpecializationRequest>
-  sortedStructRequests(const std::vector<StructSpecializationRequest>& requests);
   std::size_t
   emitUniqueFunctionSpecializations(ast::Module& module,
                                     const std::vector<SpecializationRequest>& sortedRequests,

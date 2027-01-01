@@ -13,6 +13,7 @@
 #include <algorithm>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -114,41 +115,41 @@ namespace noria::monomorphize_detail {
     }
   }
 
-  std::vector<SpecializationRequest>
-  sortedFunctionRequests(const std::vector<SpecializationRequest>& requests) {
-    std::vector<SpecializationRequest> sorted = requests;
-    std::sort(sorted.begin(), sorted.end(),
-              [](const SpecializationRequest& left, const SpecializationRequest& right) {
-                const std::string leftName = mangleSpecialization(left.templateName, left.typeArgs);
-                const std::string rightName =
-                    mangleSpecialization(right.templateName, right.typeArgs);
-                if (leftName != rightName) {
-                  return leftName < rightName;
-                }
-                if (left.templateName != right.templateName) {
-                  return left.templateName < right.templateName;
-                }
-                return locationLess(left.callSiteLocation, right.callSiteLocation);
-              });
-    return sorted;
-  }
-
-  std::vector<StructSpecializationRequest>
-  sortedStructRequests(const std::vector<StructSpecializationRequest>& requests) {
-    std::vector<StructSpecializationRequest> sorted = requests;
-    std::sort(
-        sorted.begin(), sorted.end(),
-        [](const StructSpecializationRequest& left, const StructSpecializationRequest& right) {
-          const std::string leftName = mangleSpecialization(left.templateName, left.typeArgs);
-          const std::string rightName = mangleSpecialization(right.templateName, right.typeArgs);
-          if (leftName != rightName) {
-            return leftName < rightName;
+  // Orders requests by mangled name, then template name, then the location of the call or use
+  // that made them. Each mangled name is computed once, not on every comparison. The sort is
+  // stable, so requests that tie on all three keys keep the order they were recorded in.
+  template <typename Request>
+  std::vector<Request> sortedByMangledName(const std::vector<Request>& requests,
+                                           SourceLocation Request::*siteLocation) {
+    struct KeyedRequest {
+      std::string mangledName;
+      size_t requestIndex;
+    };
+    std::vector<KeyedRequest> keyed;
+    keyed.reserve(requests.size());
+    for (size_t requestIndex = 0; requestIndex < requests.size(); ++requestIndex) {
+      const Request& request = requests[requestIndex];
+      keyed.push_back({mangleSpecialization(request.templateName, request.typeArgs), requestIndex});
+    }
+    std::stable_sort(
+        keyed.begin(), keyed.end(),
+        [&requests, siteLocation](const KeyedRequest& left, const KeyedRequest& right) {
+          if (left.mangledName != right.mangledName) {
+            return left.mangledName < right.mangledName;
           }
-          if (left.templateName != right.templateName) {
-            return left.templateName < right.templateName;
+          const Request& leftRequest = requests[left.requestIndex];
+          const Request& rightRequest = requests[right.requestIndex];
+          if (leftRequest.templateName != rightRequest.templateName) {
+            return leftRequest.templateName < rightRequest.templateName;
           }
-          return locationLess(left.useSiteLocation, right.useSiteLocation);
+          return locationLess(leftRequest.*siteLocation, rightRequest.*siteLocation);
         });
+
+    std::vector<Request> sorted;
+    sorted.reserve(keyed.size());
+    for (const KeyedRequest& entry : keyed) {
+      sorted.push_back(requests[entry.requestIndex]);
+    }
     return sorted;
   }
 
@@ -194,11 +195,13 @@ namespace noria::monomorphize_detail {
                                          const PendingSpecializations& pending) {
     std::size_t added = 0;
     if (!pending.structs.empty()) {
-      const std::vector<StructSpecializationRequest> sorted = sortedStructRequests(pending.structs);
+      const std::vector<StructSpecializationRequest> sorted =
+          sortedByMangledName(pending.structs, &StructSpecializationRequest::useSiteLocation);
       added += emitUniqueStructSpecializations(module, sorted, cache);
     }
     if (!pending.functions.empty()) {
-      const std::vector<SpecializationRequest> sorted = sortedFunctionRequests(pending.functions);
+      const std::vector<SpecializationRequest> sorted =
+          sortedByMangledName(pending.functions, &SpecializationRequest::callSiteLocation);
       added += emitUniqueFunctionSpecializations(module, sorted, cache);
     }
     return added;
