@@ -167,9 +167,10 @@ namespace noria {
                                  displayName(left) + " and " + displayName(right)));
       }
       if (!supportsCollectionAddition(left.elementType())) {
-        throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
-                                            "collection addition requires addable array elements, got " +
-                                                left.elementType().name()));
+        throw CompileError(
+            formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
+                             "collection addition requires array elements that support '+', got " +
+                                 displayName(left.elementType())));
       }
       return left;
     }
@@ -184,9 +185,10 @@ namespace noria {
                                  displayName(left) + " and " + displayName(right)));
       }
       if (!supportsCollectionAddition(*leftSequenceElement)) {
-        throw CompileError(formatDiagnostic(binary.location, DiagnosticStage::TypeCheck,
-                                            "collection addition requires addable Sequence elements, got " +
-                                                leftSequenceElement->name()));
+        throw CompileError(formatDiagnostic(
+            binary.location, DiagnosticStage::TypeCheck,
+            "collection addition requires Sequence elements that support '+', got " +
+                displayName(*leftSequenceElement)));
       }
       return left;
     }
@@ -331,7 +333,7 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(unary.location, DiagnosticStage::TypeCheck,
-                         "unary operator requires i32 operand, got " + displayName(operandType)));
+                         "bitwise not requires i32 operand, got " + displayName(operandType)));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CastExpression& castExpression) {
@@ -474,16 +476,16 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(index.base->location, DiagnosticStage::TypeCheck,
-                         "index requires str, array, Sequence, Dictionary, or Set base, got " +
+                         "indexing requires a str, array, Sequence, Dictionary, or Set, got " +
                              state_.displayName(baseType)));
   }
 
   void ExpressionChecker::ExpressionVisitor::visit(const ast::FieldAccessExpression& access) {
     const Type baseType = state_.checkRvalue(*access.base);
     if (baseType.kind() != TypeKind::Struct) {
-      throw CompileError(formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
-                                          "field access requires struct base, got " +
-                                              state_.displayName(baseType)));
+      throw CompileError(
+          formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
+                           "field access requires a struct, got " + state_.displayName(baseType)));
     }
 
     const StructInfo structInfo = state_.resolveStructInfo(baseType, access.location);

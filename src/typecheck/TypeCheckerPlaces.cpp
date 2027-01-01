@@ -161,16 +161,16 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(index.base->location, DiagnosticStage::TypeCheck,
-                         "index requires str, array, Sequence, Dictionary, or Set base, got " +
+                         "indexing requires a str, array, Sequence, Dictionary, or Set, got " +
                              state_.displayName(baseType)));
   }
 
   void PlaceChecker::PlaceVisitor::visit(const ast::FieldAccessExpression& access) {
     const Type baseType = state_.checkRvalue(*access.base);
     if (baseType.kind() != TypeKind::Struct) {
-      throw CompileError(formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
-                                          "field access requires struct base, got " +
-                                              state_.displayName(baseType)));
+      throw CompileError(
+          formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
+                           "field access requires a struct, got " + state_.displayName(baseType)));
     }
 
     const StructInfo structInfo = state_.resolveStructInfo(baseType, access.location);

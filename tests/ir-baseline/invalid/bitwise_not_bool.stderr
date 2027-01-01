@@ -1,0 +1,1 @@
+noria: error: examples/invalid/bitwise_not_bool.noria:3:6: typecheck: bitwise not requires i32 operand, got bool

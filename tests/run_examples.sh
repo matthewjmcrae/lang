@@ -323,6 +323,8 @@ grep -q "typecheck: logical operator requires bool operands, got i32 and bool" \
   "${TEST_OUT_DIR}/logical_non_bool.stderr"
 grep -q "typecheck: integer operator requires i32 operands, got bool and bool" \
   "${TEST_OUT_DIR}/bitwise_non_integer.stderr"
+grep -q "3:6: typecheck: bitwise not requires i32 operand, got bool" \
+  "${TEST_OUT_DIR}/bitwise_not_bool.stderr"
 grep -q "typecheck: cannot cast bool to f64" \
   "${TEST_OUT_DIR}/cast_bad_type.stderr"
 grep -q "typecheck: integer division by zero" \
@@ -407,7 +409,7 @@ grep -q "typecheck: cannot select an implementation of 'kind': no implementation
   "${TEST_OUT_DIR}/generic_impl_untagged_call.stderr"
 
 phase "phase 3 string index diagnostics"
-grep -q "typecheck: index requires str, array, Sequence, Dictionary, or Set base, got i32" \
+grep -q "typecheck: indexing requires a str, array, Sequence, Dictionary, or Set, got i32" \
   "${TEST_OUT_DIR}/index_non_str_base.stderr"
 grep -q "typecheck: index requires i32 index, got bool" \
   "${TEST_OUT_DIR}/index_non_i32.stderr"
@@ -773,7 +775,7 @@ grep -q "typecheck: cannot infer element type of empty array literal" \
   "${TEST_OUT_DIR}/array_literal_nested_empty.stderr"
 grep -Fq "typecheck: cannot initialize 'a': expected [i32], got [f64]" \
   "${TEST_OUT_DIR}/array_element_type_mismatch.stderr"
-grep -q "typecheck: index requires str, array, Sequence, Dictionary, or Set base, got i32" \
+grep -q "typecheck: indexing requires a str, array, Sequence, Dictionary, or Set, got i32" \
   "${TEST_OUT_DIR}/array_index_non_array_base.stderr"
 grep -q "typecheck: cannot assign to an element of 'a': expected i32, got f64" \
   "${TEST_OUT_DIR}/array_indexed_store_type_mismatch.stderr"
@@ -833,7 +835,7 @@ grep -q "typecheck: duplicate field 'x' in struct literal for 'point'" \
   "${TEST_OUT_DIR}/struct_duplicate_field.stderr"
 grep -q "typecheck: field 'x' of 'point' expects i32, got bool" \
   "${TEST_OUT_DIR}/struct_field_type_mismatch.stderr"
-grep -q "typecheck: field access requires struct base, got i32" \
+grep -q "typecheck: field access requires a struct, got i32" \
   "${TEST_OUT_DIR}/struct_field_on_non_struct.stderr"
 grep -q "typecheck: struct 'point' has no field 'z'" \
   "${TEST_OUT_DIR}/struct_field_assign_unknown_field.stderr"
@@ -843,7 +845,7 @@ grep -q "typecheck: __rt_ptr cannot be used outside the standard library" \
   "${TEST_OUT_DIR}/use_private_builtin.stderr"
 grep -q "typecheck: internal runtime builtin '__rt_release' is unavailable outside the standard library" \
   "${TEST_OUT_DIR}/use_private_runtime_builtin.stderr"
-grep -q "typecheck: field access requires struct base, got i32" \
+grep -q "typecheck: field access requires a struct, got i32" \
   "${TEST_OUT_DIR}/struct_field_assign_non_struct.stderr"
 grep -q "typecheck: cannot assign to 'p.x': expected i32, got bool" \
   "${TEST_OUT_DIR}/struct_field_assign_type_mismatch.stderr"
