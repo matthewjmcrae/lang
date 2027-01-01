@@ -56,9 +56,15 @@ jobs:
           install: diffutils git
           pacboy: clang:p llvm:p cmake:p ninja:p just:p
 
+      # As on Linux, so the compiler runs this LLVM's opt and llc. The compiler is
+      # a native Windows program, so LLVM_BIN is given in D:/dir form.
+      - name: Configure LLVM tools
+        run: echo "LLVM_BIN=$(cygpath -m "$(llvm-config --bindir)")" >> "$GITHUB_ENV"
+
       - name: Verify tools
         run: |
           uname -a
+          echo "LLVM_BIN=${LLVM_BIN}"
           clang --version
           opt --version
           llc --version

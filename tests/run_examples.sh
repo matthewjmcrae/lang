@@ -1223,6 +1223,18 @@ if [[ -n "${CLANG}" ]]; then
     fail "expected exit 120, got ${actual_exit} for direct build"
   fi
 
+  # With LLVM_BIN set, build assembles with that LLVM's llc before linking. The
+  # phase times show whether llc ran.
+  if [[ -n "${LLVM_BIN}" && -x "${LLVM_BIN}/llc" ]]; then
+    phase "direct build uses LLVM_BIN's llc"
+    set_case "examples/basic/factorial.noria"
+    LLC_BUILD_STDERR="${TEST_OUT_DIR}/factorial_llc.stderr"
+    run_noria build --time-phases "${ROOT_DIR}/examples/basic/factorial.noria" \
+      -o "${TEST_OUT_DIR}/factorial_llc" 2>"${LLC_BUILD_STDERR}"
+    grep -q -E '^  llc ' "${LLC_BUILD_STDERR}" ||
+      fail "noria build did not run ${LLVM_BIN}/llc"
+  fi
+
   if [[ -n "${OPT}" ]]; then
     phase "optimized llvm examples/basic/variables.noria"
     set_case "examples/basic/variables.noria"
