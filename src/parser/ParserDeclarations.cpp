@@ -75,7 +75,7 @@ namespace noria {
       decl.names.push_back(ast::ImportedName{name.text, name.location});
     } while (match(TokenKind::Comma));
 
-    expect(TokenKind::RightBrace, "expected '}' after imported names");
+    expect(TokenKind::RightBrace, "expected ',' or '}' after imported name");
     expect(TokenKind::Semicolon, "expected ';' after import declaration");
 
     return decl;
@@ -157,7 +157,7 @@ namespace noria {
       }
     }
 
-    expect(TokenKind::Greater, "expected '>' after type parameters");
+    expect(TokenKind::Greater, "expected ',' or '>' after type parameter");
     return typeParams;
   }
 
@@ -183,7 +183,7 @@ namespace noria {
 
     expect(TokenKind::LeftParen, "expected '(' after function name");
     auto parameters = parseFunctionParameters();
-    expect(TokenKind::RightParen, "expected ')' after function parameters");
+    expect(TokenKind::RightParen, "expected ',' or ')' after function parameter");
 
     function.parameters = std::move(parameters);
     if (match(TokenKind::Arrow)) {

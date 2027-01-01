@@ -669,6 +669,25 @@ fn main() -> i32 {
   expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { let x: i32 = ; return 0; }",
                             "1:33: expected expression, got ';'",
                             "a token that cannot start an expression is shown");
+  // After an item of a list, both the separator and the closing token are valid, and a missing
+  // ',' is the usual mistake, so both are named.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "import std::mathx::{square cube};",
+                            "1:28: expected ',' or '}' after imported name, got 'cube'",
+                            "imported names list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn add(a: i32 b: i32) -> i32 { return a; }",
+                            "1:15: expected ',' or ')' after function parameter, got 'b'",
+                            "function parameters list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { let b: Box<i32 = 1; return 0; }",
+                            "1:35: expected ',' or '>' after type argument, got '='",
+                            "type arguments list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { let p = P { x: 1 y: 2 }; return 0; }",
+                            "1:37: expected ',' or '}' after struct literal field, got 'y'",
+                            "struct literal fields list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { let a = [1 2]; return 0; }",
+                            "1:31: expected ',' or ']' after array element, got '2'",
+                            "array elements list both valid tokens");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",

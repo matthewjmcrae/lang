@@ -249,7 +249,7 @@ namespace noria {
       if (bareCallee && !calledOnce && peek().kind == TokenKind::LeftParen) {
         advance();
         auto arguments = parseCallArguments();
-        expect(TokenKind::RightParen, "expected ')' after function call arguments");
+        expect(TokenKind::RightParen, "expected ',' or ')' after function call argument");
 
         const std::optional<std::string> calleeName = identifierName(*expression);
         if (!calleeName.has_value()) {
@@ -381,7 +381,7 @@ namespace noria {
     const SourceLocation location = peek().location;
     advance();
     std::vector<ast::StructLiteralField> fields = parseStructLiteralFields();
-    expect(TokenKind::RightBrace, "expected '}' after struct literal fields");
+    expect(TokenKind::RightBrace, "expected ',' or '}' after struct literal field");
     return std::make_unique<ast::StructLiteral>(name.text, std::move(typeArgs), std::move(fields),
                                                 location);
   }
@@ -436,7 +436,7 @@ namespace noria {
       }
     }
 
-    expect(TokenKind::RightBracket, "expected ']' after array literal elements");
+    expect(TokenKind::RightBracket, "expected ',' or ']' after array element");
     return std::make_unique<ast::ArrayLiteral>(std::move(elements), location);
   }
 

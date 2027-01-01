@@ -425,7 +425,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     missing_call_comma.noria)
       expect_compile_failure_contains "${source}" \
-        "6:16: expected ')' after function call arguments"
+        "6:16: expected ',' or ')' after function call argument"
       ;;
     missing_semicolon.noria)
       expect_compile_failure_contains "${source}" \
@@ -461,7 +461,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     generic_unclosed_type_params.noria)
       expect_compile_failure_contains "${source}" \
-        "expected '>' after type parameters"
+        "expected ',' or '>' after type parameter"
       ;;
     generic_struct_empty_type_params.noria)
       expect_compile_failure_contains "${source}" \
@@ -473,7 +473,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     generic_struct_unclosed_type_params.noria)
       expect_compile_failure_contains "${source}" \
-        "expected '>' after type parameters"
+        "expected ',' or '>' after type parameter"
       ;;
     impl_tag_type_param.noria)
       expect_compile_failure_contains "${source}" \

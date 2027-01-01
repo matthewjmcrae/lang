@@ -43,7 +43,7 @@ namespace noria {
       }
     }
 
-    expect(TokenKind::Greater, "expected '>' after type arguments");
+    expect(TokenKind::Greater, "expected ',' or '>' after type argument");
     return typeArgs;
   }
 
