@@ -205,9 +205,7 @@ If a test fails, fix it as [Step 5](#fixing-a-failure) says, before you commit.
 
 ### Commit and push
 
-If the merge had no conflicts, you changed nothing, and the tests pass, don't commit or push. Go to Step 5 and merge the PR as it is: GitHub's merge commit will have the same tree you tested. Write down the base commit you tested against (`git rev-parse origin/<baseRefName>`).
-
-Otherwise, commit the merge. The message says what you merged and how you resolved each conflict, one line per file, and ends with a trailer naming the PR:
+Always commit the merge and push it, even when it had no conflicts, so that CI runs on exactly the tree that will reach the base branch. The message says what you merged and how you resolved each conflict, one line per file, or `Conflicts: none`. It ends with a trailer naming the PR:
 
 ```text
 Merge main into <headRefName> for #<N>
@@ -266,7 +264,7 @@ Right before you merge:
 
 - Repeat the Step 2 checks.
 - Check that the newest completed CI run on `main` passed, if the PR's base is `main`. If it failed, stop merging into `main`.
-- If you merged without pushing in Step 4, check that `origin/<baseRefName>` is still the commit you tested against. If the base moved, go back to Step 4.
+- Run `git fetch origin`, then check that the PR is still up to date with its base (`git merge-base --is-ancestor origin/<baseRefName> origin/<headRefName>`). If the base moved, go back to Step 4, push again and wait for CI again.
 
 Then merge with a merge commit, so that the PR's commits stay visible as `CONTRIBUTING.md` asks, and only if the head is still the commit you checked:
 
