@@ -20,6 +20,7 @@ set(NORIA_CORE_SOURCES
   src/codegen/CodegenAddExpressions.cpp
   src/codegen/CodegenBinaryExpressions.cpp
   src/codegen/CodegenBuiltins.cpp
+  src/codegen/CodegenDebugInfo.cpp
   src/codegen/CodegenExpressions.cpp
   src/codegen/CodegenMemory.cpp
   src/codegen/CodegenModule.cpp

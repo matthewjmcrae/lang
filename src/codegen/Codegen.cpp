@@ -22,9 +22,14 @@ namespace noria {
     impl_->structSpecializationTypeArgs = std::move(typeArgsByStruct);
   }
 
+  void LLVMGenerator::setDebugInfo(DebugInfoOptions options) {
+    impl_->debugInfo = std::move(options);
+  }
+
   std::string LLVMGenerator::generate(const ast::Module& module) const {
     return impl_->module.generateModule(module, impl_->functionSpecializationTypeArgs,
-                                        impl_->structSpecializationTypeArgs);
+                                        impl_->structSpecializationTypeArgs,
+                                        impl_->debugInfo ? &*impl_->debugInfo : nullptr);
   }
 
 } // namespace noria

@@ -2,6 +2,7 @@
 
 #include <stdint.h>
 #include <string>
+#include <utility>
 
 namespace noria {
 
@@ -21,24 +22,27 @@ namespace noria {
   }
 
   void IREmitter::emitLoad(const Type& type, const std::string& slot, const std::string& result) {
-    out_ << "  " << result << " = load " << LLVMType(type) << ", ptr " << slot << "\n";
+    out_ << "  " << result << " = load " << LLVMType(type) << ", ptr " << slot << debugAttachment_
+         << "\n";
   }
 
   void IREmitter::emitStore(const Type& type, const std::string& value, const std::string& slot) {
-    out_ << "  store " << LLVMType(type) << " " << value << ", ptr " << slot << "\n";
+    out_ << "  store " << LLVMType(type) << " " << value << ", ptr " << slot << debugAttachment_
+         << "\n";
   }
 
   void IREmitter::emitAlloca(const Type& type, const std::string& slot) {
-    out_ << "  " << slot << " = alloca " << LLVMType(type) << "\n";
+    out_ << "  " << slot << " = alloca " << LLVMType(type) << debugAttachment_ << "\n";
   }
 
   void IREmitter::emitBranch(const std::string& label) {
-    out_ << "  br label %" << label << "\n";
+    out_ << "  br label %" << label << debugAttachment_ << "\n";
   }
 
   void IREmitter::emitCondBranch(const std::string& condition, const std::string& thenLabel,
                                  const std::string& elseLabel) {
-    out_ << "  br i1 " << condition << ", label %" << thenLabel << ", label %" << elseLabel << "\n";
+    out_ << "  br i1 " << condition << ", label %" << thenLabel << ", label %" << elseLabel
+         << debugAttachment_ << "\n";
   }
 
   void IREmitter::emitLabel(const std::string& name) {
@@ -46,7 +50,11 @@ namespace noria {
   }
 
   void IREmitter::line(const std::string& text) {
-    out_ << "  " << text << "\n";
+    out_ << "  " << text << debugAttachment_ << "\n";
+  }
+
+  std::string IREmitter::exchangeDebugAttachment(std::string attachment) {
+    return std::exchange(debugAttachment_, std::move(attachment));
   }
 
 } // namespace noria

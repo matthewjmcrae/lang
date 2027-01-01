@@ -98,6 +98,9 @@ namespace noria {
       LLVMGenerator generator;
       generator.setFunctionSpecializationTypeArgs(monomorphization.functionSpecializationTypeArgs);
       generator.setStructSpecializationTypeArgs(monomorphization.structSpecializationTypeArgs);
+      if (options.debugInfo) {
+        generator.setDebugInfo({options.rootFileName, options.stdlibRoot});
+      }
       output.LLVM = generator.generate(output.module);
       timer.lap("ir");
       return output;

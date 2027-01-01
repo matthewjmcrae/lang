@@ -15,8 +15,12 @@ namespace noria::codegen_detail {
   std::string ModuleEmitter::generateModule(
       const ast::Module& module,
       const std::unordered_map<std::string, std::vector<Type>>& functionTypeArgs,
-      const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs) const {
+      const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs,
+      const DebugInfoOptions* debugInfo) const {
     ModuleCodegenContext context(functionTypeArgs, structTypeArgs);
+    if (debugInfo != nullptr) {
+      context.debugInfo.emplace(*debugInfo);
+    }
     context.functions = collectFunctionBindings(module);
     context.structs = structs_.collectStructLayouts(module);
 
@@ -28,8 +32,10 @@ namespace noria::codegen_detail {
       functions << generateFunction(function, context) << "\n";
     }
 
+    const std::string debugMetadata =
+        context.debugInfo ? context.debugInfo->moduleMetadata() : std::string{};
     return modulePreamble() + structs_.emitStructTypeDefinitions(module) + context.globals.str() +
-           functions.str();
+           functions.str() + debugMetadata;
   }
 
   std::string ModuleEmitter::modulePreamble() const {
@@ -185,8 +191,14 @@ namespace noria::codegen_detail {
 
       out << LLVMType(parameterType) << " %" << parameter.name << ".param";
     }
-    out << ") {\n";
+    out << ")";
+    if (moduleContext.debugInfo) {
+      out << " !dbg !" << moduleContext.debugInfo->beginFunction(function);
+    }
+    out << " {\n";
     out << "entry:\n";
+    // Parameter setup has no statement of its own, so it takes the function's position.
+    const ScopedDebugLocation functionLocation(emitter, context, function.location);
 
     context.scopes.emplace_back();
 
