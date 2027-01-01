@@ -175,7 +175,7 @@ pacman -S git diffutils mingw-w64-clang-x86_64-{clang,llvm,cmake,ninja,just}
 just test
 ```
 
-Executables get the `.exe` suffix (`a.exe` when `-o` is omitted), and Noria programs print Windows line endings. If you set `LLVM_BIN`, give it in Windows form (`C:/msys64/clang64/bin`), because the compiler is a native Windows program. Configuring links `build/stdlib` to `stdlib/`; without Developer Mode or admin rights Windows refuses the link, so CMake copies the stdlib instead and must be re-run after editing it.
+Executables get the `.exe` suffix (`a.exe` when `-o` is omitted), and Noria programs print Windows line endings. If you set `LLVM_BIN`, give it in Windows form (`C:/msys64/clang64/bin`), because the compiler is a native Windows program. Configuring links `build/stdlib` to `stdlib/`, and one `just test` case runs noria through a symlink on `PATH`. Windows allows symlinks only with Developer Mode on or from an admin shell. Without either, CMake copies the stdlib instead (re-run it after editing the stdlib), and that `just test` case fails.
 
 Set `LLVM_BIN` to the LLVM tool directory when `opt` and `llc` are not in their default locations. Keeping both tools from the same LLVM installation avoids dialect mismatches between optimized IR and object emission; final linking still uses the host Clang driver so platform SDK and system-library discovery remain native to the host.
 

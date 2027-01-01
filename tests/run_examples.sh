@@ -143,7 +143,10 @@ set_case "compile through a PATH symlink to the installed compiler"
 cli_symlink_bin="${TEST_OUT_DIR}/cli-symlink-bin"
 rm -rf "${cli_symlink_bin}"
 mkdir -p "${cli_symlink_bin}"
-ln -s "${cli_prefix}/bin/noria${EXE_SUFFIX}" "${cli_symlink_bin}/noria${EXE_SUFFIX}"
+# MSYS2's ln copies the file unless MSYS asks for a real symlink. nativestrict
+# fails instead of copying when Windows refuses symlinks. Other systems ignore MSYS.
+MSYS="${MSYS:+${MSYS} }winsymlinks:nativestrict" \
+  ln -s "${cli_prefix}/bin/noria${EXE_SUFFIX}" "${cli_symlink_bin}/noria${EXE_SUFFIX}"
 cli_symlink_ir="${TEST_OUT_DIR}/cli-symlink-import_math.ll"
 rm -f "${cli_symlink_ir}"
 (
