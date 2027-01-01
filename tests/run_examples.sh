@@ -706,6 +706,10 @@ run_native_stdin_test "${ROOT_DIR}/examples/basic/stdin_chars.noria" \
 NORIA_TEST_STDIN="${ROOT_DIR}/tests/fixtures/stdin/nul_in_line.stdin" \
   run_native_failure_test "${ROOT_DIR}/examples/basic/stdin_lines.noria" 70 \
   "read_line: NUL byte in input"
+# The trap prints the message bytes and nothing else, so the message must end its own line.
+if [[ -n "$(tail -c 1 "${TEST_OUT_DIR}/stdin_lines.runtime.stderr")" ]]; then
+  fail "read_line's NUL trap message does not end with a newline"
+fi
 NORIA_TEST_STDIN="${ROOT_DIR}/examples/basic/stdin_lines.stdin" \
   run_leak_check "${ROOT_DIR}/examples/basic/stdin_lines.noria"
 
