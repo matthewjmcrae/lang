@@ -26,7 +26,9 @@ namespace noria {
 
     [[noreturn]] void invalidAssignmentTarget(SourceLocation location) {
       throw CompileError(
-          formatDiagnostic(location, DiagnosticStage::TypeCheck, "invalid assignment target"));
+          formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                           "invalid assignment target; only a variable, or a field or element "
+                           "of a variable, can be assigned"));
     }
 
     const ast::IdentifierExpression* assignmentPlaceRoot(const ast::Expression& expression) {
@@ -136,7 +138,8 @@ namespace noria {
 
       if (*container == StandardContainer::Set) {
         throw CompileError(formatDiagnostic(index.location, DiagnosticStage::TypeCheck,
-                                            "set index is not assignable"));
+                                            "set index is not assignable because it only tests "
+                                            "membership; use set_insert to add an element"));
       }
 
       if (*container == StandardContainer::Sequence) {

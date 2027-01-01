@@ -250,7 +250,10 @@ namespace noria {
       stack.push_back(&name);
       if (stack.size() > environment().structs.size()) {
         throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                            "struct '" + structName + "' has infinite size"));
+                                            "struct '" + structName +
+                                                "' has infinite size: its fields contain a struct "
+                                                "that contains itself; recursive structs are not "
+                                                "supported"));
       }
 
       const StructInfo& info = environment().structs.at(name);
@@ -258,8 +261,12 @@ namespace noria {
         if (field.type.kind() == TypeKind::Struct) {
           for (const std::string* seen : stack) {
             if (*seen == field.type.structName()) {
-              throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                                  "struct '" + structName + "' has infinite size"));
+              throw CompileError(
+                  formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                                   "struct '" + structName +
+                                       "' has infinite size: its fields contain a struct "
+                                       "that contains itself; recursive structs are not "
+                                       "supported"));
             }
           }
           visitStructRef(visitStructRef, field.type.structName());

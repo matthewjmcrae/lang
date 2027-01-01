@@ -849,11 +849,11 @@ grep -q "typecheck: field access requires a struct, got i32" \
   "${TEST_OUT_DIR}/struct_field_assign_non_struct.stderr"
 grep -q "typecheck: cannot assign to 'p.x': expected i32, got bool" \
   "${TEST_OUT_DIR}/struct_field_assign_type_mismatch.stderr"
-grep -q "typecheck: invalid assignment target" \
+grep -q "typecheck: invalid assignment target; only a variable, or a field or element of a variable, can be assigned" \
   "${TEST_OUT_DIR}/struct_field_assign_temporary.stderr"
 grep -q "store i32 50, ptr %t[0-9]*" "${TEST_OUT_DIR}/struct_array_field_assign.ll"
 grep -q "store i32 9, ptr %t[0-9]*" "${TEST_OUT_DIR}/struct_array_field_assign.ll"
-grep -q "typecheck: invalid assignment target" \
+grep -q "typecheck: invalid assignment target; only a variable, or a field or element of a variable, can be assigned" \
   "${TEST_OUT_DIR}/struct_array_field_assign_temporary.stderr"
 grep -q "typecheck: cannot assign to an element of 'h.items': expected i32, got bool" \
   "${TEST_OUT_DIR}/struct_array_field_assign_type_mismatch.stderr"
@@ -861,6 +861,8 @@ grep -q "typecheck: unknown type 'nope'" \
   "${TEST_OUT_DIR}/struct_unknown_type.stderr"
 grep -q "typecheck: duplicate struct 'point'" \
   "${TEST_OUT_DIR}/struct_duplicate_decl.stderr"
+grep -q "1:1: typecheck: struct 'node' has infinite size: its fields contain a struct that contains itself; recursive structs are not supported" \
+  "${TEST_OUT_DIR}/struct_recursive.stderr"
 grep -q "typecheck: argument 1 of 'm' expects point, got other" \
   "${TEST_OUT_DIR}/struct_argument_type_mismatch.stderr"
 grep -q "typecheck: argument 1 of 'm' expects point, got i32" \
@@ -1083,7 +1085,7 @@ grep -Fq "typecheck: collection addition requires matching array types, got [i32
   "${TEST_OUT_DIR}/array_add_type_mismatch.stderr"
 grep -q "typecheck: collection addition requires matching Sequence operands, got sequence<i32, arr> and sequence<bool, arr>" \
   "${TEST_OUT_DIR}/sequence_add_type_mismatch.stderr"
-grep -q "typecheck: set index is not assignable" \
+grep -q "typecheck: set index is not assignable because it only tests membership; use set_insert to add an element" \
   "${TEST_OUT_DIR}/set_index_assign.stderr"
 grep -q "typecheck: type 'sequence<i32>' expects 2 type argument(s), got 1" \
   "${TEST_OUT_DIR}/user_sequence_default_not_applied.stderr"
