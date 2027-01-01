@@ -85,8 +85,22 @@ manual-native file="examples/basic/factorial.noria" output="build/out" opt="-O0"
     if [[ -n "{{llvm_bin}}" ]]; then llc="{{llvm_bin}}/llc"; else llc="$(command -v llc)"; fi; "${llc}" -filetype=obj {{output}}.ll -o {{output}}.o
     clang {{output}}.o -o {{output}}
 
-format:
-    if [[ -n "{{llvm_bin}}" ]]; then clang_format="{{llvm_bin}}/clang-format"; else clang_format="$(command -v clang-format)"; fi; "${clang_format}" -i include/noria/*.hpp src/*.cpp
+# Reformat every tracked C++ file in place (.clang-format).
+format: (_clang-format "-i")
+
+# Report what `just format` would change and fail if anything would; edits nothing.
+format-check: (_clang-format "--dry-run" "--Werror")
+
+# Runs clang-format with the given flags on every tracked C++ file, so `format`
+# and `format-check` see the same files and the same binary.
+# clang-format comes from LLVM_BIN when it is set, otherwise from PATH.
+_clang-format *flags:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    if [[ -n "{{llvm_bin}}" ]]; then clang_format="{{llvm_bin}}/clang-format"; else clang_format="$(command -v clang-format || true)"; fi
+    if [[ ! -x "${clang_format}" ]]; then echo "clang-format not found: set LLVM_BIN or put clang-format on PATH" >&2; exit 1; fi
+    "${clang_format}" --version >&2
+    git ls-files -z '*.cpp' '*.hpp' | xargs -0 "${clang_format}" "$@"
 
 help:
     @echo "Common recipes:"
@@ -104,6 +118,8 @@ help:
     @echo "  just ir examples/basic/factorial.noria build/factorial.ll -O2"
     @echo "  just native examples/basic/factorial.noria build/factorial -O2"
     @echo "  just run examples/basic/factorial.noria build/factorial -O2"
+    @echo "  just format           # clang-format every tracked C++ file in place"
+    @echo "  just format-check     # fail if just format would change anything"
 
 ir-check: build
     BUILD_DIR={{build_dir}} tests/ir_baseline.sh
