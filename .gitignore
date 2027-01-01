@@ -36,6 +36,8 @@ test-output/
 *.profraw
 *.profdata
 
+# Which PRs the pr-reviewer agent has reviewed (docs/agents/PR_REVIEWER.md)
+/PR_REVIEW_STATE.tsv
 /tests/fuzz/
 
 # Sketches of features that aren't implemented yet: kept locally, not in the repo
