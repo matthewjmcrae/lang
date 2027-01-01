@@ -218,13 +218,23 @@ namespace noria::codegen_detail {
     if (index.standardContainer) {
       const StandardContainer container = index.standardContainer->first;
       const std::vector<Type>& typeArgs = index.standardContainer->second.typeArguments();
+      // Elements are scalars or str (the only `__rt_load` witnesses), and a str Get is already an
+      // owned clone, so the result never borrows from the base and a temporary base can be
+      // dropped as soon as the lookup returns. An owned key (a str local is cloned in Own mode)
+      // is ours to drop too: Insert stores its own clone (`__rt_store` clones str).
+      const auto releaseTemporaries = [&](Value result) {
+        ownership_.emitReleaseIfOwned(indexValue, emitter, context);
+        ownership_.emitReleaseIfOwned(base, emitter, context);
+        return result;
+      };
       if (container == StandardContainer::Sequence) {
-        return emitStandardContainerCall(container, ContainerOperation::Get, typeArgs,
-                                         {base, indexValue}, emitter, context);
+        return releaseTemporaries(emitStandardContainerCall(
+            container, ContainerOperation::Get, typeArgs, {base, indexValue}, emitter, context));
       }
       if (container == StandardContainer::Set) {
-        return emitStandardContainerCall(container, ContainerOperation::Contains, typeArgs,
-                                         {base, indexValue}, emitter, context);
+        return releaseTemporaries(emitStandardContainerCall(container, ContainerOperation::Contains,
+                                                            typeArgs, {base, indexValue}, emitter,
+                                                            context));
       }
 
       const Value contains = emitStandardContainerCall(
@@ -245,8 +255,8 @@ namespace noria::codegen_detail {
       emitter.emitBranch(ready);
 
       emitter.emitLabel(ready);
-      return emitStandardContainerCall(container, ContainerOperation::Get, typeArgs,
-                                       {base, indexValue}, emitter, context);
+      return releaseTemporaries(emitStandardContainerCall(
+          container, ContainerOperation::Get, typeArgs, {base, indexValue}, emitter, context));
     }
 
     if (base.type.kind() == TypeKind::Array) {

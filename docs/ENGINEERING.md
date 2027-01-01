@@ -290,7 +290,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 277 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 279 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis
@@ -346,6 +346,8 @@ The failures that showed up, and the ones the same rule predicted, were one clas
 | `let numbers: Sequence<i32>` (and Set/Dictionary) | container `New` handle | `emitStandardContainerCall` always returned `owned=false` |
 | Sequence `+` | new handle and payload | Result unowned; operands not released (array `+` already did both) |
 | `s[i]` / `d[k]` of `str` | `clone_str` inside `__rt_load` | Function-call `sequence_get` was marked owned; index `Get` was not |
+| `mk()[0]` / `mkh().s[0]` on a Sequence/Dictionary/Set | call-returned or field-cloned container | ADT index returned the lookup without `emitReleaseIfOwned(base)` (array and string index already did) |
+| `d[key]` / `s[key]` with a heap `str` key | key `clone_str` (Own mode) or concat temp | ADT index never released the owned key; `Insert` stores its own clone, so the key is the caller's to drop |
 
 The overarching fix is one rule, centralized rather than another per-site `if`:
 

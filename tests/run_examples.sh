@@ -1022,6 +1022,8 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_set_hash.noria" 
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_set_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_heap.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_array.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_index_key.noria" 0
+run_native_exit_test "${ROOT_DIR}/examples/basic/container_leak_index_temporary.noria" 0
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_sequence_arr.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_sequence_list.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_dictionary_bst_i32.noria"
@@ -1039,6 +1041,8 @@ run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_hash.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_set_str.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_heap.noria"
 run_leak_check "${ROOT_DIR}/examples/basic/container_leak_array.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_leak_index_key.noria"
+run_leak_check "${ROOT_DIR}/examples/basic/container_leak_index_temporary.noria"
 
 phase "container reference-model programs"
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_model_sequence.noria" 0
