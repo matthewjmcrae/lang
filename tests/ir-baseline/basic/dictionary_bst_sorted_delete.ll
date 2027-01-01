@@ -15,7 +15,7 @@ declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
 @.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
-@.noria.read_line.nul = private unnamed_addr constant { i32, [29 x i8] } { i32 -1, [29 x i8] c"read_line: NUL byte in input\00" }
+@.noria.read_line.nul = private unnamed_addr constant { i32, [30 x i8] } { i32 -1, [30 x i8] c"read_line: NUL byte in input\0A\00" }
 @.noria.stdin.peek = internal global i32 -2
 
 define void @noria_print_int(i32 %value) {
@@ -193,7 +193,7 @@ finish:
   %bytes = getelementptr i8, ptr %buf, i64 4
   ret ptr %bytes
 nul_fail:
-  call void @__noria.rt.trap(ptr getelementptr inbounds ({ i32, [29 x i8] }, ptr @.noria.read_line.nul, i32 0, i32 1))
+  call void @__noria.rt.trap(ptr getelementptr inbounds ({ i32, [30 x i8] }, ptr @.noria.read_line.nul, i32 0, i32 1))
   unreachable
 alloc_fail:
   call void @__noria.rt.trap(ptr getelementptr inbounds ({ i32, [18 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1))
