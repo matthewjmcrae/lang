@@ -15,6 +15,7 @@
 #include <iostream>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <string_view>
