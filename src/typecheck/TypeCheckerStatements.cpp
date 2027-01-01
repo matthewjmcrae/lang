@@ -92,6 +92,15 @@ namespace noria {
                                           "cannot assign " + valueType.name() + " to variable '" +
                                               place.name + "' of type " + place.type.name()));
     }
+    if (place.dictionaryElement != nullptr) {
+      // The key is added after the right-hand side has run, so a read of the dictionary there
+      // seals it first.
+      const ast::IndexExpression& element = *place.dictionaryElement;
+      state_.relations_.recordContainerPush(*element.base, PushForm::IndexWrite, {},
+                                            StandardContainer::Dictionary,
+                                            isFlatContainer(element.standardContainer->second),
+                                            element.location);
+    }
     state_.relations_.sealAssignedVariable(*assignmentStatement.lhs);
 
     returned_ = false;

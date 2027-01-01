@@ -85,7 +85,8 @@ namespace noria {
     invalidAssignmentTarget(node.location);
   }
   void PlaceChecker::PlaceVisitor::visit(const ast::IndexExpression& index) {
-    // d[k] = v may add a key, so on a Dictionary it is a push, not a use.
+    // d[k] = v may add a key, so on a Dictionary it is a push, not a use. The assignment reports
+    // the push, after its right-hand side.
     const Type baseType = [&] {
       const SealTracker::OperandExemption exemption(
           state_.seals(), state_.relations_.trackedDictionaryOperand(*index.base));
@@ -137,8 +138,7 @@ namespace noria {
         requireIndexType(canonical.typeArguments()[0], "dictionary");
         state_.recordImplicitContainerOperation(*container, ContainerOperation::Insert,
                                                   canonical.typeArguments(), index.location);
-        state_.relations_.recordContainerPush(*index.base, PushForm::IndexWrite, {}, *container,
-                                              isFlatContainer(canonical), index.location);
+        dictionaryElement_ = &index;
         type_ = canonical.typeArguments()[1];
       }
 
@@ -205,7 +205,7 @@ namespace noria {
   PlaceInfo PlaceChecker::checkPlace(const ast::Expression& place) {
     PlaceVisitor visitor(*this);
     place.accept(visitor);
-    return PlaceInfo{visitor.name(), visitor.type()};
+    return PlaceInfo{visitor.name(), visitor.type(), visitor.dictionaryElement()};
   }
 
 } // namespace noria

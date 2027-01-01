@@ -339,6 +339,9 @@ while i < len(values) {
 }
 ```
 
+The right-hand side of `d[k] = v` runs before the key is added, so a use of `d` there seals it
+first: `d[k] = dictionary_get(d, j);` is rejected, like `dictionary_insert(d, k, dictionary_get(d, j));`.
+
 ### Changing a sealed container
 
 | Container | After it is sealed |
