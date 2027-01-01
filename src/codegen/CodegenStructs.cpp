@@ -112,9 +112,7 @@ namespace noria::codegen_detail {
       throw CompileError("codegen: field access requires struct base");
     }
 
-    const std::string slot = emitter.freshTemp();
-    emitter.emitAlloca(base.type, slot);
-    emitter.emitStore(base.type, base.text, slot);
+    const std::string slot = emitter.emitSpill(base.type, base.text);
 
     const StructLayout& layout = lookupStructLayout(context, base.type);
     const auto fieldIndex = layout.fieldIndex.find(access.fieldName);

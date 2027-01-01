@@ -32,6 +32,13 @@ namespace noria {
     out_ << "  " << slot << " = alloca " << LLVMType(type) << "\n";
   }
 
+  std::string IREmitter::emitSpill(const Type& type, const std::string& value) {
+    const std::string slot = freshTemp();
+    emitAlloca(type, slot);
+    emitStore(type, value, slot);
+    return slot;
+  }
+
   void IREmitter::emitBranch(const std::string& label) {
     out_ << "  br label %" << label << "\n";
   }

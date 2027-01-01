@@ -98,9 +98,7 @@ namespace noria::codegen_detail {
         return;
       }
 
-      const std::string slot = emitter.freshTemp();
-      emitter.emitAlloca(value.type, slot);
-      emitter.emitStore(value.type, value.text, slot);
+      const std::string slot = emitter.emitSpill(value.type, value.text);
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];
@@ -186,9 +184,7 @@ namespace noria::codegen_detail {
         return cloned;
       }
 
-      const std::string slot = emitter.freshTemp();
-      emitter.emitAlloca(value.type, slot);
-      emitter.emitStore(value.type, value.text, slot);
+      const std::string slot = emitter.emitSpill(value.type, value.text);
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];
