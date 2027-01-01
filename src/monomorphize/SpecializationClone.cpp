@@ -32,9 +32,10 @@ namespace noria::monomorphize_detail {
     void rewriteFunctionBody(ast::Function& function) { visitStatements(function.body); }
 
     void visit(ast::LetStatement& node) override {
+      // Keep the type arguments, as in a concrete function, so the frontier check requests the
+      // struct. rewriteStructApplications mangles the name once the worklist closes.
       if (node.declaredType) {
-        node.declaredType =
-            rewriteAppliedStructType(substituteType(*node.declaredType, substitution_));
+        node.declaredType = substituteType(*node.declaredType, substitution_);
       }
       RecursiveAstMutator::visit(node);
     }

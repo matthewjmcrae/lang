@@ -1,0 +1,19 @@
+import std::sequence::{Sequence, sequence_len, sequence_push};
+
+struct Box<T> {
+  v: T;
+}
+
+// Nothing outside count names Box<i32> or Sequence<i32, arr>, so each typed let must request its
+// struct when the specialized body is checked.
+fn count<T>(x: T) -> i32 {
+  let b: Box<T> = Box { v: x };
+  let s: Sequence<T, arr>;
+  sequence_push(s, b.v);
+  sequence_push(s, x);
+  return sequence_len(s);
+}
+
+fn main() -> i32 {
+  return 60 + count(7);
+}
