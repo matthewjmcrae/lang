@@ -41,5 +41,9 @@ fn main() -> i32 {
     }
     kept = kept + len(row);
   }
-  return kept;
+  // The leak check needs exit status 0, so the total is checked here.
+  if kept != 41 {
+    return 1;
+  }
+  return 0;
 }

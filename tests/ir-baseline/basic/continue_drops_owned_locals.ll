@@ -654,6 +654,13 @@ for.step24:
   br label %for.cond24
 for.end24:
   %t181 = load i32, ptr %kept.slot0
-  ret i32 %t181
+  %t182 = icmp ne i32 %t181, 41
+  br i1 %t182, label %if.then31, label %if.else31
+if.then31:
+  ret i32 1
+if.else31:
+  br label %if.end31
+if.end31:
+  ret i32 0
 }
 
