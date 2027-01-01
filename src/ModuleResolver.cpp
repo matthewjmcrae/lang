@@ -619,8 +619,8 @@ namespace noria {
   FileModuleSourceProvider::FileModuleSourceProvider(std::filesystem::path stdlibRoot)
       : stdlibRoot_(std::move(stdlibRoot)) {}
 
-  std::optional<std::string>
-  FileModuleSourceProvider::loadModuleSource(const std::string& modulePath) {
+  std::optional<std::filesystem::path> stdlibModuleFile(const std::filesystem::path& stdlibRoot,
+                                                        const std::string& modulePath) {
     std::vector<std::string> pathSegments;
     std::size_t start = 0;
     while (start < modulePath.size()) {
@@ -637,9 +637,17 @@ namespace noria {
     if (!fileName.has_value()) {
       return std::nullopt;
     }
+    return stdlibRoot / *fileName;
+  }
 
-    const std::filesystem::path filePath = stdlibRoot_ / *fileName;
-    std::ifstream file(filePath);
+  std::optional<std::string>
+  FileModuleSourceProvider::loadModuleSource(const std::string& modulePath) {
+    const std::optional<std::filesystem::path> filePath = stdlibModuleFile(stdlibRoot_, modulePath);
+    if (!filePath.has_value()) {
+      return std::nullopt;
+    }
+
+    std::ifstream file(*filePath);
     if (!file) {
       return std::nullopt;
     }

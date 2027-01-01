@@ -53,4 +53,10 @@ namespace noria {
 
   std::string formatModulePath(const std::vector<std::string>& path);
 
+  // The file under `stdlibRoot` that holds the standard library module `modulePath`, such as
+  // `std::heap`. Empty when `modulePath` is not a standard library module name. The file is not
+  // checked to exist.
+  std::optional<std::filesystem::path> stdlibModuleFile(const std::filesystem::path& stdlibRoot,
+                                                        const std::string& modulePath);
+
 } // namespace noria
