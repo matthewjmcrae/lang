@@ -811,8 +811,12 @@ namespace {
 
 int main(int argc, char** argv) {
 #if defined(_WIN32)
-  // IR, tokens and ASTs written to stdout stay LF, as they are when written to a file.
-  _setmode(_fileno(stdout), _O_BINARY);
+  // IR, tokens and ASTs written to stdout stay LF, as they are when written to a file. A process
+  // started without a stdout gets descriptor -2, and _setmode on it would call the C runtime's
+  // invalid-parameter handler, which by default ends the process.
+  if (const int32_t stdoutDescriptor = _fileno(stdout); stdoutDescriptor >= 0) {
+    _setmode(stdoutDescriptor, _O_BINARY);
+  }
 #endif
   try {
     runCompiler(argc, argv);
