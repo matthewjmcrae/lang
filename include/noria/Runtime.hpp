@@ -294,6 +294,49 @@ namespace noria::runtime {
       "  ret ptr %dst\n"
       "}\n\n";
 
+  // Emitted only for a program whose `main` takes `args`. Builds the `[str]` (i64 count, then
+  // one pointer per argument) from argc and argv. Each argv string is copied into a heap str,
+  // because a str needs the 4-byte tag in front of its bytes and argv strings have none.
+  constexpr std::string_view runtimeProgramArgumentsDefinition =
+      "define private ptr @__noria.rt.program_args(i32 %argc, ptr %argv) {\n"
+      "entry:\n"
+      "  %count = sext i32 %argc to i64\n"
+      "  %element_bytes = shl i64 %count, 3\n"
+      "  %size = add i64 %element_bytes, 8\n"
+      "  %array = call ptr @malloc(i64 %size)\n"
+      "  %array_null = icmp eq ptr %array, null\n"
+      "  br i1 %array_null, label %alloc_fail, label %init\n"
+      "init:\n"
+      "  store i64 %count, ptr %array\n"
+      "  br label %next\n"
+      "next:\n"
+      "  %index = phi i64 [ 0, %init ], [ %index1, %copy ]\n"
+      "  %more = icmp slt i64 %index, %count\n"
+      "  br i1 %more, label %measure, label %done\n"
+      "measure:\n"
+      "  %source_slot = getelementptr ptr, ptr %argv, i64 %index\n"
+      "  %source = load ptr, ptr %source_slot\n"
+      "  %len = call i64 @strlen(ptr %source)\n"
+      "  %str_size = add i64 %len, 5\n"
+      "  %buf = call ptr @malloc(i64 %str_size)\n"
+      "  %buf_null = icmp eq ptr %buf, null\n"
+      "  br i1 %buf_null, label %alloc_fail, label %copy\n"
+      "copy:\n"
+      "  store i32 1, ptr %buf\n"
+      "  %bytes = getelementptr i8, ptr %buf, i64 4\n"
+      "  call ptr @strcpy(ptr %bytes, ptr %source)\n"
+      "  %index1 = add i64 %index, 1\n"
+      "  %slot = getelementptr ptr, ptr %array, i64 %index1\n"
+      "  store ptr %bytes, ptr %slot\n"
+      "  br label %next\n"
+      "done:\n"
+      "  ret ptr %array\n"
+      "alloc_fail:\n"
+      "  call void @__noria.rt.trap(ptr getelementptr inbounds "
+      "({ i32, [18 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1))\n"
+      "  unreachable\n"
+      "}\n\n";
+
   inline std::string_view runtimeTrapDefinition() {
 #if defined(__APPLE__) && defined(__aarch64__)
     return "define private void @\"__noria.rt.trap\"(ptr %msg) {\n"

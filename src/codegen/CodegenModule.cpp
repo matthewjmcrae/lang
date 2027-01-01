@@ -28,6 +28,12 @@ namespace noria::codegen_detail {
       functions << generateFunction(function, context) << "\n";
     }
 
+    const auto mainBinding = context.functions.find("main");
+    if (mainBinding != context.functions.end() && mainBinding->second.receivesProgramArguments) {
+      functions << generateProgramArgumentsEntry(context) << "\n"
+                << runtime::runtimeProgramArgumentsDefinition;
+    }
+
     return modulePreamble() + structs_.emitStructTypeDefinitions(module) + context.globals.str() +
            functions.str();
   }
@@ -158,10 +164,28 @@ namespace noria::codegen_detail {
       for (const auto& parameter : function.parameters) {
         binding.parameterTypes.push_back(parameter.type);
       }
+      binding.receivesProgramArguments = function.name == "main" && !function.parameters.empty();
       functions.emplace(function.name, std::move(binding));
     }
 
     return functions;
+  }
+
+  // The real entry point of a program whose `main` takes `args`. The array and its strings
+  // belong to this wrapper: the user's `main` borrows them like any array parameter, and they
+  // are released here once it returns.
+  std::string ModuleEmitter::generateProgramArgumentsEntry(ModuleCodegenContext& moduleContext) const {
+    FunctionCodegenContext context(moduleContext, "main");
+    std::ostringstream out;
+    IREmitter emitter(out);
+    out << "define i32 @main(i32 %argc, ptr %argv) {\n";
+    out << "entry:\n";
+    emitter.line("%args = call ptr @__noria.rt.program_args(i32 %argc, ptr %argv)");
+    emitter.line("%status = call i32 @" + programArgumentsMainSymbol + "(ptr %args)");
+    ownership_.emitDropValue(Value{"%args", Type::array(Type::str()), true}, emitter, context);
+    emitter.line("ret i32 %status");
+    out << "}\n";
+    return out.str();
   }
 
   std::string ModuleEmitter::generateFunction(const ast::Function& function,
@@ -174,7 +198,9 @@ namespace noria::codegen_detail {
 
     std::ostringstream out;
     IREmitter emitter(out);
-    out << "define " << LLVMType(returnType) << " @" << function.name << "(";
+    const bool receivesProgramArguments = function.name == "main" && !function.parameters.empty();
+    out << "define " << LLVMType(returnType) << " @"
+        << (receivesProgramArguments ? programArgumentsMainSymbol : function.name) << "(";
     for (std::size_t index{}; index < function.parameters.size(); ++index) {
       const auto& parameter = function.parameters[index];
       const Type parameterType = parameter.type;

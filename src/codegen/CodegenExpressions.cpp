@@ -120,8 +120,9 @@ namespace noria::codegen_detail {
     }
 
     const bool returnsVoid = function->second.returnType == Type::voidType();
-    const std::string result =
-        emitCall(emitter_, call.callee, function->second.returnType, arguments);
+    const std::string& symbol =
+        function->second.receivesProgramArguments ? programArgumentsMainSymbol : call.callee;
+    const std::string result = emitCall(emitter_, symbol, function->second.returnType, arguments);
 
     for (const Value& argument : arguments) {
       state_.ownership_.emitReleaseIfOwned(argument, emitter_, context_);
