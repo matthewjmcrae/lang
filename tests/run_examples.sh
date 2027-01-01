@@ -167,7 +167,8 @@ fi
 if grep -qi "filesystem_error" "${cli_orphan_stderr}"; then
   fail "orphan noria raised filesystem_error instead of a compile diagnostic"
 fi
-grep -q "stdlib root does not exist" "${cli_orphan_stderr}" ||
+grep -q "stdlib directory '.*/stdlib' not found; pass --stdlib <dir> or set NORIA_STDLIB" \
+  "${cli_orphan_stderr}" ||
   fail "orphan noria did not report a missing stdlib"
 
 phase "compile basic examples"
