@@ -1,6 +1,7 @@
 #include "noria/Parser.hpp"
 
 #include "noria/Diagnostic.hpp"
+#include "noria/SemanticTables.hpp"
 
 #include <optional>
 #include <span>
@@ -43,6 +44,19 @@ namespace noria {
         }
       }
       return codeLines;
+    }
+
+    // Lists the valid tags from the tag table, so the message cannot go out of date.
+    std::string unknownImplementationTagMessage(std::string_view spelling) {
+      std::string message = "unknown implementation tag '" + std::string(spelling) + "'; expected ";
+      const auto& tags = implementationTagTable();
+      for (size_t tagIndex = 0; tagIndex < tags.size(); ++tagIndex) {
+        if (tagIndex != 0) {
+          message += tagIndex + 1 == tags.size() ? " or " : ", ";
+        }
+        message += "'" + std::string(tags[tagIndex].name) + "'";
+      }
+      return message;
     }
 
   } // namespace
@@ -128,6 +142,10 @@ namespace noria {
       }
 
       TypedBinding field = parseTypedBinding("expected field name", "expected field type");
+      if (peek().kind == TokenKind::Comma) [[unlikely]] {
+        throw CompileError(
+            formatDiagnostic(peek().location, "struct fields end with ';', not ','"));
+      }
       expect(TokenKind::Semicolon, "expected ';' after field declaration");
       decl.fields.push_back(
           ast::StructField{field.name, std::move(field.type), field.location, currentVisibility});
@@ -208,8 +226,8 @@ namespace noria {
       const Token& tagToken = expect(TokenKind::Identifier, "expected implementation tag name");
       const std::optional<ImplementationTag> tag = implementationTagFromName(tagToken.text);
       if (!tag) {
-        throw CompileError(formatDiagnostic(tagToken.location,
-                                            "unknown implementation tag '" + tagToken.text + "'"));
+        throw CompileError(
+            formatDiagnostic(tagToken.location, unknownImplementationTagMessage(tagToken.text)));
       }
       function.implTag = *tag;
     }

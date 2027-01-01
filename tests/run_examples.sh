@@ -485,7 +485,11 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     generic_impl_unknown_tag.noria)
       expect_compile_failure_contains "${source}" \
-        "unknown implementation tag 'bogus'"
+        "unknown implementation tag 'bogus'; expected 'arr', 'list', 'bst' or 'hashmap'"
+      ;;
+    struct_field_comma.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:9: struct fields end with ';', not ','"
       ;;
     generic_impl_on_non_generic.noria)
       expect_compile_failure_contains "${source}" \
