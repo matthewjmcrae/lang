@@ -1,0 +1,19 @@
+import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_len,
+                         dictionary_new};
+
+// `d[key] = v` with a heap str key must not leak the key. Reads use dictionary_get, not
+// `d[key]`, so this program checks only the assignment path.
+fn main() -> i32 {
+  let d: Dictionary<str, i32, hashmap> = dictionary_new("", 0);
+  let key: str = "a" + "b";
+  d[key] = 5;
+  d[key] = 6;
+  d["c" + "d"] = 7;
+  if dictionary_len(d) != 2 {
+    return 1;
+  }
+  if dictionary_get(d, key) != 6 || !dictionary_contains(d, "cd") {
+    return 2;
+  }
+  return 0;
+}
