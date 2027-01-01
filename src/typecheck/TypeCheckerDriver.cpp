@@ -8,8 +8,6 @@
 
 #include "TypeCheckerSupport.hpp"
 #include <algorithm>
-#include <cstdint>
-#include <limits>
 #include <optional>
 #include <unordered_map>
 #include <unordered_set>
