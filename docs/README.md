@@ -197,6 +197,8 @@ The harness also exercises `noria --help`, stdlib discovery through `PATH` from 
 
 See [PERFORMANCE.md](PERFORMANCE.md) for the front-end benchmark (`just bench-frontend`) and [BENCHMARKS.md](BENCHMARKS.md) for the runtime comparison with C++ and Rust (`just bench-runtime`); `just bench` runs both. Performance thresholds are not enforced in CI.
 
+`just format` runs clang-format in place, with the repository's `.clang-format`, on every tracked C++ file (`git ls-files '*.cpp' '*.hpp'`). `just format-check` prints what `just format` would change and fails if anything would, without editing files. Both use `$LLVM_BIN/clang-format` when `LLVM_BIN` is set, otherwise `clang-format` from `PATH`, and print its version: different clang-format versions can format the same code differently. Formatting is not enforced in CI yet, and the tree has not had its one-time reformat, so for now `just format` also rewrites lines you did not change.
+
 ## Current Boundaries
 
 - only bundled `std::` modules can be imported;
