@@ -347,6 +347,7 @@ namespace noria::codegen_detail {
                                           FunctionCodegenContext& context,
                                           std::optional<Type> expectedType,
                                           LLVMGenerator::OwnershipMode ownership) const {
+    const ScopedDebugLocation location(emitter, context, expression.location);
     ExpressionVisitor visitor(*this, emitter, context, std::move(expectedType), ownership);
     expression.accept(visitor);
     return visitor.result();

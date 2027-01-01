@@ -466,6 +466,10 @@ namespace noria::codegen_detail {
       void visit(const ast::ExpressionStatement&) override;
 
     private:
+      // Ends a branch of an `if` that did not return: drops the block's locals, then jumps to
+      // `endLabel`.
+      void leaveIfBlock(const std::string& endLabel);
+
       const StatementEmitter& state_;
       IREmitter& emitter_;
       FunctionCodegenContext& context_;

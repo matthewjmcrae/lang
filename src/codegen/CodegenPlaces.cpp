@@ -98,6 +98,7 @@ namespace noria::codegen_detail {
 
   LocalBinding PlaceEmitter::generatePlace(const ast::Expression& place, IREmitter& emitter,
                                            FunctionCodegenContext& context) const {
+    const ScopedDebugLocation location(emitter, context, place.location);
     PlaceVisitor visitor(*this, emitter, context);
     place.accept(visitor);
     return visitor.result();
