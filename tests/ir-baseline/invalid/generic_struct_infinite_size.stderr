@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_struct_infinite_size.noria:1:1: typecheck: struct 'node' has infinite size

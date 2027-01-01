@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_struct_growing_chain.noria:6:1: typecheck: struct 'g' nests structs more than 64 levels deep

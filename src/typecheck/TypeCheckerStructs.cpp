@@ -11,6 +11,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -234,41 +235,59 @@ namespace noria {
 
   void StructChecker::checkStructAcyclic(const std::string& structName,
                                        SourceLocation location) const {
-    std::vector<const std::string*> stack;
-    std::unordered_set<std::string> visiting;
+    // The walk follows struct types with their type arguments substituted, so it also catches a
+    // struct that holds itself through a generic struct, such as `Node { b: Box<Node>; }`. A
+    // generic struct is walked with its own type parameters as arguments.
+    Type root = Type::structType(structName);
+    if (const auto generic = environment().genericStructs.find(structName);
+        generic != environment().genericStructs.end()) {
+      std::vector<Type> typeParams;
+      for (const auto& typeParam : declarations_.genericStructAt(generic->second).typeParams) {
+        typeParams.push_back(Type::typeParam(typeParam.name));
+      }
+      root = Type::structType(structName, std::move(typeParams));
+    }
 
-    const auto visitStruct = [&](const auto& visitStructRef, const std::string& name) -> void {
-      if (!environment().structs.contains(name)) {
+    // A chain such as `G<T> { g: G<Box<T>>; }` never repeats a type, so the depth is capped. A
+    // generic chain deeper than this would exceed the monomorphizer's 64-specialization limit.
+    static constexpr size_t kMaxStructNesting = 64;
+    std::vector<Type> stack;
+
+    const auto visitStruct = [&](const auto& visitStructRef, const Type& type) -> void {
+      if (type.kind() != TypeKind::Struct) {
+        return;
+      }
+      const bool isConcrete = type.typeArguments().empty();
+      if (isConcrete && !environment().structs.contains(type.structName())) {
         return;
       }
 
-      if (!visiting.insert(name).second)
-        return;
-
-      stack.push_back(&name);
-      if (stack.size() > environment().structs.size()) {
+      if (std::find(stack.begin(), stack.end(), type) != stack.end()) {
         throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
                                             "struct '" + structName + "' has infinite size"));
       }
-
-      const StructInfo& info = environment().structs.at(name);
-      for (const auto& field : info.fields) {
-        if (field.type.kind() == TypeKind::Struct) {
-          for (const std::string* seen : stack) {
-            if (*seen == field.type.structName()) {
-              throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                                  "struct '" + structName + "' has infinite size"));
-            }
-          }
-          visitStructRef(visitStructRef, field.type.structName());
-        }
+      if (stack.size() >= kMaxStructNesting) {
+        throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                                            "struct '" + structName + "' nests structs more than " +
+                                                std::to_string(kMaxStructNesting) +
+                                                " levels deep"));
       }
 
+      stack.push_back(type);
+      if (isConcrete) {
+        for (const auto& field : lookupStruct(type.structName(), location).fields) {
+          visitStructRef(visitStructRef, field.type);
+        }
+      } else {
+        const StructInfo substituted = resolveStructInfo(type, location);
+        for (const auto& field : substituted.fields) {
+          visitStructRef(visitStructRef, field.type);
+        }
+      }
       stack.pop_back();
-      visiting.erase(name);
     };
 
-    visitStruct(visitStruct, structName);
+    visitStruct(visitStruct, root);
   }
 
   void StructChecker::collectStructDecls(const ast::Module& module) {
@@ -326,6 +345,7 @@ namespace noria {
         relations_.requireKnownType(field.type, field.location, &allowedTypeParams, false,
                                     allowsInternalStructTypes(decl));
       }
+      checkStructAcyclic(decl.name, decl.location);
     }
   }
 
