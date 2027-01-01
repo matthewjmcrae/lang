@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <stdint.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -96,6 +97,8 @@ namespace noria::typecheck_detail {
 
   struct TypeCheckSession {
     std::string currentFunctionName;
+    // How many loops enclose the statement being checked. `break` and `continue` need at least one.
+    uint32_t loopDepth = 0;
   };
 
   struct TypeCheckContext {
@@ -371,6 +374,9 @@ namespace noria::typecheck_detail {
       void visit(const ast::LetStatement&) override;
       void visit(const ast::IfStatement&) override;
       void visit(const ast::WhileStatement&) override;
+      void visit(const ast::ForStatement&) override;
+      void visit(const ast::BreakStatement&) override;
+      void visit(const ast::ContinueStatement&) override;
       void visit(const ast::AssignmentStatement&) override;
       void visit(const ast::ExpressionStatement&) override;
 
@@ -427,6 +433,9 @@ namespace noria::typecheck_detail {
       void visit(const ast::LetStatement&) override;
       void visit(const ast::IfStatement&) override;
       void visit(const ast::WhileStatement&) override;
+      void visit(const ast::ForStatement&) override;
+      void visit(const ast::BreakStatement&) override;
+      void visit(const ast::ContinueStatement&) override;
       void visit(const ast::AssignmentStatement&) override;
       void visit(const ast::ExpressionStatement&) override;
 
@@ -459,6 +468,7 @@ namespace noria::typecheck_detail {
     }
     bool declareLocal(const std::string& name, Type type) { return scopes().declare(name, std::move(type)); }
     ScopeStack::Frame scopeFrame() { return scopes().frame(); }
+    uint32_t& loopDepth() { return session().loopDepth; }
     void requireContainerOwnershipOps(const Type& type, SourceLocation location) {
       relations_.requireContainerOwnershipOps(type, location);
     }
@@ -489,6 +499,7 @@ namespace noria::typecheck_detail {
     void inferFunctionReturnTypes(ast::Module&);
     std::optional<Type> inferFunctionReturnType(const ast::Function&);
     void inferReturnTypesInStatements(const std::vector<std::unique_ptr<ast::Statement>>&, ReturnInferenceResult&);
+    void declareLocalForReturnInference(const ast::LetStatement&, ReturnInferenceResult&);
     void mergeInferredReturnType(ReturnInferenceResult&, Type, SourceLocation);
     void resetForCheck(ast::Module&, const SymbolOrigins&);
 

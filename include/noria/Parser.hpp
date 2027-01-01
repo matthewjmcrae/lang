@@ -42,9 +42,15 @@ namespace noria {
     std::unique_ptr<ast::Statement> parseLetStatement();
     std::unique_ptr<ast::Statement> parseIfStatement();
     std::unique_ptr<ast::Statement> parseWhileStatement();
+    std::unique_ptr<ast::Statement> parseForStatement();
+    std::unique_ptr<ast::Statement> parseForInit();
+    std::unique_ptr<ast::Statement> parseForStep();
+    std::unique_ptr<ast::Statement> parseBreakStatement();
+    std::unique_ptr<ast::Statement> parseContinueStatement();
     std::unique_ptr<ast::Statement> parseExpressionStatement();
     std::unique_ptr<ast::Statement> tryParseLocalDeclarationStatement();
     std::unique_ptr<ast::Statement> tryParseAssignmentStatement();
+    std::unique_ptr<ast::Statement> tryParseAssignment();
     bool isExpressionStatementStart() const;
     bool isTypedBindingStart() const;
     bool isClearSimpleTypeName(std::string_view name) const;

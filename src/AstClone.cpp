@@ -110,6 +110,32 @@ namespace noria::ast {
                                                       cloneStatementList(node.body), node.location);
       }
 
+      void visit(const ForStatement& node) override {
+        std::unique_ptr<Statement> init;
+        if (node.init) {
+          init = cloneChild(*node.init);
+        }
+        std::unique_ptr<Expression> condition;
+        if (node.condition) {
+          condition = cloneChild(*node.condition);
+        }
+        std::unique_ptr<Statement> step;
+        if (node.step) {
+          step = cloneChild(*node.step);
+        }
+        statement_ = std::make_unique<ForStatement>(std::move(init), std::move(condition),
+                                                    std::move(step),
+                                                    cloneStatementList(node.body), node.location);
+      }
+
+      void visit(const BreakStatement& node) override {
+        statement_ = std::make_unique<BreakStatement>(node.location);
+      }
+
+      void visit(const ContinueStatement& node) override {
+        statement_ = std::make_unique<ContinueStatement>(node.location);
+      }
+
       void visit(const AssignmentStatement& node) override {
         auto lhs = cloneChild(*node.lhs);
         statement_ = std::make_unique<AssignmentStatement>(std::move(lhs), cloneChild(*node.rhs),

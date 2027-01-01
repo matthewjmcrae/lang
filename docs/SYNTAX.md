@@ -293,7 +293,7 @@ and `recfn` for functions whose interesting structure is recursion.
 | Keyword  | Rule the compiler enforces |
 | -------- | -------------------------- |
 | `fn`     | None. Use it when no other keyword fits. |
-| `util`   | It contains no `while` loop, does not call itself, and is at most 100 lines of code. |
+| `util`   | It contains no loop (`while` or `for`), does not call itself, and is at most 100 lines of code. |
 | `recfn`  | Its body contains a call to itself. Recursion through another function does not count. |
 | `helper` | At least one function with a different name calls it. A `helper` that only calls itself does not count. |
 
@@ -341,7 +341,7 @@ Bare `return;` infers `void`. All value returns must infer the same type. If a r
 an empty literal leaves the result underconstrained, write an explicit `-> Type` annotation.
 Empty array literals still need an expected element type, so `return [];` cannot seed inference.
 
-Every function must explicitly return on each control-flow path that can reach the end of its body. Non-void functions use `return <value>;`; void procedures use `return;`. A `while` loop is conservatively considered capable of ending, including `while true`. Statements that follow an `if`/`else` where both branches return are still type-checked, but codegen does not emit them (unreachable).
+Every function must explicitly return on each control-flow path that can reach the end of its body. Non-void functions use `return <value>;`; void procedures use `return;`. A `while` or `for` loop is conservatively considered capable of ending, including `while true` and `for ;;`. Statements that follow an `if`/`else` where both branches return are still type-checked, but codegen does not emit them (unreachable).
 
 ```noria
 fn announce(value: i32) -> void {
@@ -667,6 +667,112 @@ fn main() -> i32 {
   return sum;
 }
 ```
+
+## For Loops
+
+A `for` loop has three clauses separated by `;`, with no parentheses around them:
+
+```text
+for <init>; <condition>; <step> { <body> }
+```
+
+```noria
+fn main() -> i32 {
+  let sum: i32 = 0;
+
+  for let i: i32 = 1; i <= 5; i = i + 1 {
+    sum = sum + i;
+  }
+
+  return sum;
+}
+```
+
+| Clause | What it may be | When it runs |
+| --- | --- | --- |
+| init | A `let` declaration or an assignment | Once, before the loop |
+| condition | A `bool` expression | Before every iteration; the loop ends when it is false |
+| step | An assignment or a call to a void function | After every iteration, including one ended by `continue` |
+
+Noria has no `++` or `+=`, so a counting step is written `i = i + 1`.
+
+Each clause may be omitted, but both `;` are always written. An omitted condition means `true`,
+so `for ;; { ... }` loops until a `break` or `return`:
+
+```noria
+fn main() -> i32 {
+  let i: i32 = 0;
+
+  for ;; {
+    if i == 6 {
+      break;
+    }
+    i = i + 1;
+  }
+
+  return i;
+}
+```
+
+A variable declared in the init clause is scoped to the loop. The condition, the step and the body
+can use it; code after the loop cannot, so the next loop may declare the same name again:
+
+```noria
+fn main() -> i32 {
+  let total: i32 = 0;
+
+  for let i: i32 = 0; i < 3; i = i + 1 {
+    total = total + i;
+  }
+  for let i: i32 = 10; i < 12; i = i + 1 {
+    total = total + i;
+  }
+
+  return total;
+}
+```
+
+The body is a block with its own scope inside the loop's scope (see
+[Lexical Scoping](#lexical-scoping)). A loop variable that owns heap storage, such as a `str`, is
+dropped when the loop ends.
+
+## Break and Continue
+
+`break;` leaves the innermost enclosing loop. `continue;` ends the current iteration of the
+innermost enclosing loop: in a `while` the condition is checked next, and in a `for` the step runs
+first and then the condition is checked.
+
+```noria
+fn main() -> i32 {
+  let sum: i32 = 0;
+
+  for let i: i32 = 0; i < 10; i = i + 1 {
+    if i % 2 == 0 {
+      continue;
+    }
+    if i > 7 {
+      break;
+    }
+    sum = sum + i;
+  }
+
+  return sum;
+}
+```
+
+In nested loops both statements affect only the loop that directly contains them. There are no
+labels to name an outer loop.
+
+Using either statement outside a loop is a type error:
+
+```text
+typecheck: 'break' outside of a loop
+typecheck: 'continue' outside of a loop
+```
+
+Owned locals of the scopes that `break` or `continue` leaves are dropped, as they are at the end of
+a block. Statements that follow a `break` or `continue` in the same block are still type-checked,
+but codegen does not emit them (unreachable).
 
 ## Casts
 
@@ -1021,8 +1127,6 @@ Noria currently does not support:
 
 - user-defined modules or a module search path (only bundled `std::` imports)
 - `as` import renaming or glob imports
-- `break` or `continue`
-- `for` loops
 - global variables
 - implicit conversions between types
 - additional integer types (`i64`, unsigned, or character types)

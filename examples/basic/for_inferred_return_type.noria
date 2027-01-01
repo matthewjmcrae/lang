@@ -1,0 +1,12 @@
+fn first_square_above(limit: i32) {
+  for let i: i32 = 0; i <= limit; i = i + 1 {
+    if i * i > limit {
+      return i;
+    }
+  }
+  return first_square_above(limit + 1);
+}
+
+fn main() -> i32 {
+  return first_square_above(10);
+}

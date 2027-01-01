@@ -1,0 +1,8 @@
+import std::sequence::{Sequence, sequence_get, sequence_len, sequence_push};
+
+fn main() -> i32 {
+  let values: Sequence<i32>;
+  for ; sequence_len(values) < 4; sequence_push(values, sequence_len(values) * 3) {
+  }
+  return sequence_get(values, 3) + sequence_len(values);
+}

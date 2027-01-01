@@ -122,6 +122,17 @@ namespace noria {
       } else if (auto* loop = dynamic_cast<ast::WhileStatement*>(&statement)) {
         normalizeExpression(*loop->condition, symbolOrigins);
         normalizeStatementList(loop->body, symbolOrigins);
+      } else if (auto* forLoop = dynamic_cast<ast::ForStatement*>(&statement)) {
+        if (forLoop->init) {
+          normalizeStatement(*forLoop->init, symbolOrigins);
+        }
+        if (forLoop->condition) {
+          normalizeExpression(*forLoop->condition, symbolOrigins);
+        }
+        if (forLoop->step) {
+          normalizeStatement(*forLoop->step, symbolOrigins);
+        }
+        normalizeStatementList(forLoop->body, symbolOrigins);
       } else if (auto* assignment = dynamic_cast<ast::AssignmentStatement*>(&statement)) {
         normalizeExpression(*assignment->lhs, symbolOrigins);
         normalizeExpression(*assignment->rhs, symbolOrigins);

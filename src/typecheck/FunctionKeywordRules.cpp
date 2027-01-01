@@ -38,6 +38,11 @@ namespace noria::typecheck_detail {
         RecursiveAstMutator::visit(node);
       }
 
+      void visit(ast::ForStatement& node) override {
+        sawLoop_ = true;
+        RecursiveAstMutator::visit(node);
+      }
+
       bool sawLoop() const { return sawLoop_; }
 
       void collect(const std::vector<std::unique_ptr<ast::Statement>>& body) {

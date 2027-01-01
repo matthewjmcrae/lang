@@ -42,6 +42,9 @@ namespace noria::internal {
     void visit(const ast::LetStatement&) final { unsupportedStatement(); }
     void visit(const ast::IfStatement&) final { unsupportedStatement(); }
     void visit(const ast::WhileStatement&) final { unsupportedStatement(); }
+    void visit(const ast::ForStatement&) final { unsupportedStatement(); }
+    void visit(const ast::BreakStatement&) final { unsupportedStatement(); }
+    void visit(const ast::ContinueStatement&) final { unsupportedStatement(); }
     void visit(const ast::AssignmentStatement&) final { unsupportedStatement(); }
     void visit(const ast::ExpressionStatement&) final { unsupportedStatement(); }
 
@@ -99,6 +102,20 @@ namespace noria::internal {
       node.condition->accept(*this);
       visitStatements(node.body);
     }
+    void visit(ast::ForStatement& node) override {
+      if (node.init) {
+        node.init->accept(*this);
+      }
+      if (node.condition) {
+        node.condition->accept(*this);
+      }
+      if (node.step) {
+        node.step->accept(*this);
+      }
+      visitStatements(node.body);
+    }
+    void visit(ast::BreakStatement&) override {}
+    void visit(ast::ContinueStatement&) override {}
     void visit(ast::AssignmentStatement& node) override {
       node.lhs->accept(*this);
       node.rhs->accept(*this);

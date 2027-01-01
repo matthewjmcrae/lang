@@ -1,0 +1,1 @@
+noria: error: examples/invalid/continue_outside_loop.noria:6:3: typecheck: 'continue' outside of a loop

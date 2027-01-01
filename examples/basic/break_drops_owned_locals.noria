@@ -1,0 +1,54 @@
+fn dots(n: i32) -> str {
+  let s: str = "";
+  for let i: i32 = 0; i < n; i = i + 1 {
+    s = s + ".";
+  }
+  return s;
+}
+
+fn main() -> i32 {
+  let rounds: i32 = 0;
+  for let prefix: str = dots(2); rounds < 50; rounds = rounds + 1 {
+    let text: str = prefix + dots(rounds);
+    let values: [i32] = [rounds, rounds + 1];
+    if len(text) == 5 {
+      let inner: str = text + "!";
+      let more: [i32] = [1, 2, 3];
+      if len(inner) + len(more) == 9 {
+        break;
+      }
+    }
+  }
+  if rounds != 3 {
+    return 1;
+  }
+
+  let laps: i32 = 0;
+  while true {
+    let text: str = dots(laps);
+    let values: [i32] = [laps];
+    if len(text) + len(values) == 4 {
+      break;
+    }
+    laps = laps + 1;
+  }
+  if laps != 3 {
+    return 2;
+  }
+
+  let joined: str = "";
+  for let outer: i32 = 0; outer < 3; outer = outer + 1 {
+    let row: str = dots(outer + 1);
+    for let inner: i32 = 0; ; inner = inner + 1 {
+      let cell: str = row + "|";
+      if inner == outer {
+        break;
+      }
+    }
+    joined = joined + row;
+  }
+  if len(joined) != 6 {
+    return 3;
+  }
+  return 0;
+}

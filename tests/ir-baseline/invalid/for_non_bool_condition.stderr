@@ -1,0 +1,1 @@
+noria: error: examples/invalid/for_non_bool_condition.noria:2:23: typecheck: for condition must be bool, got i32

@@ -5,6 +5,7 @@
 #include "noria/SemanticTables.hpp"
 #include "noria/Types.hpp"
 
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 
@@ -245,8 +246,16 @@ namespace noria::codegen_detail {
 
   void OwnershipEmitter::emitDropScopes(std::vector<Scope>& scopes, IREmitter& emitter,
                                         FunctionCodegenContext& context) const {
-    for (auto scope = scopes.rbegin(); scope != scopes.rend(); ++scope) {
-      emitDropScope(*scope, emitter, context);
+    emitDropScopesFrom(scopes, 0, emitter, context);
+  }
+
+  // Drops `scopes[firstScope]` and every scope above it, innermost first. `return` leaves all
+  // scopes; `break` and `continue` leave only those of the loop body.
+  void OwnershipEmitter::emitDropScopesFrom(std::vector<Scope>& scopes, size_t firstScope,
+                                            IREmitter& emitter,
+                                            FunctionCodegenContext& context) const {
+    for (size_t index = scopes.size(); index > firstScope; --index) {
+      emitDropScope(scopes[index - 1], emitter, context);
     }
   }
 

@@ -70,6 +70,10 @@ namespace noria {
         }
         if (const auto* whileStatement = dynamic_cast<const ast::WhileStatement*>(statement.get())) {
           requireReturnForms(whileStatement->body, returnType);
+          continue;
+        }
+        if (const auto* forStatement = dynamic_cast<const ast::ForStatement*>(statement.get())) {
+          requireReturnForms(forStatement->body, returnType);
         }
       }
     }
@@ -174,21 +178,7 @@ namespace noria {
       }
 
       if (const auto* letStatement = dynamic_cast<const ast::LetStatement*>(statement.get())) {
-        if (letStatement->declaredType) {
-          scopes().declare(letStatement->name, *letStatement->declaredType);
-          continue;
-        }
-        if (!letStatement->initializer) {
-          continue;
-        }
-        try {
-          const Type localType = expressions_.checkRvalue(*letStatement->initializer);
-          if (localType != Type::voidType()) {
-            scopes().declare(letStatement->name, localType);
-          }
-        } catch (const ReturnInferencePending&) {
-          result.sawPendingCall = true;
-        }
+        declareLocalForReturnInference(*letStatement, result);
         continue;
       }
 
@@ -207,7 +197,38 @@ namespace noria {
       if (const auto* whileStatement = dynamic_cast<const ast::WhileStatement*>(statement.get())) {
         auto scope = scopes().frame();
         inferReturnTypesInStatements(whileStatement->body, result);
+        continue;
       }
+
+      if (const auto* forStatement = dynamic_cast<const ast::ForStatement*>(statement.get())) {
+        // Same two scopes as the statement checker: one around the loop for the variable its
+        // initializer declares, which a `return` in the body may use, and one for the body.
+        auto loopScope = scopes().frame();
+        if (const auto* init = dynamic_cast<const ast::LetStatement*>(forStatement->init.get())) {
+          declareLocalForReturnInference(*init, result);
+        }
+        auto bodyScope = scopes().frame();
+        inferReturnTypesInStatements(forStatement->body, result);
+      }
+    }
+  }
+
+  void TypeCheckDriver::declareLocalForReturnInference(const ast::LetStatement& letStatement,
+                                                       ReturnInferenceResult& result) {
+    if (letStatement.declaredType) {
+      scopes().declare(letStatement.name, *letStatement.declaredType);
+      return;
+    }
+    if (!letStatement.initializer) {
+      return;
+    }
+    try {
+      const Type localType = expressions_.checkRvalue(*letStatement.initializer);
+      if (localType != Type::voidType()) {
+        scopes().declare(letStatement.name, localType);
+      }
+    } catch (const ReturnInferencePending&) {
+      result.sawPendingCall = true;
     }
   }
 

@@ -13,6 +13,7 @@
 
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <stdint.h>
 #include <string>
 #include <string_view>
@@ -65,6 +66,15 @@ namespace noria::codegen_detail {
     const std::unordered_map<std::string, std::vector<Type>>& structSpecializationTypeArgs;
   };
 
+  // Where `break` and `continue` go for one enclosing loop, and which scopes they leave.
+  struct LoopTarget {
+    std::string breakLabel;
+    std::string continueLabel;
+    // Index in `FunctionCodegenContext::scopes` of the loop body's scope. That scope and every
+    // scope above it end when the loop is left early, so their managed locals must be dropped.
+    size_t bodyScopeIndex = 0;
+  };
+
   struct FunctionCodegenContext {
     FunctionCodegenContext(ModuleCodegenContext& moduleContext, std::string functionName)
         : module(moduleContext), currentFunctionName(std::move(functionName)) {}
@@ -72,6 +82,8 @@ namespace noria::codegen_detail {
     ModuleCodegenContext& module;
     std::string currentFunctionName;
     std::vector<Scope> scopes;
+    // Loops around the statement being emitted, innermost last.
+    std::vector<LoopTarget> loops;
 
     bool declareLocal(const std::string& name, LocalBinding binding, bool managed);
     const LocalBinding& lookupLocal(const std::string& name) const;
@@ -159,6 +171,8 @@ namespace noria::codegen_detail {
     void emitDropLocal(const LocalBinding&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScope(Scope&, IREmitter&, FunctionCodegenContext&) const;
     void emitDropScopes(std::vector<Scope>&, IREmitter&, FunctionCodegenContext&) const;
+    void emitDropScopesFrom(std::vector<Scope>&, size_t firstScope, IREmitter&,
+                            FunctionCodegenContext&) const;
     Value emitCloneValue(const Value&, IREmitter&, FunctionCodegenContext&) const;
     void emitStoreManagedLocal(const LocalBinding&, const Value&, IREmitter&) const;
     void emitAssignPlace(const LocalBinding&, Value, IREmitter&, FunctionCodegenContext&) const;
@@ -349,6 +363,9 @@ namespace noria::codegen_detail {
       void visit(const ast::LetStatement&) override;
       void visit(const ast::IfStatement&) override;
       void visit(const ast::WhileStatement&) override;
+      void visit(const ast::ForStatement&) override;
+      void visit(const ast::BreakStatement&) override;
+      void visit(const ast::ContinueStatement&) override;
       void visit(const ast::AssignmentStatement&) override;
       void visit(const ast::ExpressionStatement&) override;
 
@@ -381,11 +398,16 @@ namespace noria::codegen_detail {
     public:
       using internal::StatementOnlyVisitor::visit;
       StatementVisitor(const StatementEmitter&, IREmitter&, FunctionCodegenContext&, Type);
+      // True when the statement ended its basic block on every path: with a `ret`, or with the
+      // branch of a `break` or `continue`. Nothing more may be emitted into that block.
       bool returned() const { return returned_; }
       void visit(const ast::ReturnStatement&) override;
       void visit(const ast::LetStatement&) override;
       void visit(const ast::IfStatement&) override;
       void visit(const ast::WhileStatement&) override;
+      void visit(const ast::ForStatement&) override;
+      void visit(const ast::BreakStatement&) override;
+      void visit(const ast::ContinueStatement&) override;
       void visit(const ast::AssignmentStatement&) override;
       void visit(const ast::ExpressionStatement&) override;
 

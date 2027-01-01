@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/for_invalid_init.noria:3:7: expected 'let' declaration or assignment as for-loop initializer

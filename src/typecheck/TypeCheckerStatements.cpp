@@ -11,12 +11,30 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stdint.h>
 #include <unordered_map>
 #include <unordered_set>
 
 namespace noria {
 
   using namespace typecheck_detail;
+
+  namespace {
+
+    // Counts one more enclosing loop while a loop body is checked. The count is restored when the
+    // frame ends, including when a diagnostic unwinds through it.
+    class LoopBodyFrame {
+    public:
+      explicit LoopBodyFrame(uint32_t& loopDepth) : loopDepth_(loopDepth) { ++loopDepth_; }
+      ~LoopBodyFrame() { --loopDepth_; }
+      LoopBodyFrame(const LoopBodyFrame&) = delete;
+      LoopBodyFrame& operator=(const LoopBodyFrame&) = delete;
+
+    private:
+      uint32_t& loopDepth_;
+    };
+
+  } // namespace
 
   StatementChecker::StatementChecker(TypeCheckContext& context, TypeRelations& relations,
                                      DeclarationChecker& declarations, ExpressionChecker& expressions,
@@ -152,7 +170,53 @@ namespace noria {
     }
 
     auto scope = state_.scopeFrame();
+    LoopBodyFrame loop(state_.loopDepth());
     state_.checkStatements(whileStatement.body, expectedReturnType_);
+    returned_ = false;
+  }
+
+  void StatementChecker::StatementVisitor::visit(const ast::ForStatement& forStatement) {
+    // A variable declared by the initializer belongs to a scope around the whole loop: every
+    // clause and the body can see it, and it is gone once the loop ends.
+    auto loopScope = state_.scopeFrame();
+    if (forStatement.init) {
+      state_.checkStatement(*forStatement.init, expectedReturnType_);
+    }
+
+    // An omitted condition means `true`, so there is nothing to check.
+    if (forStatement.condition) {
+      const Type conditionType = state_.checkRvalue(*forStatement.condition);
+      if (conditionType != Type::boolean()) {
+        throw CompileError(
+            formatDiagnostic(forStatement.condition->location, DiagnosticStage::TypeCheck,
+                             "for condition must be bool, got " + conditionType.name()));
+      }
+    }
+
+    // The step runs outside the body's scope, so it is checked before that scope opens.
+    if (forStatement.step) {
+      state_.checkStatement(*forStatement.step, expectedReturnType_);
+    }
+
+    auto bodyScope = state_.scopeFrame();
+    LoopBodyFrame loop(state_.loopDepth());
+    state_.checkStatements(forStatement.body, expectedReturnType_);
+    returned_ = false;
+  }
+
+  void StatementChecker::StatementVisitor::visit(const ast::BreakStatement& breakStatement) {
+    if (state_.loopDepth() == 0) {
+      throw CompileError(formatDiagnostic(breakStatement.location, DiagnosticStage::TypeCheck,
+                                          "'break' outside of a loop"));
+    }
+    returned_ = false;
+  }
+
+  void StatementChecker::StatementVisitor::visit(const ast::ContinueStatement& continueStatement) {
+    if (state_.loopDepth() == 0) {
+      throw CompileError(formatDiagnostic(continueStatement.location, DiagnosticStage::TypeCheck,
+                                          "'continue' outside of a loop"));
+    }
     returned_ = false;
   }
 
