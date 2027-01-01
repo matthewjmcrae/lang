@@ -8,6 +8,7 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <stddef.h>
 #include <string_view>
 #include <type_traits>
 #include <unordered_map>
@@ -16,16 +17,16 @@
 namespace noria {
 
   template <typename Enum>
-  inline constexpr std::size_t enumCount = static_cast<std::size_t>(Enum::Count);
-  inline constexpr std::size_t typeKindCount = static_cast<std::size_t>(TypeKind::Void) + 1;
+  inline constexpr size_t enumCount = static_cast<size_t>(Enum::Count);
+  inline constexpr size_t typeKindCount = static_cast<size_t>(TypeKind::Void) + 1;
 
   // True when row i of an enum-indexed table describes the enumerator with value i. The tables
   // below are looked up by enumerator value, so a reordered enum or a missing row would
   // otherwise silently hand out another entry's metadata.
   template <typename Table, typename Row, typename Enum>
   constexpr bool rowsMatchEnum(const Table& table, Enum Row::*field) {
-    for (std::size_t index = 0; index < table.size(); ++index) {
-      if (static_cast<std::size_t>(table[index].*field) != index) {
+    for (size_t index = 0; index < table.size(); ++index) {
+      if (static_cast<size_t>(table[index].*field) != index) {
         return false;
       }
     }

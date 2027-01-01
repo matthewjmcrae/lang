@@ -2,6 +2,7 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <stddef.h>
 #include <string>
 #include <vector>
 
@@ -169,13 +170,13 @@ int main() {
   // These two tables own vectors, so they cannot be constexpr and the static_asserts in
   // SemanticTables.hpp do not cover them: check each row sits at its enumerator's index.
   const auto& tagTable = noria::implementationTagTable();
-  for (std::size_t index = 0; index < tagTable.size(); ++index) {
-    expect(static_cast<std::size_t>(tagTable[index].tag) == index,
+  for (size_t index = 0; index < tagTable.size(); ++index) {
+    expect(static_cast<size_t>(tagTable[index].tag) == index,
            "implementation tag row matches its enumerator");
   }
   const auto& operationTable = noria::requiredOperationTable();
-  for (std::size_t index = 0; index < operationTable.size(); ++index) {
-    expect(static_cast<std::size_t>(operationTable[index].operation) == index,
+  for (size_t index = 0; index < operationTable.size(); ++index) {
+    expect(static_cast<size_t>(operationTable[index].operation) == index,
            "required operation row matches its enumerator");
   }
 
