@@ -46,6 +46,7 @@ namespace {
     OutputMode outputMode = OutputMode::LlvmIr;
     uint32_t optimizationLevel = 0;
     bool timePhases = false;
+    bool debugInfo = false;
   };
 
   // Times driver-side phases (opt, llc, link) into the same list as compileSource's phases.
@@ -80,10 +81,10 @@ namespace {
     out << "Noria compiler\n\n";
     out << "Usage:\n";
     out << "  " << name
-        << " [--emit-tokens|--emit-ast] [--stdlib <dir>] [-O0|-O1|-O2|-O3] [--time-phases] "
+        << " [--emit-tokens|--emit-ast] [--stdlib <dir>] [-O0|-O1|-O2|-O3] [-g] [--time-phases] "
            "<input.noria> [-o output]\n";
     out << "  " << name
-        << " build [--stdlib <dir>] [-O0|-O1|-O2|-O3] [--time-phases] <input.noria> [-o "
+        << " build [--stdlib <dir>] [-O0|-O1|-O2|-O3] [-g] [--time-phases] <input.noria> [-o "
            "executable]\n\n";
     out << "Examples:\n";
     out << "  " << name << " examples/basic/return_answer.noria\n";
@@ -93,6 +94,9 @@ namespace {
     out << "  " << name << " build examples/basic/factorial.noria -o build/factorial\n\n";
     out << "  " << name << " -O2 examples/basic/variables.noria -o build/variables.opt.ll\n\n";
     out << "  " << name << " build --time-phases -O2 examples/basic/factorial.noria -o build/f\n\n";
+    out << "  " << name << " build -g examples/basic/factorial.noria -o build/factorial\n\n";
+    out << "-g records the source file, line and column of each instruction, for debuggers and\n";
+    out << "profilers.\n";
     out << "--time-phases prints the wall time of each compiler phase to stderr.\n\n";
     out << "Current output:\n";
     out << "  LLVM IR text by default, or debug output with --emit-tokens / --emit-ast\n";
@@ -262,6 +266,11 @@ namespace {
       return true;
     }
 
+    if (arg == "-g") {
+      options.debugInfo = true;
+      return true;
+    }
+
     if (arg == "--time-phases") {
       options.timePhases = true;
       return true;
@@ -427,6 +436,14 @@ namespace {
     return "clang";
   }
 
+#if defined(__APPLE__)
+  // The dsymutil beside llc reads what that llc wrote. Without one, use the system's.
+  std::string dsymutilPath() {
+    const std::string llvmDsymutil = llvmToolPath("dsymutil");
+    return pathExists(llvmDsymutil) ? llvmDsymutil : "dsymutil";
+  }
+#endif
+
   std::filesystem::path createUniqueTempDirectory() {
     std::error_code error;
     const auto tmpRoot = std::filesystem::temp_directory_path(error);
@@ -471,7 +488,7 @@ namespace {
   }
 
   void buildNativeExecutable(const std::filesystem::path& outputPath, const std::string& llvmIr,
-                             DriverTimer& timer) {
+                             [[maybe_unused]] bool debugInfo, DriverTimer& timer) {
     const std::filesystem::path executable = outputPath.empty() ? "a.out" : outputPath;
     const ScopedTempDirectory temp;
     const std::filesystem::path llPath = temp.path / "program.ll";
@@ -496,12 +513,33 @@ namespace {
     if (!targetTriple.empty()) {
       command.push_back("--target=" + targetTriple);
     }
+
+#if defined(__APPLE__)
+    // macOS leaves line info in the object file, and dsymutil reads it there after the link.
+    // Linking the IR directly would have clang delete its own temporary object first, so
+    // without llc the object is made here.
+    if (debugInfo && linkInput != objPath.string()) {
+      std::vector<std::string> compile = command;
+      compile.insert(compile.end(), {"-c", llPath.string(), "-o", objPath.string()});
+      timer.time("clang -c", [&] { runCommand(compile); });
+      linkInput = objPath.string();
+    }
+#endif
     // Linux needs libm for llvm.sqrt.f64 / llvm.pow.f64; macOS provides them via libSystem.
     command.push_back(linkInput);
     command.push_back("-lm");
     command.push_back("-o");
     command.push_back(executable.string());
     timer.time("link", [&] { runCommand(command); });
+
+#if defined(__APPLE__)
+    // The executable only points at the object file for its line info, and the object is
+    // deleted with the temporary folder. dsymutil copies the line info into <executable>.dSYM,
+    // where debuggers and profilers look for it.
+    if (debugInfo) {
+      timer.time("dsymutil", [&] { runCommand({dsymutilPath(), executable.string()}); });
+    }
+#endif
   }
 
   std::string escapeTokenText(const std::string& text) {
@@ -560,6 +598,7 @@ namespace {
     noria::CompileOptions compileOptions;
     compileOptions.stdlibRoot = options.stdlibRoot;
     compileOptions.rootFileName = options.inputPath.string();
+    compileOptions.debugInfo = options.debugInfo;
     return compileOptions;
   }
 
@@ -586,7 +625,7 @@ namespace {
                  [&] { llvmIr = optimizeLlvmIr(output.LLVM, options.optimizationLevel); });
     }
     if (options.outputMode == OutputMode::NativeExecutable) {
-      buildNativeExecutable(options.outputPath, llvmIr, timer);
+      buildNativeExecutable(options.outputPath, llvmIr, options.debugInfo, timer);
       return;
     }
 
