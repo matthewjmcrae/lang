@@ -200,7 +200,7 @@ See [PERFORMANCE.md](PERFORMANCE.md) for the front-end benchmark (`just bench-fr
 ## Current Boundaries
 
 - only bundled `std::` modules can be imported;
-- no `for`, `break`, `continue`, globals, user-defined traits, or implicit conversions;
+- no globals, user-defined traits, or implicit conversions;
 - no additional integer widths or exponent-form float literals;
 - implementation tags and constraints are closed compiler concepts rather than a user-extensible trait system;
 - containers support scalar elements/keys/values, not arbitrary nested ADTs or struct elements;
