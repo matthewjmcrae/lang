@@ -1,0 +1,13 @@
+// A function states its assumptions in one `/ASSUMES:` line.
+/ASSUMES: n is not negative.
+/ASSUMES: n! fits in an i32.
+[[assumevalid]] recfn factorial(n: i32) -> i32 {
+  if n <= 1 {
+    return 1;
+  }
+  return n * factorial(n - 1);
+}
+
+fn main() -> i32 {
+  return factorial(5);
+}

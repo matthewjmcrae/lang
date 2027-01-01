@@ -1,0 +1,12 @@
+// A `/ASSUMES:` line goes with `[[assumevalid]]`, not with a function that checks its inputs.
+/ASSUMES: n is even.
+fn half(n: i32) -> i32 {
+  if n % 2 != 0 {
+    return INVALID_INPUT;
+  }
+  return n / 2;
+}
+
+fn main() -> i32 {
+  return 0;
+}
