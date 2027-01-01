@@ -63,7 +63,7 @@ fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl bst {
   let root: __rt_ptr = load_ptr_at(s.handle, 2);
   let node: __rt_ptr = bst_find_node(root, elem, key_size);
   if ptr_eq(node, null_ptr()) {
-    __rt_trap("set_remove: key not found\n");
+    __rt_trap("noria: runtime error: set_remove: element not found (check set_contains first)\n");
   }
   let new_root: __rt_ptr = bst_remove_node(root, elem, key_size, val_size);
   let patch: i32 = store_ptr_at(s.handle, 2, new_root);
@@ -108,7 +108,7 @@ fn set_contains<T, I>(s: Set<T, I>, elem: T) -> bool impl hashmap {
 
 fn set_remove<T, I>(s: Set<T, I>, elem: T) -> void impl hashmap {
   if !hashmap_contains(s.handle, elem) {
-    __rt_trap("set_remove: key not found\n");
+    __rt_trap("noria: runtime error: set_remove: element not found (check set_contains first)\n");
   }
   let _: i32 = hashmap_remove(s.handle, elem);
   return;
