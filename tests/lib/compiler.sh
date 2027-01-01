@@ -20,7 +20,7 @@ invoke_noria_on_path() {
   fi
   cmd+=(noria)
   cmd+=("$@")
-  env -u NORIA_STDLIB PATH="${bin_dir}${PATH:+:${PATH}}" "${cmd[@]}"
+  env -u NORIA_STDLIB PATH="$(path_entry "${bin_dir}")${PATH:+:${PATH}}" "${cmd[@]}"
 }
 
 compile_example() {

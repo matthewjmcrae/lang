@@ -170,7 +170,7 @@ run_optimized_native_stdout_test() {
   link_ir "${llvm_ir}" "${executable}"
   run_linked_executable "${executable}" >"${actual_file}"
 
-  if ! diff -u "${expected_file}" "${actual_file}"; then
+  if ! diff_stdout "${expected_file}" "${actual_file}"; then
     fail "optimized stdout mismatch for ${source}"
   fi
 }
@@ -194,7 +194,7 @@ run_native_stdout_test() {
   link_ir "${llvm_ir}" "${executable}"
   run_linked_executable "${executable}" >"${actual_file}"
 
-  if ! diff -u "${expected_file}" "${actual_file}"; then
+  if ! diff_stdout "${expected_file}" "${actual_file}"; then
     fail "stdout mismatch for ${source}"
   fi
 }

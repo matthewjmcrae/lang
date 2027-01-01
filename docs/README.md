@@ -1,6 +1,6 @@
 # Noria
 
-Noria is a statically typed compiled language created by Matthew McRae. Its C++20 compiler owns the pipeline from source text to LLVM IR, and its standard library is written largely in Noria itself. The CLI can emit inspectable textual LLVM IR or drive LLVM object emission and host linking to produce native executables on macOS and Linux.
+Noria is a statically typed compiled language created by Matthew McRae. Its C++20 compiler owns the pipeline from source text to LLVM IR, and its standard library is written largely in Noria itself. The CLI can emit inspectable textual LLVM IR or drive LLVM object emission and host linking to produce native executables on macOS, Linux and x86-64 Windows.
 
 This repository is deliberately scoped as a focused language implementation rather than a production ecosystem. Within that scope it tackles the parts that make compiler work interesting: type and return inference, source modules, generic specialization, representation-independent data structures, ownership-aware code generation, deterministic diagnostics, runtime safety checks, and cross-platform validation.
 
@@ -130,6 +130,7 @@ Requirements:
 - LLVM `llc` for matched LLVM object emission and the full CI path; native builds fall back to letting host Clang consume IR when `llc` is unavailable
 - unoptimized IR emission requires neither LLVM libraries nor external LLVM tools
 - optionally `just` for convenience recipes and Valgrind for the Linux leak lane
+- on Windows: the MSYS2 CLANG64 environment (see [Windows](#windows))
 
 ```bash
 cmake -S . -B build
@@ -165,6 +166,17 @@ Inspect front-end output:
 ./build/noria --emit-ast examples/basic/factorial.noria
 ```
 
+### Windows
+
+Noria runs on x86-64 Windows with the MinGW toolchain from [MSYS2](https://www.msys2.org/). Programs target `x86_64-w64-windows-gnu` and link against the Universal C Runtime. Build and test from the **CLANG64** shell after installing the toolchain:
+
+```bash
+pacman -S git diffutils mingw-w64-clang-x86_64-{clang,llvm,cmake,ninja,just}
+just test
+```
+
+Executables get the `.exe` suffix (`a.exe` when `-o` is omitted), and Noria programs print Windows line endings. If you set `LLVM_BIN`, give it in Windows form (`C:/msys64/clang64/bin`), because the compiler is a native Windows program. Configuring links `build/stdlib` to `stdlib/`, and one `just test` case runs noria through a symlink on `PATH`. Windows allows symlinks only with Developer Mode on or from an admin shell. Without either, CMake copies the stdlib instead (re-run it after editing the stdlib), and that `just test` case fails.
+
 Set `LLVM_BIN` to the LLVM tool directory when `opt` and `llc` are not in their default locations. Keeping both tools from the same LLVM installation avoids dialect mismatches between optimized IR and object emission; final linking still uses the host Clang driver so platform SDK and system-library discovery remain native to the host.
 
 ## Verification
@@ -188,12 +200,12 @@ just valgrind   # wrap compiler invocations under Valgrind
 | Workflow | What it checks |
 | --- | --- |
 | `just test` | All 16 CTest entries: the end-to-end corpus, 13 C++ executables, a macOS leak-output classifier test, and a documentation/corpus-count guard |
-| `just sanitize` | ASan/UBSan on the compiler and generated-code ASan (Linux: instrument IR, clang-link, `detect_leaks=1`; Darwin: one-step `-fsanitize=address -c` of original IR, `detect_leaks=0`; Homebrew `opt` IR that Apple clang cannot parse falls back to `llc` without ASan hooks) |
-| `just leak` | Container-focused leak fixtures using Valgrind when available, otherwise Linux ASan/LSan or macOS `leaks`; fails if no checker can run |
+| `just sanitize` | ASan/UBSan on the compiler and generated-code ASan (Linux and Windows: instrument IR, clang-link; `detect_leaks=1` on Linux only, because Windows has no LSan; Darwin: one-step `-fsanitize=address -c` of original IR, `detect_leaks=0`; Homebrew `opt` IR that Apple clang cannot parse falls back to `llc` without ASan hooks) |
+| `just leak` | Container-focused leak fixtures using Valgrind when available, otherwise Linux ASan/LSan or macOS `leaks`; fails if no checker can run, so it is not run on Windows |
 
 The end-to-end harness validates more than successful compilation. It checks located diagnostics, emitted IR patterns, native exit codes and stdout, stable runtime trap status/messages, ownership drops, specialization reuse, and ADT conformance across implementation tags. A named high-risk manifest reruns ownership and container cases at `-O2`. Ubuntu LSan on generated natives (`just sanitize`) is the leak gate for forgotten drops; Darwin generated-code ASan catches use-after-free and overflow, not leaks. Container fixtures cover both Sequence implementations, both Dictionary/Set representations, mixed scalar widths, heap-allocated strings, arrays, and heap-over-Sequence. Four generated-but-checked-in reference models each replay a deterministic 300-operation trace against expected state, including clone divergence, resize/tombstone behavior, and alternate representations.
 
-The harness also exercises `noria --help`, stdlib discovery through `PATH` from another directory, the `cmake --install` layout, and the same-LLVM `llc` object path used before host linking. GitHub Actions requires both `opt` and `llc` and runs normal, sanitizer, and required leak lanes on Ubuntu. The same lanes run on macOS only when the newest commit's message contains `[macos]`, or on a manual run, because macOS runner minutes cost about ten times as much.
+The harness also exercises `noria --help`, stdlib discovery through `PATH` from another directory, the `cmake --install` layout, and the same-LLVM `llc` object path used before host linking. GitHub Actions requires both `opt` and `llc` and runs normal, sanitizer, and required leak lanes on Ubuntu. The same lanes run on macOS only when the newest commit's message contains `[macos]`, or on a manual run, because macOS runner minutes cost about ten times as much. A separate Windows workflow runs the normal and sanitizer lanes with MSYS2 CLANG64 nightly on `main` and on manual runs; it is not a required check.
 
 See [PERFORMANCE.md](PERFORMANCE.md) for the front-end benchmark (`just bench-frontend`) and [BENCHMARKS.md](BENCHMARKS.md) for the runtime comparison with C++ and Rust (`just bench-runtime`); `just bench` runs both. Performance thresholds are not enforced in CI.
 
