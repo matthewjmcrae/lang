@@ -187,7 +187,9 @@ namespace noria::runtime {
       "  %null = icmp eq ptr %buf, null\n"
       "  br i1 %null, label %trap, label %init\n"
       "trap:\n"
-      "  call void @__noria.rt.trap(ptr @.noria.alloc.fail)\n"
+      "  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, "
+      "i32 1\n"
+      "  call void @__noria.rt.trap(ptr %message)\n"
       "  unreachable\n"
       "init:\n"
       "  store i32 1, ptr %buf\n"
@@ -239,7 +241,7 @@ namespace noria::runtime {
            "  unreachable\n"
            "}\n\n";
 #else
-    return "";
+#error "Noria's runtime trap supports macOS and Linux on x86-64 and ARM64 only"
 #endif
   }
 

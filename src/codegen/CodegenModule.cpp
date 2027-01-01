@@ -51,10 +51,7 @@ namespace noria::codegen_detail {
 
     preamble += "\n";
     preamble += runtime::runtimeDefinitions;
-    const std::string_view trapDefinition = runtime::runtimeTrapDefinition();
-    if (!trapDefinition.empty()) {
-      preamble += trapDefinition;
-    }
+    preamble += runtime::runtimeTrapDefinition();
     return preamble;
   }
 
