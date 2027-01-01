@@ -419,6 +419,10 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "import: module 'std::mathx' does not export 'cube'"
       ;;
+    import_without_names.noria)
+      expect_compile_failure_contains "${source}" \
+        "1:18: expected '::{' after module path 'std::mathx', got ';'"
+      ;;
     invalid_token.noria)
       expect_compile_failure_contains "${source}" \
         "2:11: lexer: unexpected character '$'"

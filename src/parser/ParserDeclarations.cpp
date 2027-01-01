@@ -63,12 +63,20 @@ namespace noria {
     }
 
     if (decl.path.size() < 2) {
-      throw CompileError(
-          formatDiagnostic(importToken.location, "expected module path after 'import'"));
+      throw CompileError(formatDiagnostic(importToken.location, "incomplete module path '" +
+                                                                    decl.path.front() +
+                                                                    "'; expected 'std::<module>'"));
     }
 
-    expect(TokenKind::ColonColon, "expected '::' after module path");
-    expect(TokenKind::LeftBrace, "expected '{' after module path");
+    // Shown as written, because a name meant for the import list (`std::mathx::square;`) is
+    // taken as one more path segment, and the message must show that.
+    std::string modulePath = decl.path.front();
+    for (size_t segment = 1; segment < decl.path.size(); ++segment) {
+      modulePath += "::";
+      modulePath += decl.path[segment];
+    }
+    expect(TokenKind::ColonColon, "expected '::{' after module path '" + modulePath + "'");
+    expect(TokenKind::LeftBrace, "expected '{' after '" + modulePath + "::'");
 
     do {
       const Token& name = expect(TokenKind::Identifier, "expected imported name");

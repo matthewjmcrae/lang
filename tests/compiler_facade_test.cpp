@@ -688,6 +688,17 @@ fn main() -> i32 {
   expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { let a = [1 2]; return 0; }",
                             "1:31: expected ',' or ']' after array element, got '2'",
                             "array elements list both valid tokens");
+  // Import paths: say what a complete one looks like, and show the path as the parser read it.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "import mathx::{square};",
+                            "1:1: incomplete module path 'mathx'; expected 'std::<module>'",
+                            "a one-segment import path is called incomplete");
+  expectCompileErrorMessage(
+      noria::StopAfter::Ast, "import std::mathx::square;",
+      "1:26: expected '::{' after module path 'std::mathx::square', got ';'",
+      "an imported name written without braces is shown as part of the module path");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "import std::mathx::;",
+                            "1:20: expected '{' after 'std::mathx::', got ';'",
+                            "a missing import list names the path it follows");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",

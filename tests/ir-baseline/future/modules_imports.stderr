@@ -1,1 +1,1 @@
-noria: error: examples/future/modules_imports.noria:3:1: expected module path after 'import'
+noria: error: examples/future/modules_imports.noria:3:1: incomplete module path 'math'; expected 'std::<module>'
