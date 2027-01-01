@@ -14,5 +14,10 @@ fn main(args: [str]) -> i32 {
     println();
     index = index + 1;
   }
+  // A program may call its own main. The call must reach this function, not the startup code
+  // that owns the real `main` symbol.
+  if len(args) == 4 {
+    return main([args[0], "again"]);
+  }
   return 0;
 }
