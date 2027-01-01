@@ -284,22 +284,22 @@ expect_entry_point_failure "${ROOT_DIR}/examples/invalid/missing_main.noria" \
   "missing entry point; expected 'fn main() -> i32'"
 
 phase "future type name() diagnostics"
-grep -q "typecheck: cannot initialize 'x' of type f64 with bool" \
+grep -q "typecheck: cannot initialize 'x': expected f64, got bool" \
   "${TEST_OUT_DIR}/f64_bool_mismatch.stderr"
-grep -q "typecheck: cannot assign bool to variable 'x' of type f64" \
+grep -q "typecheck: cannot assign to 'x': expected f64, got bool" \
   "${TEST_OUT_DIR}/f64_assignment_mismatch.stderr"
-grep -q "typecheck: return type i32 does not match expected f64" \
+grep -q "typecheck: function 'bad' must return f64, got i32" \
   "${TEST_OUT_DIR}/f64_return_mismatch.stderr"
 grep -q "typecheck: argument 1 of 'take' expects f64, got bool" \
   "${TEST_OUT_DIR}/f64_argument_mismatch.stderr"
-grep -q "typecheck: cannot initialize 'x' of type f64 with i32" \
+grep -q "typecheck: cannot initialize 'x': expected f64, got i32" \
   "${TEST_OUT_DIR}/f64_i32_mismatch.stderr"
 
-grep -q "typecheck: cannot initialize 's' of type str with i32" \
+grep -q "typecheck: cannot initialize 's': expected str, got i32" \
   "${TEST_OUT_DIR}/str_i32_mismatch.stderr"
-grep -q "typecheck: cannot assign i32 to variable 'text' of type str" \
+grep -q "typecheck: cannot assign to 'text': expected str, got i32" \
   "${TEST_OUT_DIR}/str_assignment_mismatch.stderr"
-grep -q "typecheck: return type i32 does not match expected str" \
+grep -q "typecheck: function 'bad' must return str, got i32" \
   "${TEST_OUT_DIR}/str_return_mismatch.stderr"
 grep -q "typecheck: argument 1 of 'take' expects str, got i32" \
   "${TEST_OUT_DIR}/str_argument_mismatch.stderr"
@@ -308,9 +308,9 @@ grep -q "typecheck: cannot infer local variable 'x' from void initializer" \
   "${TEST_OUT_DIR}/void_inferred_local.stderr"
 grep -q "typecheck: unknown local variable 'a'" \
   "${TEST_OUT_DIR}/bare_inferred_declaration.stderr"
-grep -q "typecheck: cannot initialize 'x' of type i32 with bool" \
+grep -q "typecheck: cannot initialize 'x': expected i32, got bool" \
   "${TEST_OUT_DIR}/declaration_shorthand_mismatch.stderr"
-grep -q "typecheck: cannot initialize 'x' of type i32 with bool" \
+grep -q "typecheck: cannot initialize 'x': expected i32, got bool" \
   "${TEST_OUT_DIR}/declaration_type_first_mismatch.stderr"
 
 grep -q "typecheck: unknown type 'widget'" \
@@ -365,7 +365,7 @@ grep -q "typecheck: cannot infer type parameter 't'" \
   "${TEST_OUT_DIR}/generic_uninferable.stderr"
 grep -q "typecheck: unknown type 't'" \
   "${TEST_OUT_DIR}/generic_unresolved_type_param.stderr"
-grep -q "typecheck: conflicting types i32 and bool for type parameter 't'" \
+grep -q "typecheck: conflicting types for type parameter 't': expected i32, got bool" \
   "${TEST_OUT_DIR}/generic_conflicting_inference.stderr"
 grep -q "typecheck: arithmetic operator requires matching numeric operands, got bool and i32" \
   "${TEST_OUT_DIR}/generic_instantiation_body_error.stderr"
@@ -761,17 +761,17 @@ grep -q "typecheck: string concatenation requires str operands, got i32 and str"
   "${TEST_OUT_DIR}/concat_i32_str.stderr"
 
 phase "phase 4 array diagnostics"
-grep -q "typecheck: array literal element 2 has type bool, expected i32" \
+grep -q "typecheck: array literal elements must all have the same type: expected i32, got bool" \
   "${TEST_OUT_DIR}/array_literal_mixed_types.stderr"
 grep -q "typecheck: cannot infer element type of empty array literal" \
   "${TEST_OUT_DIR}/array_literal_empty.stderr"
 grep -q "typecheck: cannot infer element type of empty array literal" \
   "${TEST_OUT_DIR}/array_literal_nested_empty.stderr"
-grep -Fq "typecheck: cannot initialize 'a' of type [i32] with [f64]" \
+grep -Fq "typecheck: cannot initialize 'a': expected [i32], got [f64]" \
   "${TEST_OUT_DIR}/array_element_type_mismatch.stderr"
 grep -q "typecheck: index requires str, array, Sequence, Dictionary, or Set base, got i32" \
   "${TEST_OUT_DIR}/array_index_non_array_base.stderr"
-grep -q "typecheck: cannot assign f64 to variable 'a' of type i32" \
+grep -q "typecheck: cannot assign to an element of 'a': expected i32, got f64" \
   "${TEST_OUT_DIR}/array_indexed_store_type_mismatch.stderr"
 grep -q "typecheck: str index is not assignable" \
   "${TEST_OUT_DIR}/string_index_assignment.stderr"
@@ -841,7 +841,7 @@ grep -q "typecheck: internal runtime builtin '__rt_release' is unavailable outsi
   "${TEST_OUT_DIR}/use_private_runtime_builtin.stderr"
 grep -q "typecheck: field access requires struct base, got i32" \
   "${TEST_OUT_DIR}/struct_field_assign_non_struct.stderr"
-grep -q "typecheck: cannot assign bool to variable 'p.x' of type i32" \
+grep -q "typecheck: cannot assign to 'p.x': expected i32, got bool" \
   "${TEST_OUT_DIR}/struct_field_assign_type_mismatch.stderr"
 grep -q "typecheck: invalid assignment target" \
   "${TEST_OUT_DIR}/struct_field_assign_temporary.stderr"
@@ -849,7 +849,7 @@ grep -q "store i32 50, ptr %t[0-9]*" "${TEST_OUT_DIR}/struct_array_field_assign.
 grep -q "store i32 9, ptr %t[0-9]*" "${TEST_OUT_DIR}/struct_array_field_assign.ll"
 grep -q "typecheck: invalid assignment target" \
   "${TEST_OUT_DIR}/struct_array_field_assign_temporary.stderr"
-grep -q "typecheck: cannot assign bool to variable 'h' of type i32" \
+grep -q "typecheck: cannot assign to an element of 'h.items': expected i32, got bool" \
   "${TEST_OUT_DIR}/struct_array_field_assign_type_mismatch.stderr"
 grep -q "typecheck: unknown type 'nope'" \
   "${TEST_OUT_DIR}/struct_unknown_type.stderr"
@@ -859,7 +859,7 @@ grep -q "typecheck: argument 1 of 'm' expects point, got other" \
   "${TEST_OUT_DIR}/struct_argument_type_mismatch.stderr"
 grep -q "typecheck: argument 1 of 'm' expects point, got i32" \
   "${TEST_OUT_DIR}/struct_argument_non_struct.stderr"
-grep -q "typecheck: return type i32 does not match expected point" \
+grep -q "typecheck: function 'bad' must return point, got i32" \
   "${TEST_OUT_DIR}/struct_return_type_mismatch.stderr"
 
 phase "phase 6 import acceptance programs"
@@ -1069,7 +1069,7 @@ grep -q "typecheck: internal runtime builtin '__rt_load' is unavailable outside 
   "${TEST_OUT_DIR}/use_private_rt_load.stderr"
 grep -q "typecheck: internal runtime builtin '__rt_trap' is unavailable outside the standard library" \
   "${TEST_OUT_DIR}/use_private_rt_trap.stderr"
-grep -q "typecheck: conflicting types i32 and bool for type parameter 't'" \
+grep -q "typecheck: conflicting types for type parameter 't': expected i32, got bool" \
   "${TEST_OUT_DIR}/sequence_set_type_mismatch.stderr"
 grep -q "typecheck: __rt_drop requires a scalar element type, got point" \
   "${TEST_OUT_DIR}/sequence_struct_element.stderr"
@@ -1143,7 +1143,7 @@ fi
 if [[ "${bad_type_status}" == "0" ]]; then
   fail "expected compile failure for import_bad_type.noria"
 fi
-grep -q "std::badmath:2:10: typecheck: return type bool does not match expected i32" \
+grep -q "std::badmath:2:10: typecheck: function 'broken' must return i32, got bool" \
   "${BAD_TYPE_STDERR}"
 
 phase "phase 6 duplicate export diagnostic"

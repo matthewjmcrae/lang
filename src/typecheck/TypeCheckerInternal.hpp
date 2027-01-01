@@ -26,6 +26,7 @@ namespace noria::typecheck_detail {
   using Scope = std::unordered_map<std::string, Type>;
 
   struct PlaceInfo {
+    // How a diagnostic names the place: `'x'`, `'p.x'` or `an element of 'a'`.
     std::string name;
     Type type;
   };

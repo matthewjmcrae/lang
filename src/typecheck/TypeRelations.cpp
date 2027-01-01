@@ -189,10 +189,10 @@ namespace noria {
     }
 
     if (existing->second != actual) {
-      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "conflicting types " + existing->second.name() + " and " +
-                                              actual.name() + " for type parameter '" +
-                                              expected.typeParameterName() + "'"));
+      throw CompileError(formatDiagnostic(
+          location, DiagnosticStage::TypeCheck,
+          "conflicting types for type parameter '" + expected.typeParameterName() + "': expected " +
+              displayName(existing->second) + ", got " + displayName(actual)));
     }
   }
 

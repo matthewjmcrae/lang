@@ -45,12 +45,26 @@ namespace noria {
       return dynamic_cast<const ast::IdentifierExpression*>(current);
     }
 
+    // The place as written, such as `h.items[...]`, for diagnostics.
+    std::string placeText(const ast::Expression& expression) {
+      if (const auto* identifier = dynamic_cast<const ast::IdentifierExpression*>(&expression)) {
+        return identifier->name;
+      }
+      if (const auto* fieldAccess = dynamic_cast<const ast::FieldAccessExpression*>(&expression)) {
+        return placeText(*fieldAccess->base) + "." + fieldAccess->fieldName;
+      }
+      if (const auto* index = dynamic_cast<const ast::IndexExpression*>(&expression)) {
+        return placeText(*index->base) + "[...]";
+      }
+      return "...";
+    }
+
   } // namespace
 
   PlaceChecker::PlaceVisitor::PlaceVisitor(PlaceChecker& state) : state_(state) {}
 
   void PlaceChecker::PlaceVisitor::visit(const ast::IdentifierExpression& identifier) {
-    name_ = identifier.name;
+    name_ = "'" + identifier.name + "'";
     type_ = state_.lookupLocal(identifier.name, identifier.location);
   }
 
@@ -101,8 +115,8 @@ namespace noria {
       }
       type_ = baseType.elementType();
 
-      if (const auto* identifier = assignmentPlaceRoot(index)) {
-        name_ = identifier->name;
+      if (assignmentPlaceRoot(index) != nullptr) {
+        name_ = "an element of '" + placeText(*index.base) + "'";
         return;
       }
       invalidAssignmentTarget(index.location);
@@ -138,8 +152,8 @@ namespace noria {
       }
 
       index.standardContainer = std::make_pair(*container, canonical);
-      if (const auto* identifier = assignmentPlaceRoot(index)) {
-        name_ = identifier->name;
+      if (assignmentPlaceRoot(index) != nullptr) {
+        name_ = "an element of '" + placeText(*index.base) + "'";
         return;
       }
       invalidAssignmentTarget(index.location);
@@ -170,8 +184,8 @@ namespace noria {
     const StructFieldInfo& fieldInfo = structInfo.fields[fieldIndex->second];
     state_.requireFieldVisible(baseType.structName(), fieldInfo, access.location);
 
-    if (const auto* identifier = assignmentPlaceRoot(*access.base)) {
-      name_ = identifier->name + "." + access.fieldName;
+    if (assignmentPlaceRoot(*access.base) != nullptr) {
+      name_ = "'" + placeText(access) + "'";
       type_ = fieldInfo.type;
       return;
     }

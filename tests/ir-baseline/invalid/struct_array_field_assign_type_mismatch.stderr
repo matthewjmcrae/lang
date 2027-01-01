@@ -1,1 +1,1 @@
-noria: error: examples/invalid/struct_array_field_assign_type_mismatch.noria:7:16: typecheck: cannot assign bool to variable 'h' of type i32
+noria: error: examples/invalid/struct_array_field_assign_type_mismatch.noria:7:16: typecheck: cannot assign to an element of 'h.items': expected i32, got bool

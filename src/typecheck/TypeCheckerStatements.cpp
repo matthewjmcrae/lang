@@ -42,10 +42,10 @@ namespace noria {
       if (declaredType) {
         localType = *declaredType;
         if (!state_.isAssignable(localType, initializerType)) {
-          throw CompileError(
-              formatDiagnostic(letStatement.initializer->location, DiagnosticStage::TypeCheck,
-                               "cannot initialize '" + letStatement.name + "' of type " +
-                                   localType.name() + " with " + initializerType.name()));
+          throw CompileError(formatDiagnostic(
+              letStatement.initializer->location, DiagnosticStage::TypeCheck,
+              "cannot initialize '" + letStatement.name + "': expected " +
+                  state_.displayName(localType) + ", got " + state_.displayName(initializerType)));
         }
       } else {
         localType = initializerType;
@@ -86,10 +86,10 @@ namespace noria {
     const Type valueType = state_.checkRvalue(*assignmentStatement.rhs, place.type);
 
     if (!state_.isAssignable(place.type, valueType)) {
-      throw CompileError(formatDiagnostic(assignmentStatement.rhs->location,
-                                          DiagnosticStage::TypeCheck,
-                                          "cannot assign " + valueType.name() + " to variable '" +
-                                              place.name + "' of type " + place.type.name()));
+      throw CompileError(formatDiagnostic(
+          assignmentStatement.rhs->location, DiagnosticStage::TypeCheck,
+          "cannot assign to " + place.name + ": expected " + state_.displayName(place.type) +
+              ", got " + state_.displayName(valueType)));
     }
 
     returned_ = false;
@@ -113,10 +113,11 @@ namespace noria {
     const Type returnType = state_.checkRvalue(*returnStatement.expression, expectedReturnType_);
 
     if (!state_.isAssignable(expectedReturnType_, returnType)) {
-      throw CompileError(
-          formatDiagnostic(returnStatement.expression->location, DiagnosticStage::TypeCheck,
-                           "return type " + returnType.name() + " does not match expected " +
-                               expectedReturnType_.name()));
+      const std::string_view functionName = templateNameOf(state_.session().currentFunctionName);
+      throw CompileError(formatDiagnostic(
+          returnStatement.expression->location, DiagnosticStage::TypeCheck,
+          "function '" + std::string(functionName) + "' must return " +
+              state_.displayName(expectedReturnType_) + ", got " + state_.displayName(returnType)));
     }
 
     returned_ = true;

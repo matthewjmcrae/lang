@@ -395,11 +395,10 @@ namespace noria {
     for (std::size_t index = 1; index < literal.elements.size(); ++index) {
       const Type actual = state_.checkRvalue(*literal.elements[index], expectedElementType);
       if (actual != elementType) {
-        std::ostringstream out;
-        out << "array literal element " << (index + 1) << " has type " << state_.displayName(actual)
-            << ", expected " << state_.displayName(elementType);
-        throw CompileError(formatDiagnostic(literal.elements[index]->location,
-                                            DiagnosticStage::TypeCheck, out.str()));
+        throw CompileError(formatDiagnostic(
+            literal.elements[index]->location, DiagnosticStage::TypeCheck,
+            "array literal elements must all have the same type: expected " +
+                state_.displayName(elementType) + ", got " + state_.displayName(actual)));
       }
     }
 
