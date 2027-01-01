@@ -1,0 +1,35 @@
+import std::sequence::{Sequence, sequence_len, sequence_push};
+
+struct Pair<A, B> {
+  a: A;
+  b: B;
+}
+
+struct Box<T> {
+  v: T;
+}
+
+fn twice<T>(x: T) -> Pair<T, T> {
+  return Pair { a: x, b: x };
+}
+
+fn single<T>(x: T) -> Sequence<T, arr> {
+  let s: Sequence<T, arr>;
+  sequence_push(s, x);
+  return s;
+}
+
+fn boxed<T>(x: T) -> Box<T> {
+  return Box { v: x };
+}
+
+fn id<T>(x: T) -> T {
+  return x;
+}
+
+// No typed let names Pair<i32, i32>, Sequence<i32, arr> or Box<i32> here, so each generic call
+// must request the struct it returns: a field read on the result, a Sequence passed straight to
+// sequence_len, and a Box passed through another generic call.
+fn main() -> i32 {
+  return twice(4).b + 10 * sequence_len(single(1)) + id(boxed(100)).v;
+}

@@ -144,7 +144,7 @@ Calls are plain names in the AST, so "calls itself" and "is called by another fu
 
 ### Reachable monomorphization as a checked worklist
 
-Generic functions and structs are specialized rather than type-erased. A call unifies concrete argument and expected-result types against template types, checks implementation-tag constraints, and records a specialization request.
+Generic functions and structs are specialized rather than type-erased. A call unifies concrete argument and expected-result types against template types, checks implementation-tag constraints, and records a specialization request for the callee and for any generic struct its return type names, so the struct exists when the specialized signature is checked.
 
 Monomorphization then runs a frontier loop:
 
@@ -290,7 +290,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 277 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 278 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis
