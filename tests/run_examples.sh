@@ -1168,6 +1168,7 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/generic_two_params.noria" 7
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_array_param.noria" 10
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_with_comparison.noria" 42
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_type_param_name_clash.noria" 43
+run_native_exit_test "${ROOT_DIR}/examples/basic/generic_type_param_name_clash_expected.noria" 54
 grep -c 'define i32 @id$s.i32' "${TEST_OUT_DIR}/generic_reuse_same_type.ll" | grep -q "^1$"
 grep -c 'define i32 @id$s.i32' "${TEST_OUT_DIR}/generic_reuse_two_paths.ll" | grep -q "^1$"
 
