@@ -1,1 +1,1 @@
-noria: error: examples/invalid/invalid_input_missing_marker.noria:2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '[[allvalid]]'
+noria: error: examples/invalid/invalid_input_missing_marker.noria:2:1: typecheck: function 'add' never returns INVALID_INPUT; mark it '[[allvalid]]', or '[[assumevalid]]' if some inputs are not valid

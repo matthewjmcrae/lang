@@ -40,7 +40,7 @@ namespace noria {
         continue;
       }
 
-      if (peek().kind == TokenKind::LeftBracket) {
+      if (peek().kind == TokenKind::LeftBracket || peek().kind == TokenKind::Assumes) {
         seenNonImportDecl = true;
         module.functions.push_back(parseMarkedFunction());
         continue;

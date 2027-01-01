@@ -87,16 +87,18 @@ namespace noria {
     }
 
     // Every function says whether it can return INVALID_INPUT: its body does, or it is marked
-    // `[[allvalid]]`. A caller can then tell from the header whether it has to check the
-    // result. `main` is exempt because nothing could check its result.
+    // `[[allvalid]]` or `[[assumevalid]]`. A caller can then tell from the header whether it
+    // has to check the result. `main` is exempt because nothing could check its result.
     void requireInvalidInputMarker(const ast::Function& function) {
-      if (function.allValid || function.canReturnInvalidInput || function.name == "main") {
+      if (function.marker != ast::FunctionMarker::None || function.canReturnInvalidInput ||
+          function.name == "main") {
         return;
       }
       throw CompileError(formatDiagnostic(function.location, DiagnosticStage::TypeCheck,
                                           "function '" + function.name +
                                               "' never returns INVALID_INPUT; mark it "
-                                              "'[[allvalid]]'"));
+                                              "'[[allvalid]]', or '[[assumevalid]]' if some "
+                                              "inputs are not valid"));
     }
 
     void requireExplicitReturn(const ast::Function& function) {

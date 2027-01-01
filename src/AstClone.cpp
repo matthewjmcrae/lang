@@ -236,7 +236,7 @@ namespace noria::ast {
     cloned.returnType = function.returnType;
     cloned.location = function.location;
     cloned.implTag = function.implTag;
-    cloned.allValid = function.allValid;
+    cloned.marker = function.marker;
     cloned.canReturnInvalidInput = function.canReturnInvalidInput;
     cloned.test = function.test;
     cloned.keyword = function.keyword;

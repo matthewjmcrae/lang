@@ -217,35 +217,85 @@ namespace noria {
     return function;
   }
 
-  // `[[allvalid]]` before a function declaration: the function never returns INVALID_INPUT.
+  // A function declared with a marker. Either marker promises the function never returns
+  // INVALID_INPUT:
+  //   `[[allvalid]]`     every input is valid.
+  //   `[[assumevalid]]`  the function does not check its inputs. Exactly one `/ASSUMES: <text>`
+  //                      line, on the line above the marker, states what they must be. The
+  //                      compiler requires the line but does not read its text.
   // Double brackets set a marker apart from an array type or literal, which use single ones.
-  // `allvalid` is only a word here, so it stays usable as an ordinary name elsewhere.
+  // The marker words are only words here, so they stay usable as ordinary names elsewhere.
   ast::Function Parser::parseMarkedFunction() {
+    const Token* assumes = nullptr;
+    if (peek().kind == TokenKind::Assumes) {
+      assumes = &advance();
+      if (peek().kind == TokenKind::Assumes) {
+        throw CompileError(formatDiagnostic(peek().location,
+                                            "a function states its assumptions in one '/ASSUMES:' "
+                                            "line; expected '[[assumevalid]]' after it"));
+      }
+    }
+    // Every other place a `/ASSUMES:` line can sit at the top level gets this one message.
+    const auto failMisplacedAssumes = [&]() {
+      throw CompileError(formatDiagnostic(
+          assumes->location,
+          "a '/ASSUMES:' line must sit on the line above an '[[assumevalid]]' function"));
+    };
+    if (assumes != nullptr && peek().kind != TokenKind::LeftBracket) {
+      failMisplacedAssumes();
+    }
+
     const SourceLocation declarationStart =
         expect(TokenKind::LeftBracket, "expected '[[' before function marker").location;
     if (peek().kind != TokenKind::LeftBracket) {
-      throw CompileError(formatDiagnostic(
-          peek().location, "function markers use double brackets; write '[[allvalid]]'"));
+      const std::string_view intended = peek().text == "assumevalid" ? "assumevalid" : "allvalid";
+      throw CompileError(
+          formatDiagnostic(peek().location, "function markers use double brackets; write '[[" +
+                                                std::string(intended) + "]]'"));
     }
     advance();
-    const Token& marker = expect(TokenKind::Identifier, "expected function marker '[[allvalid]]'");
-    if (marker.text != "allvalid") {
-      throw CompileError(formatDiagnostic(marker.location, "unknown function marker '" +
-                                                               marker.text +
-                                                               "'; expected '[[allvalid]]'"));
-    }
-    expect(TokenKind::RightBracket, "expected ']]' after 'allvalid'");
-    expect(TokenKind::RightBracket, "expected ']]' after 'allvalid'");
-    if (peek().kind != TokenKind::Fn) {
+    const Token& word = expect(TokenKind::Identifier,
+                               "expected function marker '[[allvalid]]' or '[[assumevalid]]'");
+    ast::FunctionMarker marker = ast::FunctionMarker::None;
+    if (word.text == "allvalid") {
+      marker = ast::FunctionMarker::AllValid;
+    } else if (word.text == "assumevalid") {
+      marker = ast::FunctionMarker::AssumeValid;
+    } else {
       throw CompileError(
-          formatDiagnostic(peek().location, "expected function declaration after '[[allvalid]]'"));
+          formatDiagnostic(word.location, "unknown function marker '" + word.text +
+                                              "'; expected '[[allvalid]]' or '[[assumevalid]]'"));
+    }
+    const std::string closeMessage = "expected ']]' after '" + word.text + "'";
+    expect(TokenKind::RightBracket, closeMessage);
+    expect(TokenKind::RightBracket, closeMessage);
+
+    if (marker == ast::FunctionMarker::AssumeValid) {
+      if (assumes == nullptr) {
+        throw CompileError(formatDiagnostic(declarationStart,
+                                            "'[[assumevalid]]' must follow a '/ASSUMES:' line "
+                                            "stating what the function assumes about its inputs"));
+      }
+      if (declarationStart.line != assumes->location.line + 1) {
+        throw CompileError(formatDiagnostic(
+            declarationStart, "'[[assumevalid]]' must be on the line after '/ASSUMES:'"));
+      }
+    } else if (assumes != nullptr) {
+      failMisplacedAssumes();
+    }
+
+    if (peek().kind != TokenKind::Fn) {
+      throw CompileError(formatDiagnostic(
+          peek().location, "expected function declaration after '" +
+                               std::string(ast::functionMarkerSpelling(marker)) + "'"));
     }
 
     ast::Function function = parseFunction();
     // A declaration's location is its first token, marked or not, so a diagnostic about the
-    // function points at the same column either way.
+    // function points at the same column either way. A `/ASSUMES:` line is not part of it, as
+    // a test's `@target` and `/INV:` lines are not.
     function.location = declarationStart;
-    function.allValid = true;
+    function.marker = marker;
     return function;
   }
 

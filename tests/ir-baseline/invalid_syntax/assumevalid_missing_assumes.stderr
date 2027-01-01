@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/assumevalid_missing_assumes.noria:2:1: '[[assumevalid]]' must follow a '/ASSUMES:' line stating what the function assumes about its inputs

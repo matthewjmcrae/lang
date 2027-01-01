@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_assumevalid_returns.noria:5:5: typecheck: '[[assumevalid]]' function 'half' cannot return INVALID_INPUT
