@@ -17,7 +17,7 @@ These rules are easy to miss if you approach Noria from C++ or Rust:
 | **Top-level declaration order is independent**     | Struct and function declarations are collected before bodies are checked, enabling forward calls and mutual references where the types can be resolved. Imports alone must precede declarations.                                                                                                                                                        | `main` may call a later declared helper.                            |
 | **Names are case-insensitive**                     | The lexer lowercases identifiers and keywords. String contents retain their case.                                                                                                                                                                                                                                                                       | `val`, and `Val` are the same identifier.                           |
 | **Returns are explicit on every completing path**  | Value functions use `return expr;`; void functions use `return;`.  `return`s are required to be included in void functions                                                                                                                                                                                                                               | Both branches of an exhaustive `if` may return.                     |
-| **Invalid input is part of every function**        | Any function may `return INVALID_INPUT;`, whatever its return type, and its caller must check the result with `if INVALID(...)` or pass it on with `?`. A function that never does this must say so with `[[allvalid]]` before its keyword. See [Invalid input](#invalid-input).                                                                                                                                               |
+| **Invalid input is part of every function**        | Any function may `return INVALID_INPUT;`, whatever its return type, and its caller must check the result with `if INVALID(...)` or pass it on with `?`. A function that never does this must say so before its keyword: `[[allvalid]]`, or `[[assumevalid]]` under an `/ASSUMES:` line if it does not check its inputs. See [Invalid input](#invalid-input).                                                                                                                                               |
 
 ### Default values
 
@@ -439,12 +439,15 @@ fn main() -> i32 {
   not allowed in `main` or in a test.
 - A function can return `INVALID_INPUT` if its body contains `return INVALID_INPUT;` or a call
   followed by `?`. Such a function takes no marker.
-- Every other function must be marked `[[allvalid]]` before its function keyword. The marker is a
-  promise the compiler checks: a marked function that can return `INVALID_INPUT` is a compile
-  error, and so is an unmarked function that cannot.
-- The marker takes double brackets so it cannot be read as an array type or literal, which use
+- Every other function must be marked before its function keyword. The marker is a promise the
+  compiler checks: a marked function that can return `INVALID_INPUT` is a compile error, and so
+  is an unmarked function that cannot. There are two markers:
+  - `[[allvalid]]`: every input is valid.
+  - `[[assumevalid]]`: some inputs are not valid, and the function does not check for them. See
+    [Assumed inputs](#assumed-inputs).
+- A marker takes double brackets so it cannot be read as an array type or literal, which use
   single ones. `[allvalid]` is a syntax error.
-- `main` can never return `INVALID_INPUT` and needs no marker. `[[allvalid]]` on `main` is accepted.
+- `main` can never return `INVALID_INPUT` and needs no marker. A marker on `main` is accepted.
   Tests take no marker.
 - All implementations of a tag-selected generic function must agree: either every one can return
   `INVALID_INPUT` or none can.
@@ -454,7 +457,7 @@ fn main() -> i32 {
   `sequence_get` still trap.
 
 `INVALID_INPUT` is a reserved word and `INVALID` is a builtin name, so neither can name a
-function. `allvalid` is only special inside the double brackets.
+function. `allvalid` and `assumevalid` are only special inside the double brackets.
 
 ### Checking a result
 
@@ -517,7 +520,8 @@ fn main() -> i32 {
 evaluates to the call's value.
 
 - The current function must itself be able to return `INVALID_INPUT`, so `?` is not allowed in an
-  `[[allvalid]]` function, in `main` or in a test. A function that uses `?` takes no marker.
+  `[[allvalid]]` or `[[assumevalid]]` function, in `main` or in a test. A function that uses `?`
+  takes no marker.
 - The call must be to a function that can return `INVALID_INPUT`.
 - `f(x)?` may be the whole value of a `let`, an assignment, a `return`, or a call statement
   (`require_positive(n)?;`).
@@ -556,6 +560,40 @@ fn main() -> i32 {
   return 0;
 }
 ```
+
+### Assumed inputs
+
+Returning `INVALID_INPUT` has a small cost: the function returns a flag next to its value, and
+the caller tests it. A function that must avoid that cost can skip the check and state what it
+assumes instead. It is marked `[[assumevalid]]`, and the line above the marker starts with
+`/ASSUMES:` and states, in plain English, what its inputs must be.
+
+```noria
+/ASSUMES: n is not negative, and n! fits in an i32.
+[[assumevalid]] recfn factorial(n: i32) -> i32 {
+  if n <= 1 {
+    return 1;
+  }
+  return n * factorial(n - 1);
+}
+
+fn main() -> i32 {
+  return factorial(5);
+}
+```
+
+- An `[[assumevalid]]` function never returns `INVALID_INPUT`, like an `[[allvalid]]` one. It
+  cannot contain `return INVALID_INPUT;` or `?`, its caller has nothing to check, and it compiles
+  to the same code as the `[[allvalid]]` function would.
+- Exactly one `/ASSUMES: <text>` line sits on the line directly above `[[assumevalid]]`. Like
+  `/INV:`, it is not an ordinary comment: a missing, empty, or second `/ASSUMES:` line is a
+  syntax error, as is an `/ASSUMES:` line anywhere else, including above an `[[allvalid]]` or
+  unmarked function.
+- The compiler requires the line but does not read its text. Nothing checks the assumption at
+  compile time or at run time. Calling the function with an input the line rules out is the
+  caller's mistake, and the result is whatever the body computes.
+- Use `[[allvalid]]` when every input is valid, `INVALID_INPUT` when the caller should be told
+  about a bad input, and `[[assumevalid]]` only when that check costs too much.
 
 ## Tests
 
@@ -1213,8 +1251,9 @@ fn main() -> i32 {
 
 ## Comments
 
-Line comments start with `//`. A line starting with `/INV:` is not a comment: it states a test's
-invariant (see [Tests](#tests)).
+Line comments start with `//`. A line starting with `/INV:` or `/ASSUMES:` is not a comment.
+`/INV:` states a test's invariant (see [Tests](#tests)), and `/ASSUMES:` states what an
+`[[assumevalid]]` function assumes about its inputs (see [Assumed inputs](#assumed-inputs)).
 
 ```noria
 // this is a comment
