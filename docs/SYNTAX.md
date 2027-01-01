@@ -1089,6 +1089,15 @@ Time each compiler phase (lex, parse, imports, typecheck, monomorphize, ir, then
 ./build/noria build --time-phases -O2 examples/basic/factorial.noria -o build/factorial
 ```
 
+Record line numbers for debuggers and profilers with `-g`. Each instruction then carries the `.noria` file, line and column it came from, at any `-O` level. On macOS, `build -g` also writes `build/factorial.dSYM` next to the executable, which is where debuggers and profilers look for the line numbers, so keep the two together:
+
+```bash
+./build/noria build -g examples/basic/factorial.noria -o build/factorial
+lldb build/factorial -o "breakpoint set --file factorial.noria --line 5" -o run
+```
+
+`-g` records lines only. A debugger cannot show variables or types yet.
+
 Type-checking errors include source line and column information:
 
 ```text

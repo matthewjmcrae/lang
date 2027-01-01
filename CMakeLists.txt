@@ -20,6 +20,7 @@ set(NORIA_CORE_SOURCES
   src/codegen/CodegenAddExpressions.cpp
   src/codegen/CodegenBinaryExpressions.cpp
   src/codegen/CodegenBuiltins.cpp
+  src/codegen/CodegenDebugInfo.cpp
   src/codegen/CodegenExpressions.cpp
   src/codegen/CodegenMemory.cpp
   src/codegen/CodegenModule.cpp
@@ -219,6 +220,14 @@ add_executable(semantic_tables_test
 target_include_directories(semantic_tables_test PRIVATE include)
 noria_configure_executable(semantic_tables_test)
 
+add_executable(debug_info_test
+  tests/debug_info_test.cpp
+  $<TARGET_OBJECTS:noria_core>
+)
+
+target_include_directories(debug_info_test PRIVATE include)
+noria_configure_executable(debug_info_test)
+
 if(NORIA_ENABLE_SANITIZERS)
   set(NORIA_EXAMPLES_NATIVE_ASAN "1")
 else()
@@ -245,6 +254,7 @@ add_test(NAME diagnostic_location COMMAND diagnostic_location_test)
 add_test(NAME generics COMMAND generics_test)
 add_test(NAME constraints COMMAND constraints_test)
 add_test(NAME semantic_tables COMMAND semantic_tables_test)
+add_test(NAME debug_info COMMAND debug_info_test)
 add_test(
   NAME macos_leaks_classify
   COMMAND ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
@@ -270,6 +280,7 @@ set(NORIA_UNIT_TESTS
   generics
   constraints
   semantic_tables
+  debug_info
   macos_leaks_classify
   corpus_count
 )

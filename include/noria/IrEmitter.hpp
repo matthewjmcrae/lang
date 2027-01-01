@@ -25,10 +25,16 @@ namespace noria {
     void emitLabel(const std::string& name);
     void line(const std::string& text);
 
+    // Every instruction written after this call ends with `attachment`, such as ", !dbg !7".
+    // Returns the attachment it replaces, so that a scope can put it back. Empty, the default,
+    // means none. A label is not an instruction and never carries it.
+    std::string exchangeDebugAttachment(std::string attachment);
+
   private:
     std::ostringstream& out_;
     uint32_t nextTemporary_;
     uint32_t nextLabel_;
+    std::string debugAttachment_;
   };
 
 } // namespace noria

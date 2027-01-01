@@ -165,25 +165,18 @@ namespace noria::codegen_detail {
     const bool thenReturns =
         state_.generateStatements(ifStatement.thenBranch, emitter_, context_, expectedReturnType_);
     if (!thenReturns) {
-      state_.ownership_.emitDropScope(context_.scopes.back(), emitter_, context_);
+      leaveIfBlock(endLabel);
     }
     context_.scopes.pop_back();
-
-    if (!thenReturns) {
-      emitter_.emitBranch(endLabel);
-    }
 
     emitter_.emitLabel(elseLabel);
     context_.scopes.emplace_back();
     const bool elseReturns =
         state_.generateStatements(ifStatement.elseBranch, emitter_, context_, expectedReturnType_);
     if (!elseReturns) {
-      state_.ownership_.emitDropScope(context_.scopes.back(), emitter_, context_);
+      leaveIfBlock(endLabel);
     }
     context_.scopes.pop_back();
-    if (!elseReturns) {
-      emitter_.emitBranch(endLabel);
-    }
 
     if (!thenReturns || !elseReturns) {
       emitter_.emitLabel(endLabel);
@@ -192,6 +185,13 @@ namespace noria::codegen_detail {
     }
 
     returned_ = true;
+  }
+
+  void StatementEmitter::StatementVisitor::leaveIfBlock(const std::string& endLabel) {
+    // The drops at the closing brace and the jump past the `if` have no source line.
+    const ScopedDebugLocation noLine(emitter_, context_, noSourceLine, 0);
+    state_.ownership_.emitDropScope(context_.scopes.back(), emitter_, context_);
+    emitter_.emitBranch(endLabel);
   }
 
   void StatementEmitter::StatementVisitor::visit(const ast::WhileStatement& whileStatement) {
@@ -212,6 +212,8 @@ namespace noria::codegen_detail {
     const bool bodyReturns =
         state_.generateStatements(whileStatement.body, emitter_, context_, expectedReturnType_);
     if (!bodyReturns) {
+      // The drops at the closing brace have no source line. The jump back keeps the `while` line.
+      const ScopedDebugLocation noLine(emitter_, context_, noSourceLine, 0);
       state_.ownership_.emitDropScope(context_.scopes.back(), emitter_, context_);
     }
     context_.scopes.pop_back();
@@ -245,6 +247,7 @@ namespace noria::codegen_detail {
   bool StatementEmitter::generateStatement(const ast::Statement& statement, IREmitter& emitter,
                                            FunctionCodegenContext& context,
                                            Type expectedReturnType) const {
+    const ScopedDebugLocation location(emitter, context, statement.location);
     StatementVisitor visitor(*this, emitter, context, expectedReturnType);
     statement.accept(visitor);
     return visitor.returned();

@@ -1,0 +1,32 @@
+import std::mathx::{square};
+import std::sequence::{Sequence, sequence_get, sequence_new, sequence_push};
+
+fn pick<T>(first: T, second: T, use_first: bool) -> T {
+  if use_first {
+    return first;
+  }
+  return second;
+}
+
+fn collatz_steps(start: i32) -> i32 {
+  let steps: i32 = 0;
+  let n: i32 = start;
+  while n != 1 {
+    if n % 2 == 0 {
+      n = n / 2;
+    } else {
+      n = 3 * n + 1;
+    }
+    steps = steps + 1;
+  }
+  return steps;
+}
+
+fn main() -> i32 {
+  let starts: Sequence<i32, arr> = sequence_new(0);
+  sequence_push(starts, 27);
+  sequence_push(starts, square(3));
+  let start: i32 = pick(sequence_get(starts, 0), sequence_get(starts, 1), true);
+  print_int(collatz_steps(start));
+  return 0;
+}

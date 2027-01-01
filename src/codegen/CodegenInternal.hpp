@@ -51,6 +51,51 @@ namespace noria::codegen_detail {
     HashTable<std::string, std::size_t> fieldIndex;
   };
 
+  // The line number of an instruction that has no source line of its own, such as the cleanup
+  // the compiler adds at the end of a block. Debuggers step over line 0.
+  inline constexpr uint32_t noSourceLine = 0;
+
+  // Builds the LLVM debug metadata for `noria -g`: one compile unit, a DIFile per source file, a
+  // DISubprogram per emitted function and a DILocation per source position. Nodes are numbered
+  // in the order they are first needed, so the output is deterministic.
+  class DebugInfoBuilder {
+  public:
+    explicit DebugInfoBuilder(const DebugInfoOptions& options);
+
+    // Starts the debug scope of `function` and returns the id of its DISubprogram. Locations
+    // asked for afterwards belong to this function.
+    uint32_t beginFunction(const ast::Function& function);
+
+    // The id of the DILocation for a position in the current function. Pass noSourceLine for an
+    // instruction that has no source line.
+    uint32_t locationId(uint32_t line, uint32_t column);
+
+    // The module's metadata: the named nodes, then every numbered node.
+    std::string moduleMetadata() const;
+
+  private:
+    struct FileNode {
+      std::string name; // as SourceLocation::file has it
+      uint32_t id;
+    };
+
+    uint32_t addNode(std::string text);
+    uint32_t fileId(const std::string& file);
+
+    DebugInfoOptions options_;
+    // The text of node `!N` is nodes_[N].
+    std::vector<std::string> nodes_;
+    // `!llvm.dbg.cu` and `!llvm.module.flags`, which name the nodes LLVM starts from.
+    std::string namedNodes_;
+    // A program has few source files, and they are looked up once per function.
+    std::vector<FileNode> files_;
+    uint32_t compileUnitId_ = 0;
+    uint32_t subroutineTypeId_ = 0;
+    uint32_t currentSubprogramId_ = 0;
+    // The DILocations of the current function, keyed by line and column.
+    HashTable<uint64_t, uint32_t> locations_;
+  };
+
   struct ModuleCodegenContext {
     ModuleCodegenContext(const std::unordered_map<std::string, std::vector<Type>>& functionTypeArgs,
                          const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs)
@@ -61,6 +106,8 @@ namespace noria::codegen_detail {
     HashTable<std::string, StructLayout> structs;
     std::ostringstream globals;
     uint32_t nextStringGlobal = 0;
+    // Set only when debug info was asked for.
+    std::optional<DebugInfoBuilder> debugInfo;
     const std::unordered_map<std::string, std::vector<Type>>& functionSpecializationTypeArgs;
     const std::unordered_map<std::string, std::vector<Type>>& structSpecializationTypeArgs;
   };
@@ -103,6 +150,35 @@ namespace noria::codegen_detail {
     }
     throw CompileError("codegen: unknown local variable '" + name + "'");
   }
+
+  // While it is alive, every instruction the emitter writes carries one source position. The
+  // previous position comes back when it goes out of scope. Does nothing without debug info.
+  class ScopedDebugLocation {
+  public:
+    ScopedDebugLocation(IREmitter& emitter, FunctionCodegenContext& context, uint32_t line,
+                        uint32_t column) {
+      if (context.module.debugInfo) {
+        emitter_ = &emitter;
+        previous_ = emitter.exchangeDebugAttachment(
+            ", !dbg !" + std::to_string(context.module.debugInfo->locationId(line, column)));
+      }
+    }
+    ScopedDebugLocation(IREmitter& emitter, FunctionCodegenContext& context,
+                        const SourceLocation& location)
+        : ScopedDebugLocation(emitter, context, location.line, location.column) {}
+    ~ScopedDebugLocation() {
+      if (emitter_ != nullptr) {
+        emitter_->exchangeDebugAttachment(std::move(previous_));
+      }
+    }
+    ScopedDebugLocation(const ScopedDebugLocation&) = delete;
+    ScopedDebugLocation& operator=(const ScopedDebugLocation&) = delete;
+
+  private:
+    // Null when debug info is off.
+    IREmitter* emitter_ = nullptr;
+    std::string previous_;
+  };
 
   // Emits `call @callee(args...)` and returns the result temporary ("" for a void callee).
   std::string emitCall(IREmitter&, const std::string& callee, const Type& returnType,
@@ -390,6 +466,10 @@ namespace noria::codegen_detail {
       void visit(const ast::ExpressionStatement&) override;
 
     private:
+      // Ends a branch of an `if` that did not return: drops the block's locals, then jumps to
+      // `endLabel`.
+      void leaveIfBlock(const std::string& endLabel);
+
       const StatementEmitter& state_;
       IREmitter& emitter_;
       FunctionCodegenContext& context_;
@@ -414,9 +494,11 @@ namespace noria::codegen_detail {
                   const OwnershipEmitter& ownership, const StructEmitter& structs)
         : statements_(statements), memory_(memory), ownership_(ownership), structs_(structs) {}
 
+    // The last argument is null when no debug info was asked for.
     std::string generateModule(const ast::Module&,
                                const std::unordered_map<std::string, std::vector<Type>>&,
-                               const std::unordered_map<std::string, std::vector<Type>>&) const;
+                               const std::unordered_map<std::string, std::vector<Type>>&,
+                               const DebugInfoOptions*) const;
     Value emitDefaultValue(const Type&, IREmitter&, FunctionCodegenContext&) const;
     void emitDefaultStore(const Type&, const std::string&, IREmitter&,
                           FunctionCodegenContext&) const;
@@ -442,6 +524,7 @@ namespace noria {
   public:
     std::unordered_map<std::string, std::vector<Type>> functionSpecializationTypeArgs;
     std::unordered_map<std::string, std::vector<Type>> structSpecializationTypeArgs;
+    std::optional<DebugInfoOptions> debugInfo;
     codegen_detail::MemoryEmitter memory;
     codegen_detail::StructEmitter structs;
     codegen_detail::OwnershipEmitter ownership{memory, structs};
