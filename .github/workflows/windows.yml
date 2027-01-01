@@ -1,0 +1,71 @@
+name: Windows
+
+# Windows is an optional platform: this workflow is never a required check.
+# It runs nightly on main and on demand, because Windows runner minutes cost
+# about twice as much as Linux minutes.
+on:
+  schedule:
+    - cron: "30 5 * * *"
+  workflow_dispatch:
+  # TEMPORARY(#196): scheduled and manual runs only start once this file is on
+  # main, so run on the development branch until then. Removed before review.
+  push:
+    branches: [feature/196-windows-support]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+env:
+  # Passed to every cmake configure in the Justfile.
+  NORIA_CMAKE_FLAGS: -DNORIA_WARNINGS_AS_ERRORS=ON
+
+jobs:
+  windows:
+    name: Build and test (windows-latest, MinGW clang64)
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    env:
+      CMAKE_GENERATOR: Ninja
+      # The harness checks that noria works when reached through a symlink on
+      # PATH. MSYS2's ln copies by default; make it create real symlinks.
+      MSYS: winsymlinks:nativestrict
+
+    steps:
+      # .gitattributes sets text=auto, which checks text out with the platform's
+      # line ending. The shell scripts and .expected files must stay LF.
+      - name: Check out text files with LF line endings
+        shell: pwsh
+        run: |
+          git config --global core.autocrlf false
+          git config --global core.eol lf
+
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Install MSYS2 and the clang64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: CLANG64
+          update: true
+          install: diffutils
+          pacboy: clang:p llvm:p cmake:p ninja:p just:p
+
+      - name: Verify tools
+        run: |
+          uname -a
+          clang --version
+          opt --version
+          llc --version
+          just --version
+
+      - name: Run compiler test suite
+        run: NORIA_REQUIRE_LLVM_TOOLS=1 just test
