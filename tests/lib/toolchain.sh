@@ -25,3 +25,39 @@ resolve_host_clang() {
 
   resolve_tool clang
 }
+
+# Windows (MSYS2). The compiler is a native Windows program: it prints paths in
+# the D:/dir form and names executables *.exe.
+is_windows() {
+  [[ "${OSTYPE:-}" == msys* || "${OSTYPE:-}" == cygwin* ]]
+}
+
+if is_windows; then
+  EXE_SUFFIX=".exe"
+else
+  EXE_SUFFIX=""
+fi
+
+# Absolute path in the form the compiler prints, so diagnostics can be matched
+# against it: D:/dir on Windows, unchanged elsewhere.
+native_path() {
+  if is_windows; then
+    cygpath -m "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+
+is_absolute_path() {
+  [[ "$1" == /* ]] || { is_windows && [[ "$1" =~ ^[A-Za-z]:[/\\] ]]; }
+}
+
+# A directory as a PATH entry. D:/dir has a colon, which PATH cannot hold.
+path_entry() {
+  if is_windows; then
+    cygpath -u "$1"
+  else
+    printf '%s\n' "$1"
+  fi
+}
+

@@ -2,20 +2,11 @@
 set -Eeuo pipefail
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-BUILD_DIR="${BUILD_DIR:-build}"
-if [[ "${BUILD_DIR}" != /* ]]; then
-  BUILD_DIR="${ROOT_DIR}/${BUILD_DIR}"
-fi
-TEST_OUT_DIR="${BUILD_DIR}/test-output"
-NORIA="${BUILD_DIR}/noria"
-NORIA_PREFIX="${NORIA_PREFIX:-}"
-read -r -a NORIA_PREFIX_ARGS <<<"${NORIA_PREFIX}"
-NORIA_REQUIRE_LLVM_TOOLS="${NORIA_REQUIRE_LLVM_TOOLS:-0}"
 
 CURRENT_PHASE="initialization"
 CURRENT_CASE=""
 
-# Helper functions; sourcing them only defines functions.
+# Helper functions; sourcing them only defines functions (and EXE_SUFFIX).
 source "${ROOT_DIR}/tests/lib/report.sh"
 source "${ROOT_DIR}/tests/lib/toolchain.sh"
 source "${ROOT_DIR}/tests/lib/native.sh"
@@ -23,13 +14,25 @@ source "${ROOT_DIR}/tests/lib/compiler.sh"
 source "${ROOT_DIR}/tests/lib/leaks.sh"
 source "${ROOT_DIR}/tests/lib/expectations.sh"
 
+ROOT_DIR="$(native_path "${ROOT_DIR}")"
+BUILD_DIR="${BUILD_DIR:-build}"
+if ! is_absolute_path "${BUILD_DIR}"; then
+  BUILD_DIR="${ROOT_DIR}/${BUILD_DIR}"
+fi
+BUILD_DIR="$(native_path "${BUILD_DIR}")"
+TEST_OUT_DIR="${BUILD_DIR}/test-output"
+NORIA="${BUILD_DIR}/noria"
+NORIA_PREFIX="${NORIA_PREFIX:-}"
+read -r -a NORIA_PREFIX_ARGS <<<"${NORIA_PREFIX}"
+NORIA_REQUIRE_LLVM_TOOLS="${NORIA_REQUIRE_LLVM_TOOLS:-0}"
+
 trap 'report_failure "$?" "$BASH_COMMAND" "${BASH_SOURCE[0]#"${ROOT_DIR}/"}:${LINENO}"' ERR
 
 LLVM_BIN="${LLVM_BIN:-}"
 if [[ -n "${LLVM_BIN}" ]]; then
   LLVM_BIN="${LLVM_BIN%/}"
   if [[ -d "${LLVM_BIN}" ]]; then
-    export PATH="${LLVM_BIN}:${PATH}"
+    export PATH="$(path_entry "${LLVM_BIN}"):${PATH}"
   elif [[ "${NORIA_REQUIRE_LLVM_TOOLS}" != "0" ]]; then
     fail "LLVM_BIN does not name a directory: ${LLVM_BIN}"
   else
@@ -140,7 +143,7 @@ set_case "compile through a PATH symlink to the installed compiler"
 cli_symlink_bin="${TEST_OUT_DIR}/cli-symlink-bin"
 rm -rf "${cli_symlink_bin}"
 mkdir -p "${cli_symlink_bin}"
-ln -s "${cli_prefix}/bin/noria" "${cli_symlink_bin}/noria"
+ln -s "${cli_prefix}/bin/noria${EXE_SUFFIX}" "${cli_symlink_bin}/noria${EXE_SUFFIX}"
 cli_symlink_ir="${TEST_OUT_DIR}/cli-symlink-import_math.ll"
 rm -f "${cli_symlink_ir}"
 (
@@ -155,8 +158,8 @@ set_case "orphan compiler reports a stdlib error"
 cli_orphan_bin="${TEST_OUT_DIR}/cli-orphan-bin"
 rm -rf "${cli_orphan_bin}"
 mkdir -p "${cli_orphan_bin}"
-cp "${NORIA}" "${cli_orphan_bin}/noria"
-chmod +x "${cli_orphan_bin}/noria"
+cp "${NORIA}${EXE_SUFFIX}" "${cli_orphan_bin}/noria${EXE_SUFFIX}"
+chmod +x "${cli_orphan_bin}/noria${EXE_SUFFIX}"
 cli_orphan_stderr="${TEST_OUT_DIR}/cli-orphan.stderr"
 if (
   cd /
