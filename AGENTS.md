@@ -60,6 +60,7 @@ You may commit, push your branch and open a PR without asking.
 | `src/` | Compiler source. Larger stages have their own folder: `typecheck/`, `monomorphize/`, `codegen/` |
 | `stdlib/` | Standard library, written in Noria |
 | `tests/` | C++ tests and the end-to-end script `run_examples.sh` |
+| `tools/` | Developer scripts. `generate_container_models.py` writes the `examples/basic/container_model_*.noria` fixtures |
 | `examples/basic/` | Programs that must compile |
 | `examples/invalid/` | Programs that must fail semantic analysis |
 | `examples/invalid_syntax/` | Programs that must fail lexing or parsing |

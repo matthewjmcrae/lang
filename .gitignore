@@ -36,21 +36,11 @@ test-output/
 *.profraw
 *.profdata
 
-# Local planning, QA fixtures, and editor workspace state
-/tickets/
-/truth/
-/qa_programs/
-/.cursor/
-/review order
-/understanding/
-
-# Local planning records
-/*_PLAN.md
-/*_IMPLEMENTATION_LOG.md
-/OWNERSHIP_CI_HANDOFF.md
 # Which PRs the pr-reviewer agent has reviewed (docs/agents/PR_REVIEWER.md)
 /PR_REVIEW_STATE.tsv
 /tests/fuzz/
+
+# Sketches of features that aren't implemented yet: kept locally, not in the repo
 /examples/future/
 
 # IR baseline is committed on purpose (see tests/ir_baseline.sh)

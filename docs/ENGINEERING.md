@@ -301,7 +301,7 @@ The validation corpus includes 277 accepted programs and 175 negative programs (
 - safety-sensitive programs are rerun through optimized native builds
 - ADT operations are exercised across every supported implementation tag
 - container leak programs cover every supported Sequence/Dictionary/Set backing tag plus representative scalar layouts, mixed key/value widths, heap-over-Sequence, `[T]`, and heap-allocated strings created by concatenation
-- checked-in reference-model fixtures (`container_model_*.noria`) replay 300 deterministic operations against Python oracles for Sequence, Dictionary, Set, and heap
+- checked-in reference-model fixtures (`container_model_*.noria`) replay 300 deterministic operations against Python oracles for Sequence, Dictionary, Set, and heap; `tools/generate_container_models.py` writes them, and its `--check` mode verifies the checked-in files match
 - a named high-risk `-O2` manifest re-runs ownership and container programs after optimization
 - `noria --help` and stdlib discovery are checked when the compiler is invoked through `PATH` and after `cmake --install`
 
