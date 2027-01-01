@@ -159,7 +159,7 @@ namespace noria::runtime {
       "}\n\n"
       // parse_int: an optional '-' and then one or more decimal digits. The magnitude is kept
       // in an i64 and checked after every digit, so text of any length cannot wrap it.
-      "define { i1, i32 } @noria_parse_int(ptr %text) {\n"
+      "define { i1, i32 } @__noria.rt.parse_int(ptr %text) {\n"
       "entry:\n"
       "  %first = load i8, ptr %text\n"
       "  %negative = icmp eq i8 %first, 45\n"
