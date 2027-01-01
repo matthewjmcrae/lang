@@ -40,7 +40,7 @@ Read all of `docs/SYNTAX.md` before you write anything. Then read 3 to 5 program
 
 Check your program against this list before you run it:
 
-- Not supported at all: `for`, `break`, `continue`, global variables, `i64` or unsigned types, `1e3` float literals, `import ... as`, glob imports.
+- Not supported at all: global variables, `i64` or unsigned types, `1e3` float literals, `import ... as`, glob imports.
 - `main` must be exactly `fn main() -> i32`.
 - Every path that can reach the end of a function needs an explicit `return`. A `void` function must end with `return;`.
 - A statement on its own must be a call to a `void` function. `sequence_pop(s);` is invalid because `sequence_pop` returns a value. Write `let x: i32 = sequence_pop(s);` instead.
