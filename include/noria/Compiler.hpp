@@ -37,6 +37,10 @@ namespace noria {
     bool useProcessCache = true;
     bool frontierOnlySpecialization = true;
 
+    // Write line-number debug info into the IR (`noria -g`): which source file, line and column
+    // each instruction came from. Off by default, and the IR is then unchanged.
+    bool debugInfo = false;
+
     // When set, compileSource appends the time of each phase it runs (lex, parse, imports,
     // typecheck, monomorphize, ir). Not owned; null (the default) records nothing.
     PhaseTimings* phaseTimings = nullptr;
