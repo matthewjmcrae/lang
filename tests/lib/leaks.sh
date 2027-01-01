@@ -59,12 +59,12 @@ run_leak_check() {
   valgrind)
     link_ir "${llvm_ir}" "${executable}"
     valgrind --leak-check=full --show-leak-kinds=definite --error-exitcode=1 \
-      "${executable}" >/dev/null
+      "${executable}" <"${NORIA_TEST_STDIN}" >/dev/null
     ;;
   asan)
     # Force ASan instrumentation of generated IR (do not rely on the runtime alone).
     link_ir "${llvm_ir}" "${executable}" 1
-    ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 "${executable}" >/dev/null
+    ASAN_OPTIONS=detect_leaks=1:halt_on_error=1 "${executable}" <"${NORIA_TEST_STDIN}" >/dev/null
     ;;
   leaks)
     link_ir "${llvm_ir}" "${executable}"
@@ -90,7 +90,7 @@ EOF
     # Capture status immediately; never read $? after `!`.
     local status=0
     MallocStackLogging=1 /usr/bin/leaks --atExit -- "${executable}" \
-      >"${report}" 2>&1 || status=$?
+      <"${NORIA_TEST_STDIN}" >"${report}" 2>&1 || status=$?
     local classification
     classification="$("${MACOS_LEAKS_CLASSIFY}" "${status}" "${report}")"
     case "${classification}" in

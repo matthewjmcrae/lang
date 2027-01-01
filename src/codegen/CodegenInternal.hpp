@@ -214,6 +214,12 @@ namespace noria::codegen_detail {
                          const ExpressionEmitter&) const;
     Value emitLenBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                          const ExpressionEmitter&) const;
+    Value emitReadCharBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
+                              const ExpressionEmitter&) const;
+    Value emitReadLineBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
+                              const ExpressionEmitter&) const;
+    Value emitInputDoneBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
+                               const ExpressionEmitter&) const;
     Value emitRtAllocBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,
                              const ExpressionEmitter&) const;
     Value emitRtReallocBuiltin(const ast::CallExpression&, IREmitter&, FunctionCodegenContext&,

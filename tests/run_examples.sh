@@ -686,6 +686,29 @@ grep -Fq "call i32 (ptr, ...) @printf(" "${TEST_OUT_DIR}/float_output.ll"
 grep -Fq "@.fmt.float = private unnamed_addr constant [3 x i8] c\"%g\\00\"" \
   "${TEST_OUT_DIR}/float_output.ll"
 
+phase "stdin acceptance programs"
+# Lines: an empty line, a line long enough to grow the buffer, and a last line with no newline.
+run_native_stdin_test "${ROOT_DIR}/examples/basic/stdin_lines.noria" \
+  "${ROOT_DIR}/examples/basic/stdin_lines.stdin" \
+  "${ROOT_DIR}/examples/basic/stdin_lines.expected"
+# Empty input: input_done() is true before anything is read.
+run_native_stdin_test "${ROOT_DIR}/examples/basic/stdin_lines.noria" /dev/null \
+  "${ROOT_DIR}/tests/fixtures/stdin/empty.expected"
+# Bytes: values above 127, a NUL, and the one byte of lookahead shared with read_line.
+run_native_stdin_test "${ROOT_DIR}/examples/basic/stdin_chars.noria" \
+  "${ROOT_DIR}/examples/basic/stdin_chars.stdin" \
+  "${ROOT_DIR}/examples/basic/stdin_chars.expected"
+# A str cannot hold a NUL byte, so read_line traps instead of cutting the line short.
+NORIA_TEST_STDIN="${ROOT_DIR}/tests/fixtures/stdin/nul_in_line.stdin" \
+  run_native_failure_test "${ROOT_DIR}/examples/basic/stdin_lines.noria" 70 \
+  "read_line: NUL byte in input"
+# The trap prints the message bytes and nothing else, so the message must end its own line.
+if [[ -n "$(tail -c 1 "${TEST_OUT_DIR}/stdin_lines.runtime.stderr")" ]]; then
+  fail "read_line's NUL trap message does not end with a newline"
+fi
+NORIA_TEST_STDIN="${ROOT_DIR}/examples/basic/stdin_lines.stdin" \
+  run_leak_check "${ROOT_DIR}/examples/basic/stdin_lines.noria"
+
 phase "phase 3 string length acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/string_length.noria" \
   "${ROOT_DIR}/examples/basic/string_length.expected"

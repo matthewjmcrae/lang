@@ -128,12 +128,17 @@ asan_run_env() {
   fi
 }
 
+# Programs can read stdin, so every launch names its input. The default is empty input, which
+# keeps a test run from ever waiting on the terminal. A case that needs input sets
+# NORIA_TEST_STDIN for one call: `NORIA_TEST_STDIN=file run_leak_check ...`.
+NORIA_TEST_STDIN="${NORIA_TEST_STDIN:-/dev/null}"
+
 run_linked_executable() {
   local executable="$1"
   shift
   if [[ "${NORIA_NATIVE_ASAN}" != "0" ]]; then
-    ASAN_OPTIONS="$(asan_run_env)" "${executable}" "$@"
+    ASAN_OPTIONS="$(asan_run_env)" "${executable}" "$@" <"${NORIA_TEST_STDIN}"
   else
-    "${executable}" "$@"
+    "${executable}" "$@" <"${NORIA_TEST_STDIN}"
   fi
 }

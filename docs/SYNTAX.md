@@ -985,6 +985,9 @@ Noria provides a small set of builtin functions:
 | `sqrt` | 1 | `f64` | `f64` |
 | `pow` | 2 | `f64`, `f64` | `f64` |
 | `len` | 1 | `str` or array | `i32` |
+| `read_char` | 0 | ,  | `i32` |
+| `read_line` | 0 | ,  | `str` |
+| `input_done` | 0 | ,  | `bool` |
 
 Builtin names are reserved. Declaring a user function whose name matches a builtin
 (`print`, `print_int`, `len`, and the rest of the table) is a type error at the
@@ -992,6 +995,8 @@ Builtin names are reserved. Declaring a user function whose name matches a built
 them.
 
 `print`, `print_int`, `print_float`, and `print_char` write to stdout without a trailing newline. `println()` is the only builtin that writes a newline.
+
+`read_char`, `read_line` and `input_done` read from stdin (see [Input](#input)).
 
 Example:
 
@@ -1011,6 +1016,46 @@ fn main() -> i32 {
   return 0;
 }
 ```
+
+## Input
+
+A program reads standard input with three builtins:
+
+| Call | Result |
+|------|--------|
+| `read_line()` | The next line as a `str`, without its newline. `""` once stdin has ended. |
+| `read_char()` | The next byte as an `i32` from 0 to 255. `-1` once stdin has ended. |
+| `input_done()` | `true` when stdin has nothing left to read. |
+
+```noria
+fn main() -> i32 {
+  let count: i32 = 0;
+  while !input_done() {
+    let line: str = read_line();
+    count = count + 1;
+    print_int(count);
+    print(": ");
+    print(line);
+    println();
+  }
+  return 0;
+}
+```
+
+- An empty line and the end of stdin both make `read_line()` return `""`. Use `input_done()` to
+  tell them apart.
+- A last line with no newline is returned like any other line.
+- `read_line()` removes the `\n` only. A `\r` before it stays in the string.
+- A line has no length limit.
+- A `str` cannot hold a NUL byte, so `read_line()` traps (exit status 70) on a line that contains
+  one. `read_char()` returns it as `0`.
+- `read_char()` and `read_line()` can be mixed. Each continues where the last read stopped.
+- `input_done()` has to look one byte ahead, so on a terminal it waits until something is typed
+  or stdin is closed.
+- Once stdin has ended, every later read reports the end again.
+
+Each `read_line()` result is a new owned string, released like a string from `+` (see
+[Ownership](#ownership)).
 
 ## Expression Statements
 
