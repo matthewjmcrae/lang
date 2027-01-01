@@ -99,7 +99,15 @@ noria_configure_executable(noria)
 # so link it into the build tree: a build folder outside the repo then finds the
 # in-tree stdlib the same way <repo>/build does.
 if(NOT CMAKE_BINARY_DIR STREQUAL CMAKE_SOURCE_DIR)
-  file(CREATE_LINK ${CMAKE_SOURCE_DIR}/stdlib ${CMAKE_BINARY_DIR}/stdlib SYMBOLIC)
+  file(CREATE_LINK ${CMAKE_SOURCE_DIR}/stdlib ${CMAKE_BINARY_DIR}/stdlib
+       RESULT NORIA_STDLIB_LINK_RESULT SYMBOLIC)
+  # Windows creates symlinks only with Developer Mode or admin rights. Without
+  # them, copy the stdlib instead; the copy is refreshed each time CMake configures.
+  if(NOT NORIA_STDLIB_LINK_RESULT EQUAL 0)
+    message(WARNING "Could not link ${CMAKE_BINARY_DIR}/stdlib (${NORIA_STDLIB_LINK_RESULT}); "
+                    "copying it instead. Re-run CMake after editing stdlib/.")
+    file(COPY ${CMAKE_SOURCE_DIR}/stdlib DESTINATION ${CMAKE_BINARY_DIR})
+  endif()
 endif()
 
 include(GNUInstallDirs)
@@ -225,12 +233,15 @@ else()
   set(NORIA_EXAMPLES_NATIVE_ASAN "0")
 endif()
 
+# The shell tests run through bash because CTest on Windows cannot launch a .sh file.
+find_program(NORIA_BASH bash REQUIRED)
+
 add_test(
   NAME examples
   COMMAND ${CMAKE_COMMAND} -E env
           "BUILD_DIR=${CMAKE_BINARY_DIR}"
           "NORIA_NATIVE_ASAN=${NORIA_EXAMPLES_NATIVE_ASAN}"
-          ${CMAKE_SOURCE_DIR}/tests/run_examples.sh
+          ${NORIA_BASH} ${CMAKE_SOURCE_DIR}/tests/run_examples.sh
 )
 add_test(NAME type_representation COMMAND type_representation_test)
 add_test(NAME builtin_registry COMMAND builtin_registry_test)
@@ -247,11 +258,11 @@ add_test(NAME constraints COMMAND constraints_test)
 add_test(NAME semantic_tables COMMAND semantic_tables_test)
 add_test(
   NAME macos_leaks_classify
-  COMMAND ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
+  COMMAND ${NORIA_BASH} ${CMAKE_SOURCE_DIR}/tests/macos_leaks_classify_test.sh
 )
 add_test(
   NAME corpus_count
-  COMMAND ${CMAKE_SOURCE_DIR}/tests/corpus_count_check.sh
+  COMMAND ${NORIA_BASH} ${CMAKE_SOURCE_DIR}/tests/corpus_count_check.sh
 )
 
 set_tests_properties(examples PROPERTIES LABELS "e2e" TIMEOUT 1200)
