@@ -720,6 +720,15 @@ fn main() -> i32 {
                             "fn main() -> i32 { return 99999999999999999999; }",
                             "1:27: integer literal out of i32 range",
                             "a literal too large for the parser reads like any out-of-range one");
+  // The lexer shows a byte by value when printing it would show nothing or invalid text.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { return 0;\x01 }",
+                            "1:29: lexer: unexpected control character (byte 0x01)",
+                            "a control byte is shown by value");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { print(\"a\\ b\"); return 0; }",
+                            "1:29: lexer: unknown escape sequence; string literals support \\n, "
+                            "\\t, \\\" and \\\\",
+                            "an escape of an unprintable character lists the valid escapes");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",

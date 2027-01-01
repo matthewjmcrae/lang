@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/string_unknown_escape.noria:2:15: lexer: unknown escape sequence '\r'; string literals support \n, \t, \" and \\

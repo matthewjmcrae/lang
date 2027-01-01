@@ -443,6 +443,14 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "7:1: unterminated function body"
       ;;
+    non_ascii_character.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:9: lexer: unexpected non-ASCII character (byte 0xE2); only string literals and comments may contain non-ASCII text"
+      ;;
+    string_unknown_escape.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:15: lexer: unknown escape sequence '.r'; string literals support"
+      ;;
     unknown_character.noria)
       expect_compile_failure_contains "${source}" \
         "2:12: lexer: unexpected character '@'"
