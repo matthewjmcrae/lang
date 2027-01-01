@@ -1,1 +1,1 @@
-noria: error: examples/invalid/f64_i32_mismatch.noria:2:16: typecheck: cannot initialize 'x' of type f64 with i32
+noria: error: examples/invalid/f64_i32_mismatch.noria:2:16: typecheck: cannot initialize 'x': expected f64, got i32

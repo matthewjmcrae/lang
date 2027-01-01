@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_result_struct_mismatch.noria:10:22: typecheck: expected box<bool>, got box<i32>

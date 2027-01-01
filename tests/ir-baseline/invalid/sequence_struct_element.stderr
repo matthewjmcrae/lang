@@ -1,1 +1,1 @@
-noria: error: std::internal::rt:81:3: typecheck: __rt_drop requires a scalar element type, got point
+noria: error: std::internal::rt:81:3: typecheck: elements of a Sequence, Dictionary or Set must be i32, f64, bool or str, got point

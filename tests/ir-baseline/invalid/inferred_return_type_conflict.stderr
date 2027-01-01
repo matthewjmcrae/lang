@@ -1,1 +1,1 @@
-noria: error: examples/invalid/inferred_return_type_conflict.noria:5:10: typecheck: return type bool does not match expected i32
+noria: error: examples/invalid/inferred_return_type_conflict.noria:5:10: typecheck: function 'value' must return one type: expected i32 from an earlier return, got bool

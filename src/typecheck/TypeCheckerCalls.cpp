@@ -18,6 +18,30 @@ namespace noria {
 
   using namespace typecheck_detail;
 
+  namespace {
+
+    bool mentionsTypeParam(const Type& type, std::string_view name) {
+      if (type.kind() == TypeKind::TypeParam) {
+        return type.typeParameterName() == name;
+      }
+      if (type.kind() == TypeKind::Array) {
+        return mentionsTypeParam(type.elementType(), name);
+      }
+      if (type.kind() != TypeKind::Struct) {
+        return false;
+      }
+      return std::any_of(type.typeArguments().begin(), type.typeArguments().end(),
+                         [&](const Type& typeArg) { return mentionsTypeParam(typeArg, name); });
+    }
+
+    // Containers are the only callers of the element builtins, so the message names them.
+    std::string containerElementError(std::string_view elementName) {
+      return "elements of a Sequence, Dictionary or Set must be i32, f64, bool or str, got " +
+             std::string(elementName);
+    }
+
+  } // namespace
+
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CallExpression& call) {
     if (const BuiltinSignature* descriptor = lookupBuiltin(call.callee)) {
       result_ = state_.calls_.checkBuiltinCall(state_, call, *descriptor);
@@ -67,7 +91,7 @@ namespace noria {
       if (!relations_.isAssignable(expected, actual)) {
         std::ostringstream out;
         out << "argument " << (index + 1) << " of '" << call.callee << "' expects "
-            << expected.name() << ", got " << actual.name();
+            << relations_.displayName(expected) << ", got " << relations_.displayName(actual);
         throw CompileError(formatDiagnostic(call.arguments[index]->location,
                                             DiagnosticStage::TypeCheck, out.str()));
       }
@@ -152,9 +176,13 @@ namespace noria {
     for (const auto& typeParam : signature.typeParams) {
       const auto bound = bindings.find(typeParam.name);
       if (bound == bindings.end()) {
-        throw CompileError(
-            formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                             "cannot infer type parameter '" + typeParam.name + "'"));
+        std::string message =
+            "cannot infer type parameter '" + typeParam.name + "' of '" + call.callee + "'";
+        // A declared type for the result binds the parameter only if the return type mentions it.
+        if (mentionsTypeParam(*signature.returnType, typeParam.name)) {
+          message += "; store the result in a variable with a declared type";
+        }
+        throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, message));
       }
       typeArgs.push_back(bound->second);
     }
@@ -217,16 +245,16 @@ namespace noria {
     if (actual == Type::str() || actual.kind() == TypeKind::Array)
       return Type::i32();
 
-    throw CompileError(formatDiagnostic(call.arguments[0]->location, DiagnosticStage::TypeCheck,
-                                        "len expects str or array, got " + actual.name()));
+    throw CompileError(
+        formatDiagnostic(call.arguments[0]->location, DiagnosticStage::TypeCheck,
+                         "len expects str or array, got " + relations_.displayName(actual)));
   }
 
   Type CallChecker::checkRtSizeofBuiltin(const ast::CallExpression& call) const {
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_sizeof requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     return Type::i32();
   }
@@ -265,9 +293,8 @@ namespace noria {
     // Runtime load/store builtins use the enclosing specialization as their element witness.
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_load requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     return witness;
   }
@@ -290,9 +317,8 @@ namespace noria {
 
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_store requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     if (value != witness) {
       throw CompileError(
@@ -319,9 +345,8 @@ namespace noria {
 
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_drop requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     return Type::voidType();
   }
@@ -336,7 +361,8 @@ namespace noria {
       throw CompileError(formatDiagnostic(
           call.location, DiagnosticStage::TypeCheck,
           formatBuiltinAllArgumentsMismatch(descriptor.name, descriptor.parameters[0],
-                                            firstType.name(), secondType.name())));
+                                            relations_.displayName(firstType),
+                                            relations_.displayName(secondType))));
     }
     return builtinTypeFromKind(descriptor.returnKind);
   }
@@ -352,10 +378,10 @@ namespace noria {
       }
       const Type expected = builtinTypeFromKind(expectedKind);
       if (actual != expected) {
-        throw CompileError(
-            formatDiagnostic(call.arguments[index]->location, DiagnosticStage::TypeCheck,
-                             formatBuiltinPerArgumentMismatch(
-                                 descriptor.name, descriptor.parameters[index], actual.name())));
+        throw CompileError(formatDiagnostic(
+            call.arguments[index]->location, DiagnosticStage::TypeCheck,
+            formatBuiltinPerArgumentMismatch(descriptor.name, descriptor.parameters[index],
+                                             relations_.displayName(actual))));
       }
     }
 
@@ -473,9 +499,11 @@ namespace noria {
     if (allTypeParamsSubstituted(returnType, substitution)) {
       const Type specializedReturn = substituteSpecializationType(returnType, substitution);
       if (!relations_.isAssignable(*expectedType, specializedReturn)) {
+        // The specialized return may not be registered yet, so print the unmangled substitution.
         throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                            "expected " + expectedType->name() + ", got " +
-                                                specializedReturn.name()));
+                                            "expected " + relations_.displayName(*expectedType) +
+                                                ", got " +
+                                                substitute(returnType, substitution).name()));
       }
       return;
     }

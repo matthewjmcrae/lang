@@ -11,6 +11,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -144,7 +145,7 @@ namespace noria {
                              "generic struct '" + type.structName() + "' requires type arguments"));
       }
       throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "unknown type '" + type.name() + "'"));
+                                          "unknown type '" + displayName(type) + "'"));
     }
   }
 
@@ -174,7 +175,7 @@ namespace noria {
     if (!isAssignable(expected, actual)) {
       throw CompileError(
           formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+                           "expected " + displayName(expected) + ", got " + displayName(actual)));
     }
   }
 
@@ -189,10 +190,10 @@ namespace noria {
     }
 
     if (existing->second != actual) {
-      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "conflicting types " + existing->second.name() + " and " +
-                                              actual.name() + " for type parameter '" +
-                                              expected.typeParameterName() + "'"));
+      throw CompileError(formatDiagnostic(
+          location, DiagnosticStage::TypeCheck,
+          "conflicting types for type parameter '" + expected.typeParameterName() + "': expected " +
+              displayName(existing->second) + ", got " + displayName(actual)));
     }
   }
 
@@ -203,7 +204,7 @@ namespace noria {
     if (actual.kind() != TypeKind::Array) {
       throw CompileError(
           formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+                           "expected " + displayName(expected) + ", got " + displayName(actual)));
     }
     unifyTypes(expected.elementType(), actual.elementType(), bindings, location);
   }
@@ -212,9 +213,11 @@ namespace noria {
                                                            SourceLocation location) const {
     if (actual.kind() != TypeKind::ImplTag ||
         expected.implementationTagValue() != actual.implementationTagValue()) {
-      throw CompileError(
-          formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+      const std::string actualName =
+          actual.kind() == TypeKind::ImplTag ? "'" + actual.name() + "'" : displayName(actual);
+      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                                          "expected implementation tag '" + expected.name() +
+                                              "', got " + actualName));
     }
   }
 
@@ -235,13 +238,17 @@ namespace noria {
     return Type::structType(std::string(templateNameOf(type.structName())), specialization->second);
   }
 
+  std::string TypeRelations::displayName(const Type& type) const {
+    return canonicalStructType(type).name();
+  }
+
   void TypeRelations::unifyStructTypes(
       const Type& expected, const Type& actual, std::unordered_map<std::string, Type>& bindings,
       SourceLocation location) const {
     if (actual.kind() != TypeKind::Struct) {
       throw CompileError(
           formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + expected.name() + ", got " + actual.name()));
+                           "expected " + displayName(expected) + ", got " + displayName(actual)));
     }
 
     const Type expectedStruct = canonicalStructType(expected);
@@ -261,7 +268,7 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                         "expected " + expected.name() + ", got " + actual.name()));
+                         "expected " + displayName(expected) + ", got " + displayName(actual)));
   }
 
   void TypeRelations::checkSpecializationConstraints(
@@ -296,12 +303,28 @@ namespace noria {
         continue;
       }
 
-      std::ostringstream out;
-      out << "implementation tag '" << implementationTagName(*tag) << "' requires '"
-          << operationName(operation) << "' for key type " << keyType->name();
-      if (operation == RequiredOperation::Hash) {
-        out << "; V2 hashes i32, bool, str";
+      // List the key types that do support the operation, such as "(i32, bool or str)".
+      std::string supported;
+      if (const RequiredOperationInfo* info = requiredOperationInfo(operation)) {
+        const std::vector<TypeKind>& kinds = info->supportedTypeKinds;
+        for (size_t kindIndex{}; kindIndex < kinds.size(); ++kindIndex) {
+          if (kindIndex != 0) {
+            supported += kindIndex + 1 == kinds.size() ? " or " : ", ";
+          }
+          if (const TypeKindInfo* kindInfo = typeKindInfo(kinds[kindIndex])) {
+            supported += kindInfo->displayName;
+          }
+        }
       }
+
+      std::ostringstream out;
+      out << "implementation tag '" << implementationTagName(*tag) << "' requires a ";
+      if (operation == RequiredOperation::Hash) {
+        out << "hashable key type";
+      } else {
+        out << "key type that supports '" << operationName(operation) << "'";
+      }
+      out << " (" << supported << "), got " << displayName(*keyType);
       throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck, out.str()));
     }
   }

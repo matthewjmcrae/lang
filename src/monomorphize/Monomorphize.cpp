@@ -103,7 +103,9 @@ namespace noria::monomorphize_detail {
 
   [[noreturn]] void throwExpansionLimit(SourceLocation location) {
     throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                        "specialization expansion limit exceeded"));
+                                        "too many generic specializations; check for a generic "
+                                        "function that calls itself with a different type each "
+                                        "time"));
   }
 
   void ensureExpansionLimit(std::size_t totalSpecializations,

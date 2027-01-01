@@ -1,1 +1,1 @@
-noria: error: examples/invalid/set_index_assign.noria:5:7: typecheck: set index is not assignable
+noria: error: examples/invalid/set_index_assign.noria:5:7: typecheck: set index is not assignable because it only tests membership; use set_insert to add an element

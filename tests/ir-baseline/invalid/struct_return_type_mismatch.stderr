@@ -1,1 +1,1 @@
-noria: error: examples/invalid/struct_return_type_mismatch.noria:7:10: typecheck: return type i32 does not match expected point
+noria: error: examples/invalid/struct_return_type_mismatch.noria:7:10: typecheck: function 'bad' must return point, got i32

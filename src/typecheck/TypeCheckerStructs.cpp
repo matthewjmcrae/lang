@@ -114,9 +114,10 @@ namespace noria {
     for (const auto& typeParam : templated.typeParams) {
       const auto bound = bindings.find(typeParam.name);
       if (bound == bindings.end()) {
-        throw CompileError(
-            formatDiagnostic(literal.location, DiagnosticStage::TypeCheck,
-                             "cannot infer type parameter '" + typeParam.name + "'"));
+        throw CompileError(formatDiagnostic(literal.location, DiagnosticStage::TypeCheck,
+                                            "cannot infer type parameter '" + typeParam.name +
+                                                "' of struct '" + literal.structName +
+                                                "'; write the type arguments in the literal"));
       }
       typeArgs.push_back(bound->second);
     }
@@ -171,10 +172,11 @@ namespace noria {
       }
 
       if (!relations_.isAssignable(expectedField.type, actual->second)) {
-        throw CompileError(formatDiagnostic(
-            literal.location, DiagnosticStage::TypeCheck,
-            "field '" + expectedField.name + "' of '" + literal.structName + "' expects " +
-                expectedField.type.name() + ", got " + actual->second.name()));
+        throw CompileError(formatDiagnostic(literal.location, DiagnosticStage::TypeCheck,
+                                            "field '" + expectedField.name + "' of '" +
+                                                literal.structName + "' expects " +
+                                                relations_.displayName(expectedField.type) +
+                                                ", got " + relations_.displayName(actual->second)));
       }
     }
   }
@@ -248,7 +250,10 @@ namespace noria {
       stack.push_back(&name);
       if (stack.size() > environment().structs.size()) {
         throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                            "struct '" + structName + "' has infinite size"));
+                                            "struct '" + structName +
+                                                "' has infinite size: its fields contain a struct "
+                                                "that contains itself; recursive structs are not "
+                                                "supported"));
       }
 
       const StructInfo& info = environment().structs.at(name);
@@ -256,8 +261,12 @@ namespace noria {
         if (field.type.kind() == TypeKind::Struct) {
           for (const std::string* seen : stack) {
             if (*seen == field.type.structName()) {
-              throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                                  "struct '" + structName + "' has infinite size"));
+              throw CompileError(
+                  formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                                   "struct '" + structName +
+                                       "' has infinite size: its fields contain a struct "
+                                       "that contains itself; recursive structs are not "
+                                       "supported"));
             }
           }
           visitStructRef(visitStructRef, field.type.structName());

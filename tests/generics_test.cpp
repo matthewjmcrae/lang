@@ -464,8 +464,10 @@ fn main() -> i32 { return grow(1); }
   try {
     noria::compileSource(growingTypeSource, noria::StopAfter::Ir);
   } catch (const noria::CompileError& error) {
-    growingLimitDetected =
-        std::string(error.what()).find("specialization expansion limit exceeded") != std::string::npos;
+    growingLimitDetected = std::string(error.what())
+                               .find("too many generic specializations; check for a generic "
+                                     "function that calls itself with a different type each "
+                                     "time") != std::string::npos;
   }
   expect(growingLimitDetected, "growing specialization chain hits expansion limit");
 

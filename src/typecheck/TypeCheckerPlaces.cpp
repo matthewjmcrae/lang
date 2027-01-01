@@ -26,7 +26,9 @@ namespace noria {
 
     [[noreturn]] void invalidAssignmentTarget(SourceLocation location) {
       throw CompileError(
-          formatDiagnostic(location, DiagnosticStage::TypeCheck, "invalid assignment target"));
+          formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                           "invalid assignment target; only a variable, or a field or element "
+                           "of a variable, can be assigned"));
     }
 
     const ast::IdentifierExpression* assignmentPlaceRoot(const ast::Expression& expression) {
@@ -45,12 +47,26 @@ namespace noria {
       return dynamic_cast<const ast::IdentifierExpression*>(current);
     }
 
+    // The place as written, such as `h.items[...]`, for diagnostics.
+    std::string placeText(const ast::Expression& expression) {
+      if (const auto* identifier = dynamic_cast<const ast::IdentifierExpression*>(&expression)) {
+        return identifier->name;
+      }
+      if (const auto* fieldAccess = dynamic_cast<const ast::FieldAccessExpression*>(&expression)) {
+        return placeText(*fieldAccess->base) + "." + fieldAccess->fieldName;
+      }
+      if (const auto* index = dynamic_cast<const ast::IndexExpression*>(&expression)) {
+        return placeText(*index->base) + "[...]";
+      }
+      return "...";
+    }
+
   } // namespace
 
   PlaceChecker::PlaceVisitor::PlaceVisitor(PlaceChecker& state) : state_(state) {}
 
   void PlaceChecker::PlaceVisitor::visit(const ast::IdentifierExpression& identifier) {
-    name_ = identifier.name;
+    name_ = "'" + identifier.name + "'";
     type_ = state_.lookupLocal(identifier.name, identifier.location);
   }
 
@@ -95,13 +111,14 @@ namespace noria {
 
     if (baseType.kind() == TypeKind::Array) {
       if (indexType != Type::i32()) {
-        throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
-                                            "index requires i32 index, got " + indexType.name()));
+        throw CompileError(
+            formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
+                             "index requires i32 index, got " + state_.displayName(indexType)));
       }
       type_ = baseType.elementType();
 
-      if (const auto* identifier = assignmentPlaceRoot(index)) {
-        name_ = identifier->name;
+      if (assignmentPlaceRoot(index) != nullptr) {
+        name_ = "an element of '" + placeText(*index.base) + "'";
         return;
       }
       invalidAssignmentTarget(index.location);
@@ -114,13 +131,15 @@ namespace noria {
         if (!state_.isAssignable(expected, indexType)) {
           throw CompileError(formatDiagnostic(index.index->location, DiagnosticStage::TypeCheck,
                                               std::string(name) + " index expects " +
-                                                  expected.name() + ", got " + indexType.name()));
+                                                  state_.displayName(expected) + ", got " +
+                                                  state_.displayName(indexType)));
         }
       };
 
       if (*container == StandardContainer::Set) {
         throw CompileError(formatDiagnostic(index.location, DiagnosticStage::TypeCheck,
-                                            "set index is not assignable"));
+                                            "set index is not assignable because it only tests "
+                                            "membership; use set_insert to add an element"));
       }
 
       if (*container == StandardContainer::Sequence) {
@@ -136,8 +155,8 @@ namespace noria {
       }
 
       index.standardContainer = std::make_pair(*container, canonical);
-      if (const auto* identifier = assignmentPlaceRoot(index)) {
-        name_ = identifier->name;
+      if (assignmentPlaceRoot(index) != nullptr) {
+        name_ = "an element of '" + placeText(*index.base) + "'";
         return;
       }
       invalidAssignmentTarget(index.location);
@@ -145,8 +164,8 @@ namespace noria {
 
     throw CompileError(
         formatDiagnostic(index.base->location, DiagnosticStage::TypeCheck,
-                         "index requires str, array, Sequence, Dictionary, or Set base, got " +
-                             baseType.name()));
+                         "indexing requires a str, array, Sequence, Dictionary, or Set, got " +
+                             state_.displayName(baseType)));
   }
 
   void PlaceChecker::PlaceVisitor::visit(const ast::FieldAccessExpression& access) {
@@ -154,22 +173,22 @@ namespace noria {
     if (baseType.kind() != TypeKind::Struct) {
       throw CompileError(
           formatDiagnostic(access.base->location, DiagnosticStage::TypeCheck,
-                           "field access requires struct base, got " + baseType.name()));
+                           "field access requires a struct, got " + state_.displayName(baseType)));
     }
 
     const StructInfo structInfo = state_.resolveStructInfo(baseType, access.location);
     const auto fieldIndex = structInfo.fieldIndex.find(access.fieldName);
     if (fieldIndex == structInfo.fieldIndex.end()) {
       throw CompileError(formatDiagnostic(access.location, DiagnosticStage::TypeCheck,
-                                          "struct '" + baseType.structName() + "' has no field '" +
-                                              access.fieldName + "'"));
+                                          "struct '" + state_.displayName(baseType) +
+                                              "' has no field '" + access.fieldName + "'"));
     }
 
     const StructFieldInfo& fieldInfo = structInfo.fields[fieldIndex->second];
     state_.requireFieldVisible(baseType.structName(), fieldInfo, access.location);
 
-    if (const auto* identifier = assignmentPlaceRoot(*access.base)) {
-      name_ = identifier->name + "." + access.fieldName;
+    if (assignmentPlaceRoot(*access.base) != nullptr) {
+      name_ = "'" + placeText(access) + "'";
       type_ = fieldInfo.type;
       return;
     }

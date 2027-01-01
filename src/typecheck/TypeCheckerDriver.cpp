@@ -137,19 +137,27 @@ namespace noria {
       return;
     }
 
+    // The function has no `-> Type`, so the first return decided its type; say so rather than
+    // describe a declaration the user did not write.
+    const std::string& functionName = session().currentFunctionName;
     if (*result.type == Type::voidType() && type != Type::voidType()) {
       throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "void function cannot return a value"));
+                                          "function '" + functionName +
+                                              "' returns a value here but nothing at an earlier "
+                                              "'return;'"));
     }
     if (*result.type != Type::voidType() && type == Type::voidType()) {
-      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "non-void function must return a value"));
+      throw CompileError(
+          formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                           "function '" + functionName + "' returns nothing here but " +
+                               relations_.displayName(*result.type) + " at an earlier return"));
     }
     if (!relations_.isAssignable(*result.type, type) || !relations_.isAssignable(type, *result.type)) {
-      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                                          "return type " + type.name() +
-                                              " does not match expected " +
-                                              result.type->name()));
+      throw CompileError(
+          formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                           "function '" + functionName + "' must return one type: expected " +
+                               relations_.displayName(*result.type) +
+                               " from an earlier return, got " + relations_.displayName(type)));
     }
   }
 

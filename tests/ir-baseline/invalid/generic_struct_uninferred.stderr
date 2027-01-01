@@ -1,1 +1,1 @@
-noria: error: examples/invalid/generic_struct_uninferred.noria:6:33: typecheck: cannot infer type parameter 'b'
+noria: error: examples/invalid/generic_struct_uninferred.noria:6:33: typecheck: cannot infer type parameter 'b' of struct 'pair'; write the type arguments in the literal

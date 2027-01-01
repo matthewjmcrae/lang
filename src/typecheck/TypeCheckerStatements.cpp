@@ -42,10 +42,10 @@ namespace noria {
       if (declaredType) {
         localType = *declaredType;
         if (!state_.isAssignable(localType, initializerType)) {
-          throw CompileError(
-              formatDiagnostic(letStatement.initializer->location, DiagnosticStage::TypeCheck,
-                               "cannot initialize '" + letStatement.name + "' of type " +
-                                   localType.name() + " with " + initializerType.name()));
+          throw CompileError(formatDiagnostic(
+              letStatement.initializer->location, DiagnosticStage::TypeCheck,
+              "cannot initialize '" + letStatement.name + "': expected " +
+                  state_.displayName(localType) + ", got " + state_.displayName(initializerType)));
         }
       } else {
         localType = initializerType;
@@ -86,10 +86,10 @@ namespace noria {
     const Type valueType = state_.checkRvalue(*assignmentStatement.rhs, place.type);
 
     if (!state_.isAssignable(place.type, valueType)) {
-      throw CompileError(formatDiagnostic(assignmentStatement.rhs->location,
-                                          DiagnosticStage::TypeCheck,
-                                          "cannot assign " + valueType.name() + " to variable '" +
-                                              place.name + "' of type " + place.type.name()));
+      throw CompileError(formatDiagnostic(
+          assignmentStatement.rhs->location, DiagnosticStage::TypeCheck,
+          "cannot assign to " + place.name + ": expected " + state_.displayName(place.type) +
+              ", got " + state_.displayName(valueType)));
     }
 
     returned_ = false;
@@ -113,10 +113,11 @@ namespace noria {
     const Type returnType = state_.checkRvalue(*returnStatement.expression, expectedReturnType_);
 
     if (!state_.isAssignable(expectedReturnType_, returnType)) {
-      throw CompileError(
-          formatDiagnostic(returnStatement.expression->location, DiagnosticStage::TypeCheck,
-                           "return type " + returnType.name() + " does not match expected " +
-                               expectedReturnType_.name()));
+      const std::string_view functionName = templateNameOf(state_.session().currentFunctionName);
+      throw CompileError(formatDiagnostic(
+          returnStatement.expression->location, DiagnosticStage::TypeCheck,
+          "function '" + std::string(functionName) + "' must return " +
+              state_.displayName(expectedReturnType_) + ", got " + state_.displayName(returnType)));
     }
 
     returned_ = true;
@@ -127,7 +128,7 @@ namespace noria {
     if (conditionType != Type::boolean()) {
       throw CompileError(
           formatDiagnostic(ifStatement.condition->location, DiagnosticStage::TypeCheck,
-                           "if condition must be bool, got " + conditionType.name()));
+                           "if condition must be bool, got " + state_.displayName(conditionType)));
     }
 
     const bool thenReturns = [&] {
@@ -146,9 +147,9 @@ namespace noria {
   void StatementChecker::StatementVisitor::visit(const ast::WhileStatement& whileStatement) {
     const Type conditionType = state_.checkRvalue(*whileStatement.condition);
     if (conditionType != Type::boolean()) {
-      throw CompileError(
-          formatDiagnostic(whileStatement.condition->location, DiagnosticStage::TypeCheck,
-                           "while condition must be bool, got " + conditionType.name()));
+      throw CompileError(formatDiagnostic(
+          whileStatement.condition->location, DiagnosticStage::TypeCheck,
+          "while condition must be bool, got " + state_.displayName(conditionType)));
     }
 
     auto scope = state_.scopeFrame();
@@ -157,16 +158,19 @@ namespace noria {
   }
 
   void StatementChecker::StatementVisitor::visit(const ast::ExpressionStatement& expressionStatement) {
-    if (dynamic_cast<const ast::CallExpression*>(expressionStatement.expression.get()) == nullptr) {
+    const auto* call =
+        dynamic_cast<const ast::CallExpression*>(expressionStatement.expression.get());
+    if (call == nullptr) {
       throw CompileError(formatDiagnostic(expressionStatement.location, DiagnosticStage::TypeCheck,
                                           "expression statement must be a function call"));
     }
 
     const Type expressionType = state_.checkRvalue(*expressionStatement.expression);
     if (expressionType != Type::voidType()) {
-      throw CompileError(formatDiagnostic(expressionStatement.expression->location,
-                                          DiagnosticStage::TypeCheck,
-                                          "expression statement must call a void function"));
+      throw CompileError(
+          formatDiagnostic(expressionStatement.expression->location, DiagnosticStage::TypeCheck,
+                           "expression statement must call a void function, but '" + call->callee +
+                               "' returns " + state_.displayName(expressionType)));
     }
 
     returned_ = false;

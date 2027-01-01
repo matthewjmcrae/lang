@@ -912,7 +912,7 @@ A statement may be a call to any void-returning function followed by `;`. Functi
 
 ```text
 noria: error: 2:3: typecheck: expression statement must be a function call
-noria: error: 2:3: typecheck: expression statement must call a void function
+noria: error: 2:3: typecheck: expression statement must call a void function, but 'sqrt' returns f64
 ```
 
 Example:

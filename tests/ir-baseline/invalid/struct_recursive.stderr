@@ -1,0 +1,1 @@
+noria: error: examples/invalid/struct_recursive.noria:1:1: typecheck: struct 'node' has infinite size: its fields contain a struct that contains itself; recursive structs are not supported

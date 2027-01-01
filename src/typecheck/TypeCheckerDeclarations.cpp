@@ -94,7 +94,9 @@ namespace noria {
     if ((function.name.rfind("__rt_", 0) == 0 || function.name.rfind("__noria_", 0) == 0) &&
         !allowsInternalFunctionTypes(function)) {
       throw CompileError(formatDiagnostic(function.location, DiagnosticStage::TypeCheck,
-                                          "name '" + function.name + "' is reserved"));
+                                          "name '" + function.name +
+                                              "' is reserved: names starting with '__rt_' or "
+                                              "'__noria_' belong to the standard library"));
     }
   }
 

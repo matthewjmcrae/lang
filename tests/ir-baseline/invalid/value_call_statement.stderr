@@ -1,0 +1,1 @@
+noria: error: examples/invalid/value_call_statement.noria:2:3: typecheck: expression statement must call a void function, but 'sqrt' returns f64

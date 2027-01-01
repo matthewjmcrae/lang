@@ -1,0 +1,1 @@
+noria: error: examples/invalid/sequence_tag_argument_mismatch.noria:9:20: typecheck: expected implementation tag 'arr', got 'list'

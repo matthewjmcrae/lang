@@ -1,1 +1,1 @@
-noria: error: examples/invalid/branch_assignment_type_mismatch.noria:5:14: typecheck: cannot assign bool to variable 'result' of type i32
+noria: error: examples/invalid/branch_assignment_type_mismatch.noria:5:14: typecheck: cannot assign to 'result': expected i32, got bool

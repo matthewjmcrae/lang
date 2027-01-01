@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_body_unknown_field.noria:6:11: typecheck: struct 'box<i32>' has no field 'amount'
