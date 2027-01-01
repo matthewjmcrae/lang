@@ -95,6 +95,16 @@ fi
 grep -q "missing input file" "${cli_noargs_stderr}" ||
   fail "noria with no arguments did not report missing input"
 
+set_case "noria with an unknown option"
+cli_unknown_option_stderr="${TEST_OUT_DIR}/cli-unknown-option.stderr"
+if "${NORIA}" --verbose "${ROOT_DIR}/examples/basic/factorial.noria" \
+  >/dev/null 2>"${cli_unknown_option_stderr}"; then
+  fail "noria with an unknown option exited 0"
+fi
+grep -q "only one input file is supported, got '--verbose' and '.*factorial.noria'" \
+  "${cli_unknown_option_stderr}" ||
+  fail "noria did not name the two arguments it took as input files"
+
 set_case "compile via PATH from another directory"
 cli_path_ir="${TEST_OUT_DIR}/cli-path-import_math.ll"
 rm -f "${cli_path_ir}"
