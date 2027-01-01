@@ -114,7 +114,8 @@ The implementation tags are erased by monomorphization, there is no runtime bran
     ├─ LLVMGenerator ──────> ownership-aware textual LLVM IR
     ├─ opt (optional) ─────> LLVM -O1/-O2/-O3 pipeline
     ├─ llc (when found) ───> target object file
-    └─ host clang ─────────> final link; can consume IR if llc is unavailable
+    ├─ host clang ─────────> final link; can consume IR if llc is unavailable
+    └─ dsymutil (-g) ──────> macOS only: line numbers copied into <executable>.dSYM
 ```
 
 The public `compileSource()` facade can stop after tokens, AST, typed AST, or LLVM IR. The CLI remains responsible for files, options, optimization, and native linking; compiler stages remain usable directly from C++ tests.
@@ -156,6 +157,12 @@ Build and run a native executable:
 ./build/noria build -O2 examples/basic/factorial.noria -o build/factorial
 ./build/factorial
 echo $?
+```
+
+Add `-g` to record the source file, line and column of each instruction, so debuggers and profilers can point at Noria code:
+
+```bash
+./build/noria build -g examples/basic/factorial.noria -o build/factorial
 ```
 
 Inspect front-end output:

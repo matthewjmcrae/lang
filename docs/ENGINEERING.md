@@ -39,6 +39,9 @@ LLVMGenerator ──► textual LLVM IR + runtime definitions
    ├──► llc ──► target object (when the resolved tool exists)
    ▼
 host clang ──► final native link (or direct IR compilation fallback)
+   │
+   ▼
+dsymutil ──► <executable>.dSYM (only with -g, only on macOS)
 ```
 
 ### Stage boundaries and invariants
@@ -52,7 +55,7 @@ host clang ──► final native link (or direct IR compilation fallback)
 | Type checker | Collect declarations, infer returns/type arguments, enforce visibility, constraints and function-keyword rules | Every concrete function has a return type, every expression/place use is valid, and every `util`, `recfn` and `helper` keeps its keyword's rule |
 | Monomorphizer | Materialize reachable generic functions/structs and rewrite applications | No generic template reaches code generation; specializations are deterministic and deduplicated |
 | Code generator | Lower checked AST, runtime checks, ownership, and layouts to LLVM | Emitted functions have explicit terminators and managed paths carry correct clone/drop behavior |
-| CLI/toolchain | File I/O, executable/stdlib discovery, `opt`, `llc`, native linking | Front-end logic remains callable without subprocesses through `compileSource()`; native linking uses an explicit host target triple |
+| CLI/toolchain | File I/O, executable/stdlib discovery, `opt`, `llc`, native linking, `dsymutil` | Front-end logic remains callable without subprocesses through `compileSource()`; native linking uses an explicit host target triple |
 
 The compiler facade in `include/noria/Compiler.hpp` exposes `StopAfter::Tokens`, `StopAfter::Ast`, `StopAfter::Typed`, and `StopAfter::Ir` checkpoints. This separation is useful in two ways: the CLI is a thin integration layer, and C++ tests can exercise the compiler in memory without writing files or launching the binary.
 
@@ -185,6 +188,29 @@ This boundary keeps policy in Noria source and mechanism in the runtime:
 - allocation, raw pointer arithmetic, typed loads/stores, hashing witnesses, and traps form the minimal trusted base.
 
 The ADT name defines behavior. The implementation tag chooses representation. Code using `Sequence<T, arr>` and `Sequence<T, list>` calls the same public operations even though the asymptotic costs differ.
+
+### Line numbers are a suffix on each instruction
+
+`noria -g` sets `CompileOptions::debugInfo`, and the code generator then records where each instruction came from. Without `-g` the IR is byte-identical to before. With it, the instructions are the same and each one gains a `!dbg` attachment: `-g` adds information and changes nothing else the code generator writes.
+
+What is emitted:
+
+- one compile unit, marked as line tables only: function names and lines, with no variables or types;
+- one `DIFile` per source file. A standard library location carries a module name such as `std::heap`, so `stdlibModuleFile` turns it into a path;
+- one `DISubprogram` per emitted function, named with its symbol, so a specialization keeps its mangled name;
+- one `DILocation` per line and column.
+
+`IREmitter` holds the current location and appends it to every instruction it writes, so code that emits through `IREmitter` needs no change. `ScopedDebugLocation` sets the location in `generateStatement`, `generateRvalue` and `generatePlace`, which are the only ways into a statement, an expression and a place. Parameter setup takes the function's own position.
+
+Some instructions have no source line:
+
+- The drops at the closing brace of an `if` or `while` block, and the jump that leaves an `if` block, are on line 0. Debuggers step over line 0. A new statement that ends a block must do the same.
+- Drops at a `return` keep the return's line.
+- The hand-written runtime helpers carry no debug info at all.
+
+On macOS the line info stays in the object file and the executable only points at it. The driver deletes the object with its temporary folder, so after linking it runs `dsymutil`, which copies the line info into `<executable>.dSYM`. Linux keeps the line info in the executable.
+
+`tests/debug_info_test.cpp` pins the positions in the IR. The end-to-end suite runs the LLVM verifier over the `-g` IR of every accepted program, and maps addresses in a `-g` build back to `.noria` lines with `llvm-symbolizer`.
 
 ## Ownership and memory model
 
