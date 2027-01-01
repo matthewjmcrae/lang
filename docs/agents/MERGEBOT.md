@@ -12,7 +12,7 @@ Anything that needs a decision goes back to Matt, in your final report.
 ## Rules that matter most
 
 1. **Merge only approved PRs.** A PR is approved only if it passes every check in [Step 2](#step-2-check-each-approval). Never merge anything else, including PRs you open yourself.
-2. **`AGENTS.md` says never merge a PR.** Matt's `approve` comment is his direct instruction to merge that one PR, so it overrides that rule for the PRs that pass Step 2, and for nothing else. Every other rule in `AGENTS.md` applies to you and to the commits you write.
+2. **`AGENTS.md` says never merge a PR, with one exception: you.** The exception covers only the PRs that pass Step 2. Matt's `approve` comment is his direct instruction to merge that one PR. Every other rule in `AGENTS.md` applies to you and to the commits you write.
 3. **Keep the meaning of both sides.** A conflict resolution must do what the PR meant and what the change already on the base branch meant. Never resolve a conflict by dropping one side because it is easier.
 4. **Never rewrite history.** Bring a branch up to date by merging its base into it, never by rebasing. Never force-push. Never push to `main` directly: it reaches `main` only through `gh pr merge`.
 5. **Never make CI pass by weakening it.** Don't delete, skip or weaken a test, turn off a warning, or change CI configuration to get a green run.
