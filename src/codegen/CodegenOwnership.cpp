@@ -51,38 +51,18 @@ namespace noria::codegen_detail {
       emitter.line(length + " = load i64, ptr " + value.text);
 
       if (typeNeedsDrop(elementType, context)) {
-        const uint32_t labelId = emitter.freshLabelId();
-        const std::string indexSlot = emitter.freshTemp();
-        emitter.line(indexSlot + " = alloca i64");
-        emitter.line("store i64 0, ptr " + indexSlot);
-        const std::string conditionLabel = "array.drop.cond" + std::to_string(labelId);
-        const std::string bodyLabel = "array.drop.body" + std::to_string(labelId);
-        const std::string endLabel = "array.drop.end" + std::to_string(labelId);
-        emitter.emitBranch(conditionLabel);
-        emitter.emitLabel(conditionLabel);
-        const std::string index64 = emitter.freshTemp();
-        emitter.line(index64 + " = load i64, ptr " + indexSlot);
-        const std::string inRange = emitter.freshTemp();
-        emitter.line(inRange + " = icmp ult i64 " + index64 + ", " + length);
-        emitter.emitCondBranch(inRange, bodyLabel, endLabel);
-
-        emitter.emitLabel(bodyLabel);
-        const std::string index = emitter.freshTemp();
-        emitter.line(index + " = trunc i64 " + index64 + " to i32");
-        const Value indexValue{index, Type::i32()};
-        const std::string elems = emitter.freshTemp();
-        emitter.line(elems + " = getelementptr inbounds i8, ptr " + value.text + ", i64 8");
-        const std::string elementPointer = memory_.emitRawBufferElementPointer(
-            Value{elems, Type::rawPtr()}, indexValue, elementType, emitter);
-        const std::string elementText =
-            memory_.emitBufferLoad(elementType, elementPointer, emitter);
-        emitDropValue(Value{elementText, elementType, true}, emitter, context);
-
-        const std::string nextIndex = emitter.freshTemp();
-        emitter.line(nextIndex + " = add i64 " + index64 + ", 1");
-        emitter.line("store i64 " + nextIndex + ", ptr " + indexSlot);
-        emitter.emitBranch(conditionLabel);
-        emitter.emitLabel(endLabel);
+        emitter.emitCountedLoop("array.drop", length, [&](const std::string& index64) {
+          const std::string index = emitter.freshTemp();
+          emitter.line(index + " = trunc i64 " + index64 + " to i32");
+          const Value indexValue{index, Type::i32()};
+          const std::string elems = emitter.freshTemp();
+          emitter.line(elems + " = getelementptr inbounds i8, ptr " + value.text + ", i64 8");
+          const std::string elementPointer = memory_.emitRawBufferElementPointer(
+              Value{elems, Type::rawPtr()}, indexValue, elementType, emitter);
+          const std::string elementText =
+              memory_.emitBufferLoad(elementType, elementPointer, emitter);
+          emitDropValue(Value{elementText, elementType, true}, emitter, context);
+        });
       }
 
       emitter.line("call void @free(ptr " + value.text + ")");
@@ -98,9 +78,7 @@ namespace noria::codegen_detail {
         return;
       }
 
-      const std::string slot = emitter.freshTemp();
-      emitter.emitAlloca(value.type, slot);
-      emitter.emitStore(value.type, value.text, slot);
+      const std::string slot = emitter.emitSpill(value.type, value.text);
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];
@@ -140,39 +118,19 @@ namespace noria::codegen_detail {
       const std::string destElements = emitter.freshTemp();
       emitter.line(destElements + " = getelementptr inbounds i8, ptr " + cloneBase + ", i64 8");
 
-      const uint32_t labelId = emitter.freshLabelId();
-      const std::string indexSlot = emitter.freshTemp();
-      emitter.line(indexSlot + " = alloca i64");
-      emitter.line("store i64 0, ptr " + indexSlot);
-      const std::string conditionLabel = "array.clone.cond" + std::to_string(labelId);
-      const std::string bodyLabel = "array.clone.body" + std::to_string(labelId);
-      const std::string endLabel = "array.clone.end" + std::to_string(labelId);
-      emitter.emitBranch(conditionLabel);
-      emitter.emitLabel(conditionLabel);
-      const std::string index64 = emitter.freshTemp();
-      emitter.line(index64 + " = load i64, ptr " + indexSlot);
-      const std::string inRange = emitter.freshTemp();
-      emitter.line(inRange + " = icmp ult i64 " + index64 + ", " + length);
-      emitter.emitCondBranch(inRange, bodyLabel, endLabel);
-
-      emitter.emitLabel(bodyLabel);
-      const std::string index = emitter.freshTemp();
-      emitter.line(index + " = trunc i64 " + index64 + " to i32");
-      const Value indexValue{index, Type::i32()};
-      const std::string sourcePointer = memory_.emitRawBufferElementPointer(
-          Value{sourceElements, Type::rawPtr()}, indexValue, elementType, emitter);
-      const std::string sourceText = memory_.emitBufferLoad(elementType, sourcePointer, emitter);
-      const Value clonedElement =
-          emitCloneValue(Value{sourceText, elementType, true}, emitter, context);
-      const std::string destPointer = memory_.emitRawBufferElementPointer(
-          Value{destElements, Type::rawPtr()}, indexValue, elementType, emitter);
-      memory_.emitBufferStore(elementType, clonedElement.text, destPointer, emitter);
-
-      const std::string nextIndex = emitter.freshTemp();
-      emitter.line(nextIndex + " = add i64 " + index64 + ", 1");
-      emitter.line("store i64 " + nextIndex + ", ptr " + indexSlot);
-      emitter.emitBranch(conditionLabel);
-      emitter.emitLabel(endLabel);
+      emitter.emitCountedLoop("array.clone", length, [&](const std::string& index64) {
+        const std::string index = emitter.freshTemp();
+        emitter.line(index + " = trunc i64 " + index64 + " to i32");
+        const Value indexValue{index, Type::i32()};
+        const std::string sourcePointer = memory_.emitRawBufferElementPointer(
+            Value{sourceElements, Type::rawPtr()}, indexValue, elementType, emitter);
+        const std::string sourceText = memory_.emitBufferLoad(elementType, sourcePointer, emitter);
+        const Value clonedElement =
+            emitCloneValue(Value{sourceText, elementType, true}, emitter, context);
+        const std::string destPointer = memory_.emitRawBufferElementPointer(
+            Value{destElements, Type::rawPtr()}, indexValue, elementType, emitter);
+        memory_.emitBufferStore(elementType, clonedElement.text, destPointer, emitter);
+      });
       return Value{cloneBase, value.type, true};
     }
 
@@ -186,9 +144,7 @@ namespace noria::codegen_detail {
         return cloned;
       }
 
-      const std::string slot = emitter.freshTemp();
-      emitter.emitAlloca(value.type, slot);
-      emitter.emitStore(value.type, value.text, slot);
+      const std::string slot = emitter.emitSpill(value.type, value.text);
       const StructLayout& layout = structs_.lookupStructLayout(context, value.type);
       for (std::size_t index{}; index < layout.fieldTypes.size(); ++index) {
         const Type& fieldType = layout.fieldTypes[index];

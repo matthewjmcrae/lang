@@ -77,41 +77,23 @@ namespace noria::codegen_detail {
     const std::string resultElements = emitter.freshTemp();
     emitter.line(resultElements + " = getelementptr inbounds i8, ptr " + result + ", i64 8");
 
-    const uint32_t labelId = emitter.freshLabelId();
-    const std::string indexSlot = emitter.freshTemp();
-    emitter.line(indexSlot + " = alloca i64");
-    emitter.line("store i64 0, ptr " + indexSlot);
-    const std::string conditionLabel = "array.add.cond" + std::to_string(labelId);
-    const std::string bodyLabel = "array.add.body" + std::to_string(labelId);
-    const std::string endLabel = "array.add.end" + std::to_string(labelId);
-    emitter.emitBranch(conditionLabel);
-    emitter.emitLabel(conditionLabel);
-    const std::string index64 = emitter.freshTemp();
-    emitter.line(index64 + " = load i64, ptr " + indexSlot);
-    const std::string inRange = emitter.freshTemp();
-    emitter.line(inRange + " = icmp ult i64 " + index64 + ", " + leftLength);
-    emitter.emitCondBranch(inRange, bodyLabel, endLabel);
-
-    emitter.emitLabel(bodyLabel);
-    const std::string index = emitter.freshTemp();
-    emitter.line(index + " = trunc i64 " + index64 + " to i32");
-    const Value indexValue{index, Type::i32()};
-    const std::string leftPointer = memory_.emitRawBufferElementPointer(
-        Value{leftElements, Type::rawPtr()}, indexValue, elementType, emitter);
-    const std::string rightPointer = memory_.emitRawBufferElementPointer(
-        Value{rightElements, Type::rawPtr()}, indexValue, elementType, emitter);
-    const Value leftElement{memory_.emitBufferLoad(elementType, leftPointer, emitter), elementType};
-    const Value rightElement{memory_.emitBufferLoad(elementType, rightPointer, emitter),
-                             elementType};
-    const Value sum = generateElementAddExpression(leftElement, rightElement, emitter, context);
-    const std::string resultPointer = memory_.emitRawBufferElementPointer(
-        Value{resultElements, Type::rawPtr()}, indexValue, elementType, emitter);
-    memory_.emitBufferStore(elementType, sum.text, resultPointer, emitter);
-    const std::string nextIndex = emitter.freshTemp();
-    emitter.line(nextIndex + " = add i64 " + index64 + ", 1");
-    emitter.line("store i64 " + nextIndex + ", ptr " + indexSlot);
-    emitter.emitBranch(conditionLabel);
-    emitter.emitLabel(endLabel);
+    emitter.emitCountedLoop("array.add", leftLength, [&](const std::string& index64) {
+      const std::string index = emitter.freshTemp();
+      emitter.line(index + " = trunc i64 " + index64 + " to i32");
+      const Value indexValue{index, Type::i32()};
+      const std::string leftPointer = memory_.emitRawBufferElementPointer(
+          Value{leftElements, Type::rawPtr()}, indexValue, elementType, emitter);
+      const std::string rightPointer = memory_.emitRawBufferElementPointer(
+          Value{rightElements, Type::rawPtr()}, indexValue, elementType, emitter);
+      const Value leftElement{memory_.emitBufferLoad(elementType, leftPointer, emitter),
+                              elementType};
+      const Value rightElement{memory_.emitBufferLoad(elementType, rightPointer, emitter),
+                               elementType};
+      const Value sum = generateElementAddExpression(leftElement, rightElement, emitter, context);
+      const std::string resultPointer = memory_.emitRawBufferElementPointer(
+          Value{resultElements, Type::rawPtr()}, indexValue, elementType, emitter);
+      memory_.emitBufferStore(elementType, sum.text, resultPointer, emitter);
+    });
     ownership_.emitReleaseIfOwned(left, emitter, context);
     ownership_.emitReleaseIfOwned(right, emitter, context);
     return Value{result, left.type, true};
