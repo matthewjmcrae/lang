@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_input_block_shadows_local.noria:11:3: typecheck: 'result' is still INVALID_INPUT at the end of this block; assign it or return
