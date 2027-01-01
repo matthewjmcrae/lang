@@ -675,8 +675,9 @@ fn main() -> i32 {
       "Ir stop rejects generic main");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, parameterizedMainSource,
-      "1:1: typecheck: entry point 'main' must accept no parameters; expected 'fn main() -> i32'",
-      "Typed stop rejects parameterized main");
+      "1:1: typecheck: entry point 'main' must take no parameters or a single '[str]' parameter; "
+      "expected 'fn main() -> i32' or 'fn main(args: [str]) -> i32'",
+      "Typed stop rejects a main parameter that is not [str]");
   expectCompileErrorMessage(noria::StopAfter::Ir, boolMainSource,
                             "1:1: typecheck: entry point 'main' must return i32, got bool",
                             "Ir stop rejects bool main return type");
