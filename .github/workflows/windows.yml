@@ -71,6 +71,9 @@ jobs:
       - name: Run compiler test suite
         run: NORIA_REQUIRE_LLVM_TOOLS=1 just test
 
+      - name: Run sanitizer test suite
+        run: NORIA_REQUIRE_LLVM_TOOLS=1 just sanitize
+
       # CTest prints a test's output only when it fails. Keep the full logs so a
       # green run can be checked for what it actually ran.
       - name: Keep the test logs

@@ -120,8 +120,9 @@ link_ir() {
   fi
 }
 
+# Apple's ASan has no usable LSan, and Windows has no LSan at all.
 asan_run_env() {
-  if [[ "$(uname -s)" == "Darwin" ]]; then
+  if [[ "$(uname -s)" == "Darwin" ]] || is_windows; then
     printf 'detect_leaks=0:halt_on_error=1'
   else
     printf 'detect_leaks=1:halt_on_error=1'
