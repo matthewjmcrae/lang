@@ -62,8 +62,7 @@ namespace noria {
         continue;
       }
 
-      throw CompileError(
-          formatDiagnostic(peek().location, "expected function or struct declaration"));
+      throwUnexpectedToken("expected function or struct declaration");
     }
 
     return module;

@@ -325,7 +325,7 @@ namespace noria {
       return std::make_unique<ast::IntegerLiteral>(parseIntegerToken(integer), integer.location);
     }
 
-    throw CompileError(formatDiagnostic(peek().location, "expected expression"));
+    throwUnexpectedToken("expected expression");
   }
 
   std::unique_ptr<ast::Expression> Parser::parseParenthesizedExpression() {

@@ -56,7 +56,7 @@ namespace noria {
       return parseExpressionStatement();
     }
 
-    throw CompileError(formatDiagnostic(peek().location, "expected statement"));
+    throwUnexpectedToken("expected statement");
   }
 
   std::unique_ptr<ast::Statement> Parser::parseReturnStatement() {

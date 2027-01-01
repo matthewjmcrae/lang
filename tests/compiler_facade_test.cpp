@@ -659,6 +659,16 @@ fn main() -> i32 {
   expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { return 1 \"a\"; }",
                             "1:29: expected ';' after return expression, got a string literal",
                             "a parse error at a string names it instead of quoting its contents");
+  // Errors with no single expected token still show what was found.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { return 0; }\n}\n",
+                            "2:1: expected function or struct declaration, got '}'",
+                            "a stray top-level '}' is shown");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 {\n  else { return 1; }\n}\n",
+                            "2:3: expected statement, got 'else'",
+                            "a token that cannot start a statement is shown");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { let x: i32 = ; return 0; }",
+                            "1:33: expected expression, got ';'",
+                            "a token that cannot start an expression is shown");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",
