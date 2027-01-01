@@ -1,0 +1,10 @@
+import std::sequence::{Sequence, sequence_len, sequence_new};
+
+fn count_arr<T>(s: Sequence<T, arr>) -> i32 {
+  return sequence_len(s);
+}
+
+fn main() -> i32 {
+  let s: Sequence<i32, list> = sequence_new(0);
+  return count_arr(s);
+}

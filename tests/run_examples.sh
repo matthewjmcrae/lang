@@ -395,12 +395,14 @@ grep -q "typecheck: implementation tag 'arr' cannot be used as a type" \
   "${TEST_OUT_DIR}/impl_tag_as_type.stderr"
 grep -q "typecheck: type 'box<i32>' expects 2 type argument(s), got 1" \
   "${TEST_OUT_DIR}/impl_tag_wrong_arity.stderr"
-grep -q "typecheck: implementation tag 'bst' requires '<' for key type str" \
+grep -q "typecheck: implementation tag 'bst' requires a key type that supports '<' (i32 or f64), got str" \
   "${TEST_OUT_DIR}/generic_bst_key_unordered.stderr"
-grep -q "typecheck: implementation tag 'hashmap' requires 'hash' for key type f64; V2 hashes i32, bool, str" \
+grep -q "typecheck: implementation tag 'hashmap' requires a hashable key type (i32, bool or str), got f64" \
   "${TEST_OUT_DIR}/generic_hashmap_key_unhashable.stderr"
 grep -q "typecheck: no implementation of 'kind' for tag 'list'" \
   "${TEST_OUT_DIR}/generic_impl_missing_tag.stderr"
+grep -q "9:20: typecheck: expected implementation tag 'arr', got 'list'" \
+  "${TEST_OUT_DIR}/sequence_tag_argument_mismatch.stderr"
 grep -q "typecheck: implementation signature of 'kind' does not match other implementations" \
   "${TEST_OUT_DIR}/generic_impl_signature_mismatch.stderr"
 grep -q "typecheck: generic function 'kind' mixes tagged and untagged implementations" \
@@ -1065,11 +1067,11 @@ run_leak_check "${ROOT_DIR}/examples/basic/container_model_heap.noria"
 phase "phase 7 sequence diagnostics"
 grep -q "typecheck: no implementation of 'sequence_new' for tag 'bst'" \
   "${TEST_OUT_DIR}/sequence_bst_unsupported.stderr"
-grep -q "typecheck: implementation tag 'hashmap' requires 'hash' for key type f64" \
+grep -q "typecheck: implementation tag 'hashmap' requires a hashable key type (i32, bool or str), got f64" \
   "${TEST_OUT_DIR}/dictionary_hashmap_key_unhashable.stderr"
-grep -q "typecheck: implementation tag 'bst' requires '<' for key type str" \
+grep -q "typecheck: implementation tag 'bst' requires a key type that supports '<' (i32 or f64), got str" \
   "${TEST_OUT_DIR}/set_bst_key_unordered.stderr"
-grep -q "typecheck: implementation tag 'hashmap' requires 'hash' for key type f64; V2 hashes i32, bool, str" \
+grep -q "typecheck: implementation tag 'hashmap' requires a hashable key type (i32, bool or str), got f64" \
   "${TEST_OUT_DIR}/set_hashmap_key_unhashable.stderr"
 grep -q "typecheck: ordered comparison requires matching numeric operands, got str and str" \
   "${TEST_OUT_DIR}/heap_key_unordered.stderr"

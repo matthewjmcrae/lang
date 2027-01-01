@@ -11,6 +11,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -212,9 +213,11 @@ namespace noria {
                                                            SourceLocation location) const {
     if (actual.kind() != TypeKind::ImplTag ||
         expected.implementationTagValue() != actual.implementationTagValue()) {
-      throw CompileError(
-          formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                           "expected " + displayName(expected) + ", got " + displayName(actual)));
+      const std::string actualName =
+          actual.kind() == TypeKind::ImplTag ? "'" + actual.name() + "'" : displayName(actual);
+      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                                          "expected implementation tag '" + expected.name() +
+                                              "', got " + actualName));
     }
   }
 
@@ -300,12 +303,28 @@ namespace noria {
         continue;
       }
 
-      std::ostringstream out;
-      out << "implementation tag '" << implementationTagName(*tag) << "' requires '"
-          << operationName(operation) << "' for key type " << keyType->name();
-      if (operation == RequiredOperation::Hash) {
-        out << "; V2 hashes i32, bool, str";
+      // List the key types that do support the operation, such as "(i32, bool or str)".
+      std::string supported;
+      if (const RequiredOperationInfo* info = requiredOperationInfo(operation)) {
+        const std::vector<TypeKind>& kinds = info->supportedTypeKinds;
+        for (size_t kindIndex{}; kindIndex < kinds.size(); ++kindIndex) {
+          if (kindIndex != 0) {
+            supported += kindIndex + 1 == kinds.size() ? " or " : ", ";
+          }
+          if (const TypeKindInfo* kindInfo = typeKindInfo(kinds[kindIndex])) {
+            supported += kindInfo->displayName;
+          }
+        }
       }
+
+      std::ostringstream out;
+      out << "implementation tag '" << implementationTagName(*tag) << "' requires a ";
+      if (operation == RequiredOperation::Hash) {
+        out << "hashable key type";
+      } else {
+        out << "key type that supports '" << operationName(operation) << "'";
+      }
+      out << " (" << supported << "), got " << displayName(*keyType);
       throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck, out.str()));
     }
   }
