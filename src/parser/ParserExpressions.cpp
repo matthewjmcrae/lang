@@ -35,7 +35,7 @@ namespace noria {
       const auto* end = integer.text.data() + integer.text.size();
       const auto result = std::from_chars(begin, end, value);
       if (result.ec != std::errc() || result.ptr != end)
-        throw CompileError(formatDiagnostic(integer.location, "invalid integer literal"));
+        throw CompileError(formatDiagnostic(integer.location, "integer literal out of i32 range"));
       return value;
     }
 
@@ -252,8 +252,13 @@ namespace noria {
         expect(TokenKind::RightParen, "expected ',' or ')' after function call argument");
 
         const std::optional<std::string> calleeName = identifierName(*expression);
-        if (!calleeName.has_value()) {
-          throw CompileError(formatDiagnostic(expression->location, "expected expression"));
+        if (!calleeName.has_value()) [[unlikely]] {
+          const bool calledField =
+              dynamic_cast<const ast::FieldAccessExpression*>(expression.get()) != nullptr;
+          throw CompileError(formatDiagnostic(
+              expression->location, calledField
+                                        ? "only a function name can be called; Noria has no methods"
+                                        : "only a function name can be called"));
         }
 
         expression = std::make_unique<ast::CallExpression>(*calleeName, std::move(arguments),

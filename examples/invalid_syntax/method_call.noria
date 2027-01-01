@@ -1,0 +1,4 @@
+fn main() -> i32 {
+  let name: str = "noria";
+  return name.len();
+}

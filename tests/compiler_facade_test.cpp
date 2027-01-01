@@ -711,6 +711,15 @@ fn main() -> i32 {
                             "2:9: expected ':' or '=' after variable name 'x', got '5'",
                             "'let x 5;' names the missing ':' or '=' rather than a missing "
                             "initializer");
+  // Expressions.
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { let a: [i32] = [1]; return a[0](1); }",
+                            "1:48: only a function name can be called",
+                            "calling an indexed value says only names can be called");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { return 99999999999999999999; }",
+                            "1:27: integer literal out of i32 range",
+                            "a literal too large for the parser reads like any out-of-range one");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",

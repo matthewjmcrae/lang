@@ -495,6 +495,10 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "impl clause requires a generic function"
       ;;
+    method_call.noria)
+      expect_compile_failure_contains "${source}" \
+        "3:14: only a function name can be called; Noria has no methods"
+      ;;
     integer_literal_underflow.noria)
       expect_compile_failure_contains "${source}" \
         "integer literal out of i32 range"

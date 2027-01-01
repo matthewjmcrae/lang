@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/method_call.noria:3:14: only a function name can be called; Noria has no methods
