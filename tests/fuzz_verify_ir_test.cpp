@@ -6,11 +6,12 @@
 
 #include <cstdlib>
 #include <iostream>
+#include <stdint.h>
 #include <string_view>
 
 namespace {
 
-  int failures = 0;
+  uint32_t failures = 0;
 
   void expect(bool condition, const char* message) {
     if (!condition) {

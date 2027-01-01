@@ -30,6 +30,9 @@ namespace {
       optPath = NORIA_FUZZ_OPT_PATH;
     }
 
+    // Both failures end in std::abort(), not __builtin_trap(): libFuzzer saves the failing
+    // input on SIGABRT on every platform. On arm64 a trap raises SIGTRAP, which the libFuzzer
+    // in LLVM 15 does not intercept, so the input would not be saved.
     switch (noria::fuzz::checkIr(ir, optPath)) {
       case noria::fuzz::IrCheck::Valid:
         return;
@@ -37,13 +40,13 @@ namespace {
         std::fputs("noria_ir_fuzzer: the compiler accepted this input but emitted IR that opt "
                    "rejects (message above)\n",
                    stderr);
-        __builtin_trap();
+        std::abort();
       case noria::fuzz::IrCheck::ToolFailed:
         // Not a compiler bug, but carrying on would silently check nothing.
         std::fprintf(stderr,
                      "noria_ir_fuzzer: could not run '%s -passes=verify'; set NORIA_FUZZ_OPT\n",
                      optPath);
-        __builtin_trap();
+        std::abort();
     }
   }
 
