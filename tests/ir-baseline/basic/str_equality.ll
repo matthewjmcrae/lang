@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -157,7 +158,7 @@ entry:
 @.str.4 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.5 = private unnamed_addr constant { i32, [3 x i8] } { i32 -1, [3 x i8] c"ab\00" }
 @.str.6 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"c\00" }
-@.str.7 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.7 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.8 = private unnamed_addr constant { i32, [4 x i8] } { i32 -1, [4 x i8] c"abc\00" }
 define i32 @main() {
 entry:
@@ -280,7 +281,7 @@ if.end8:
   %t44 = icmp ne ptr %t43, null
   br i1 %t44, label %alloc.ok13, label %alloc.fail13
 alloc.fail13:
-  %t45 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.7, i32 0, i32 1
+  %t45 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.7, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t45)
   unreachable
 alloc.ok13:

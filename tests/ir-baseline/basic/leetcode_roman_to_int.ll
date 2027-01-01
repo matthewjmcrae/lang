@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -150,8 +151,8 @@ entry:
   unreachable
 }
 
-@.str.0 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"string index out of bounds\0A\00" }
-@.str.1 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"string index out of bounds\0A\00" }
+@.str.0 = private unnamed_addr constant { i32, [50 x i8] } { i32 -1, [50 x i8] c"noria: runtime error: string index out of bounds\0A\00" }
+@.str.1 = private unnamed_addr constant { i32, [50 x i8] } { i32 -1, [50 x i8] c"noria: runtime error: string index out of bounds\0A\00" }
 @.str.2 = private unnamed_addr constant { i32, [4 x i8] } { i32 -1, [4 x i8] c"III\00" }
 @.str.3 = private unnamed_addr constant { i32, [6 x i8] } { i32 -1, [6 x i8] c"LVIII\00" }
 @.str.4 = private unnamed_addr constant { i32, [8 x i8] } { i32 -1, [8 x i8] c"MCMXCIV\00" }
@@ -244,7 +245,7 @@ while.body0:
   %t11 = icmp ult i64 %t10, %t9
   br i1 %t11, label %bounds.ok1, label %bounds.fail1
 bounds.fail1:
-  %t12 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.0, i32 0, i32 1
+  %t12 = getelementptr inbounds { i32, [50 x i8] }, ptr @.str.0, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t12)
   unreachable
 bounds.ok1:
@@ -270,7 +271,7 @@ if.then2:
   %t29 = icmp ult i64 %t28, %t27
   br i1 %t29, label %bounds.ok3, label %bounds.fail3
 bounds.fail3:
-  %t30 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.1, i32 0, i32 1
+  %t30 = getelementptr inbounds { i32, [50 x i8] }, ptr @.str.1, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t30)
   unreachable
 bounds.ok3:

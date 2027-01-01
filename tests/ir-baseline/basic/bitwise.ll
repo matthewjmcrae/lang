@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -150,8 +151,8 @@ entry:
   unreachable
 }
 
-@.str.0 = private unnamed_addr constant { i32, [51 x i8] } { i32 -1, [51 x i8] c"integer shift count out of range (expected 0..31)\0A\00" }
-@.str.1 = private unnamed_addr constant { i32, [51 x i8] } { i32 -1, [51 x i8] c"integer shift count out of range (expected 0..31)\0A\00" }
+@.str.0 = private unnamed_addr constant { i32, [73 x i8] } { i32 -1, [73 x i8] c"noria: runtime error: integer shift count out of range (expected 0..31)\0A\00" }
+@.str.1 = private unnamed_addr constant { i32, [73 x i8] } { i32 -1, [73 x i8] c"noria: runtime error: integer shift count out of range (expected 0..31)\0A\00" }
 define i32 @main() {
 entry:
   %a.slot0 = alloca i32
@@ -174,7 +175,7 @@ entry:
   %t14 = icmp ult i32 1, 32
   br i1 %t14, label %integer.shift.ok0, label %integer.shift.fail0
 integer.shift.fail0:
-  %t15 = getelementptr inbounds { i32, [51 x i8] }, ptr @.str.0, i32 0, i32 1
+  %t15 = getelementptr inbounds { i32, [73 x i8] }, ptr @.str.0, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t15)
   unreachable
 integer.shift.ok0:
@@ -182,7 +183,7 @@ integer.shift.ok0:
   %t17 = icmp ult i32 2, 32
   br i1 %t17, label %integer.shift.ok1, label %integer.shift.fail1
 integer.shift.fail1:
-  %t18 = getelementptr inbounds { i32, [51 x i8] }, ptr @.str.1, i32 0, i32 1
+  %t18 = getelementptr inbounds { i32, [73 x i8] }, ptr @.str.1, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t18)
   unreachable
 integer.shift.ok1:
