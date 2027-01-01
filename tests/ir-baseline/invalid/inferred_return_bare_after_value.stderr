@@ -1,0 +1,1 @@
+noria: error: examples/invalid/inferred_return_bare_after_value.noria:5:3: typecheck: function 'find' returns nothing here but i32 at an earlier return

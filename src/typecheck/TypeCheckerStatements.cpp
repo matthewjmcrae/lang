@@ -158,16 +158,19 @@ namespace noria {
   }
 
   void StatementChecker::StatementVisitor::visit(const ast::ExpressionStatement& expressionStatement) {
-    if (dynamic_cast<const ast::CallExpression*>(expressionStatement.expression.get()) == nullptr) {
+    const auto* call =
+        dynamic_cast<const ast::CallExpression*>(expressionStatement.expression.get());
+    if (call == nullptr) {
       throw CompileError(formatDiagnostic(expressionStatement.location, DiagnosticStage::TypeCheck,
                                           "expression statement must be a function call"));
     }
 
     const Type expressionType = state_.checkRvalue(*expressionStatement.expression);
     if (expressionType != Type::voidType()) {
-      throw CompileError(formatDiagnostic(expressionStatement.expression->location,
-                                          DiagnosticStage::TypeCheck,
-                                          "expression statement must call a void function"));
+      throw CompileError(
+          formatDiagnostic(expressionStatement.expression->location, DiagnosticStage::TypeCheck,
+                           "expression statement must call a void function, but '" + call->callee +
+                               "' returns " + state_.displayName(expressionType)));
     }
 
     returned_ = false;

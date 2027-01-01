@@ -248,10 +248,12 @@ grep -q "typecheck: not all control-flow paths in function 'pending' return" \
   "${TEST_OUT_DIR}/missing_return_generic.stderr"
 grep -q "typecheck: not all control-flow paths in function 'zero' return" \
   "${TEST_OUT_DIR}/struct_default_return.stderr"
-grep -q "typecheck: return type bool does not match expected i32" \
+grep -q "typecheck: function 'value' must return one type: expected i32 from an earlier return, got bool" \
   "${TEST_OUT_DIR}/inferred_return_type_conflict.stderr"
-grep -q "typecheck: void function cannot return a value" \
+grep -q "5:10: typecheck: function 'value' returns a value here but nothing at an earlier 'return;'" \
   "${TEST_OUT_DIR}/inferred_return_mixed_forms.stderr"
+grep -q "5:3: typecheck: function 'find' returns nothing here but i32 at an earlier return" \
+  "${TEST_OUT_DIR}/inferred_return_bare_after_value.stderr"
 grep -q "typecheck: cannot infer element type of empty array literal" \
   "${TEST_OUT_DIR}/inferred_return_empty_array.stderr"
 grep -q "typecheck: cannot infer return type for function 'loop'; add an explicit '-> Type'" \
@@ -345,6 +347,8 @@ grep -q "typecheck: print_int expects i32, got str" \
   "${TEST_OUT_DIR}/print_int_wrong_type.stderr"
 grep -q "typecheck: expression statement must be a function call" \
   "${TEST_OUT_DIR}/bare_expression_statement.stderr"
+grep -q "2:3: typecheck: expression statement must call a void function, but 'sqrt' returns f64" \
+  "${TEST_OUT_DIR}/value_call_statement.stderr"
 
 phase "builtin name reservation diagnostics"
 grep -q "1:1: typecheck: cannot define function 'print': name is a builtin" \
