@@ -7,6 +7,7 @@
 #include <iostream>
 #include <memory>
 #include <sstream>
+#include <stdint.h>
 #include <string>
 
 namespace {
@@ -92,9 +93,9 @@ namespace {
     int letStatement_ = 0;
     int ifStatement_ = 0;
     int whileStatement_ = 0;
-    int forStatement_ = 0;
-    int breakStatement_ = 0;
-    int continueStatement_ = 0;
+    uint32_t forStatement_ = 0;
+    uint32_t breakStatement_ = 0;
+    uint32_t continueStatement_ = 0;
     int assignmentStatement_ = 0;
     int expressionStatement_ = 0;
   };
