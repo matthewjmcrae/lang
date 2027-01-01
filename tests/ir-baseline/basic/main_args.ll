@@ -250,6 +250,9 @@ entry:
 @.str.1 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"[\00" }
 @.str.2 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"array index out of bounds\0A\00" }
 @.str.3 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"]\00" }
+@.str.4 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"array index out of bounds\0A\00" }
+@.str.5 = private unnamed_addr constant { i32, [6 x i8] } { i32 -1, [6 x i8] c"again\00" }
+@.str.6 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 define i32 @__noria.user_main(ptr %args.param) {
 entry:
   %args.owned = alloca i1
@@ -350,32 +353,121 @@ bounds.ok5:
   store i32 %t49, ptr %index.slot27
   br label %while.cond4
 while.end4:
-  %t50 = load i1, ptr %args.owned
-  br i1 %t50, label %drop.local.body6, label %drop.local.end6
-drop.local.body6:
-  %t51 = load ptr, ptr %args
-  %t52 = load i64, ptr %t51
-  %t53 = alloca i64
-  store i64 0, ptr %t53
-  br label %array.drop.cond7
-array.drop.cond7:
-  %t54 = load i64, ptr %t53
-  %t55 = icmp ult i64 %t54, %t52
-  br i1 %t55, label %array.drop.body7, label %array.drop.end7
-array.drop.body7:
-  %t56 = trunc i64 %t54 to i32
-  %t57 = getelementptr inbounds i8, ptr %t51, i64 8
-  %t58 = mul i32 %t56, 8
-  %t59 = getelementptr i8, ptr %t57, i32 %t58
-  %t60 = load ptr, ptr %t59
-  call void @__noria.rt.drop_str(ptr %t60)
-  %t61 = add i64 %t54, 1
-  store i64 %t61, ptr %t53
-  br label %array.drop.cond7
-array.drop.end7:
-  call void @free(ptr %t51)
-  br label %drop.local.end6
-drop.local.end6:
+  %t50 = load ptr, ptr %args
+  %t51 = load i64, ptr %t50
+  %t52 = trunc i64 %t51 to i32
+  %t53 = icmp eq i32 %t52, 4
+  br i1 %t53, label %if.then6, label %if.else6
+if.then6:
+  %t54 = load ptr, ptr %args
+  %t55 = load i64, ptr %t54
+  %t56 = zext i32 0 to i64
+  %t57 = icmp ult i64 %t56, %t55
+  br i1 %t57, label %bounds.ok7, label %bounds.fail7
+bounds.fail7:
+  %t58 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.4, i32 0, i32 1
+  call void @"__noria.rt.trap"(ptr %t58)
+  unreachable
+bounds.ok7:
+  %t59 = getelementptr inbounds i8, ptr %t54, i64 8
+  %t60 = mul i32 0, 8
+  %t61 = getelementptr i8, ptr %t59, i32 %t60
+  %t62 = load ptr, ptr %t61
+  %t63 = call ptr @__noria.rt.clone_str(ptr %t62)
+  %t64 = getelementptr inbounds { i32, [6 x i8] }, ptr @.str.5, i32 0, i32 1
+  %t65 = call ptr @malloc(i64 24)
+  %t66 = icmp ne ptr %t65, null
+  br i1 %t66, label %alloc.ok8, label %alloc.fail8
+alloc.fail8:
+  %t67 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.6, i32 0, i32 1
+  call void @"__noria.rt.trap"(ptr %t67)
+  unreachable
+alloc.ok8:
+  store i64 2, ptr %t65
+  %t68 = getelementptr inbounds i8, ptr %t65, i64 8
+  %t69 = mul i32 0, 8
+  %t70 = getelementptr i8, ptr %t68, i32 %t69
+  store ptr %t63, ptr %t70
+  %t71 = mul i32 1, 8
+  %t72 = getelementptr i8, ptr %t68, i32 %t71
+  store ptr %t64, ptr %t72
+  %t73 = call i32 @__noria.user_main(ptr %t65)
+  %t74 = load i64, ptr %t65
+  %t75 = alloca i64
+  store i64 0, ptr %t75
+  br label %array.drop.cond9
+array.drop.cond9:
+  %t76 = load i64, ptr %t75
+  %t77 = icmp ult i64 %t76, %t74
+  br i1 %t77, label %array.drop.body9, label %array.drop.end9
+array.drop.body9:
+  %t78 = trunc i64 %t76 to i32
+  %t79 = getelementptr inbounds i8, ptr %t65, i64 8
+  %t80 = mul i32 %t78, 8
+  %t81 = getelementptr i8, ptr %t79, i32 %t80
+  %t82 = load ptr, ptr %t81
+  call void @__noria.rt.drop_str(ptr %t82)
+  %t83 = add i64 %t76, 1
+  store i64 %t83, ptr %t75
+  br label %array.drop.cond9
+array.drop.end9:
+  call void @free(ptr %t65)
+  %t84 = load i1, ptr %args.owned
+  br i1 %t84, label %drop.local.body10, label %drop.local.end10
+drop.local.body10:
+  %t85 = load ptr, ptr %args
+  %t86 = load i64, ptr %t85
+  %t87 = alloca i64
+  store i64 0, ptr %t87
+  br label %array.drop.cond11
+array.drop.cond11:
+  %t88 = load i64, ptr %t87
+  %t89 = icmp ult i64 %t88, %t86
+  br i1 %t89, label %array.drop.body11, label %array.drop.end11
+array.drop.body11:
+  %t90 = trunc i64 %t88 to i32
+  %t91 = getelementptr inbounds i8, ptr %t85, i64 8
+  %t92 = mul i32 %t90, 8
+  %t93 = getelementptr i8, ptr %t91, i32 %t92
+  %t94 = load ptr, ptr %t93
+  call void @__noria.rt.drop_str(ptr %t94)
+  %t95 = add i64 %t88, 1
+  store i64 %t95, ptr %t87
+  br label %array.drop.cond11
+array.drop.end11:
+  call void @free(ptr %t85)
+  br label %drop.local.end10
+drop.local.end10:
+  ret i32 %t73
+if.else6:
+  br label %if.end6
+if.end6:
+  %t96 = load i1, ptr %args.owned
+  br i1 %t96, label %drop.local.body12, label %drop.local.end12
+drop.local.body12:
+  %t97 = load ptr, ptr %args
+  %t98 = load i64, ptr %t97
+  %t99 = alloca i64
+  store i64 0, ptr %t99
+  br label %array.drop.cond13
+array.drop.cond13:
+  %t100 = load i64, ptr %t99
+  %t101 = icmp ult i64 %t100, %t98
+  br i1 %t101, label %array.drop.body13, label %array.drop.end13
+array.drop.body13:
+  %t102 = trunc i64 %t100 to i32
+  %t103 = getelementptr inbounds i8, ptr %t97, i64 8
+  %t104 = mul i32 %t102, 8
+  %t105 = getelementptr i8, ptr %t103, i32 %t104
+  %t106 = load ptr, ptr %t105
+  call void @__noria.rt.drop_str(ptr %t106)
+  %t107 = add i64 %t100, 1
+  store i64 %t107, ptr %t99
+  br label %array.drop.cond13
+array.drop.end13:
+  call void @free(ptr %t97)
+  br label %drop.local.end12
+drop.local.end12:
   ret i32 0
 }
 
