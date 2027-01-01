@@ -292,15 +292,13 @@ namespace noria {
       collectConcreteStructDecl(decl);
     }
 
+    // A field may name a struct declared later in the module, such as an imported Sequence,
+    // which is merged after the user's structs. Check field types only once all are collected.
+    validateGenericStructFieldTypes(module);
     validateConcreteStructFieldTypes(module);
   }
 
   void StructChecker::collectGenericStructDecl(const ast::StructDecl& decl, std::size_t moduleIndex) {
-    std::unordered_set<std::string> allowedTypeParams;
-    for (const auto& typeParam : decl.typeParams) {
-      allowedTypeParams.insert(typeParam.name);
-    }
-
     std::unordered_set<std::string> seenFields;
     for (const auto& field : decl.fields) {
       if (seenFields.contains(field.name)) {
@@ -309,11 +307,26 @@ namespace noria {
                              "duplicate field '" + field.name + "' in struct '" + decl.name + "'"));
       }
       seenFields.insert(field.name);
-      relations_.requireKnownType(field.type, field.location, &allowedTypeParams, false,
-                                  allowsInternalStructTypes(decl));
     }
 
     environment().genericStructs.emplace(decl.name, moduleIndex);
+  }
+
+  void StructChecker::validateGenericStructFieldTypes(const ast::Module& module) {
+    for (const ast::StructDecl& decl : module.structs) {
+      if (decl.typeParams.empty()) {
+        continue;
+      }
+
+      std::unordered_set<std::string> allowedTypeParams;
+      for (const auto& typeParam : decl.typeParams) {
+        allowedTypeParams.insert(typeParam.name);
+      }
+      for (const auto& field : decl.fields) {
+        relations_.requireKnownType(field.type, field.location, &allowedTypeParams, false,
+                                    allowsInternalStructTypes(decl));
+      }
+    }
   }
 
   void StructChecker::collectConcreteStructDecl(const ast::StructDecl& decl) {

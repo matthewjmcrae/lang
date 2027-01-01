@@ -300,6 +300,7 @@ namespace noria::typecheck_detail {
     void collectStructDecls(const ast::Module&);
     void collectGenericStructDecl(const ast::StructDecl&, std::size_t);
     void collectConcreteStructDecl(const ast::StructDecl&);
+    void validateGenericStructFieldTypes(const ast::Module&);
     void validateConcreteStructFieldTypes(const ast::Module&, std::size_t firstStruct = 0);
     bool allowsInternalStructTypes(const ast::StructDecl&) const;
     void checkStructAcyclic(const std::string&, SourceLocation) const;
