@@ -70,7 +70,7 @@ fn sequence_push<T, I>(s: Sequence<T, I>, value: T) -> void impl list {
 fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index >= len {
-    __rt_trap("sequence_get: index out of bounds\n");
+    __rt_trap("noria: runtime error: Sequence index out of bounds\n");
   }
   let data: __rt_ptr = load_ptr_at(s.handle, 1);
   return load_at(data, index);
@@ -79,7 +79,7 @@ fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
 fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
   let len: i32 = load_i32_at(s.handle, 4);
   if index < 0 || index >= len {
-    __rt_trap("sequence_get: index out of bounds\n");
+    __rt_trap("noria: runtime error: Sequence index out of bounds\n");
   }
   let node: __rt_ptr = load_ptr_at(s.handle, 1);
   let value_idx: i32 = 16 / size_of();
@@ -94,7 +94,7 @@ fn sequence_get<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
 fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index >= len {
-    __rt_trap("sequence_set: index out of bounds\n");
+    __rt_trap("noria: runtime error: Sequence index out of bounds\n");
   }
   let data: __rt_ptr = load_ptr_at(s.handle, 1);
   let drop0: i32 = drop_at(data, index);
@@ -105,7 +105,7 @@ fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr 
 fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl list {
   let len: i32 = load_i32_at(s.handle, 4);
   if index < 0 || index >= len {
-    __rt_trap("sequence_set: index out of bounds\n");
+    __rt_trap("noria: runtime error: Sequence index out of bounds\n");
   }
   let node: __rt_ptr = load_ptr_at(s.handle, 1);
   let value_idx: i32 = 16 / size_of();
@@ -122,7 +122,7 @@ fn sequence_set<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl list
 fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if len <= 0 {
-    __rt_trap("sequence_pop: empty sequence\n");
+    __rt_trap("noria: runtime error: sequence_pop: empty sequence\n");
   }
   let data: __rt_ptr = load_ptr_at(s.handle, 1);
   let last_index: i32 = len - 1;
@@ -136,7 +136,7 @@ fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl list {
   let sentinel: __rt_ptr = s.handle;
   let len: i32 = load_i32_at(sentinel, 4);
   if len <= 0 {
-    __rt_trap("sequence_pop: empty sequence\n");
+    __rt_trap("noria: runtime error: sequence_pop: empty sequence\n");
   }
   let last: __rt_ptr = load_ptr_at(sentinel, 0);
   let value_idx: i32 = 16 / size_of();
@@ -153,7 +153,7 @@ fn sequence_pop<T, I>(s: Sequence<T, I>) -> T impl list {
 fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index > len {
-    __rt_trap("sequence_insert: index out of bounds\n");
+    __rt_trap("noria: runtime error: sequence_insert: index out of bounds\n");
   }
   let cap: i32 = load_i32_at(s.handle, 1);
   if len >= cap {
@@ -186,7 +186,7 @@ fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl a
 fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl arr {
   let len: i32 = load_i32_at(s.handle, 0);
   if index < 0 || index >= len {
-    __rt_trap("sequence_remove: index out of bounds\n");
+    __rt_trap("noria: runtime error: sequence_remove: index out of bounds\n");
   }
   let data: __rt_ptr = load_ptr_at(s.handle, 1);
   let value: T = load_at(data, index);
@@ -206,7 +206,7 @@ fn sequence_insert<T, I>(s: Sequence<T, I>, index: i32, value: T) -> void impl l
   let sentinel: __rt_ptr = s.handle;
   let len: i32 = load_i32_at(sentinel, 4);
   if index < 0 || index > len {
-    __rt_trap("sequence_insert: index out of bounds\n");
+    __rt_trap("noria: runtime error: sequence_insert: index out of bounds\n");
   }
   if index == len {
     let node_bytes: i32 = 16 + size_of();
@@ -244,7 +244,7 @@ fn sequence_remove<T, I>(s: Sequence<T, I>, index: i32) -> T impl list {
   let sentinel: __rt_ptr = s.handle;
   let len: i32 = load_i32_at(sentinel, 4);
   if index < 0 || index >= len {
-    __rt_trap("sequence_remove: index out of bounds\n");
+    __rt_trap("noria: runtime error: sequence_remove: index out of bounds\n");
   }
   let node: __rt_ptr = load_ptr_at(sentinel, 1);
   let value_idx: i32 = 16 / size_of();

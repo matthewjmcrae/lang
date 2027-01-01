@@ -65,8 +65,10 @@ namespace noria::runtime {
   constexpr std::array<std::string_view, 3> runtimeGlobals = {
       "@.fmt.float = private unnamed_addr constant [3 x i8] c\"%g\\00\"\n",
       "@.fmt.str = private unnamed_addr constant [3 x i8] c\"%s\\00\"\n",
-      "@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } "
-      "{ i32 -1, [18 x i8] c\"allocation failed\\00\" }\n",
+      // Same text as the codegen out-of-memory trap (MemoryEmitter::emitNullPointerCheck).
+      "@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } "
+      "{ i32 -1, [57 x i8] "
+      "c\"noria: runtime error: out of memory (allocation failed)\\0A\\00\" }\n",
   };
 
   constexpr std::string_view runtimeDefinitions =
@@ -185,7 +187,9 @@ namespace noria::runtime {
       "  %null = icmp eq ptr %buf, null\n"
       "  br i1 %null, label %trap, label %init\n"
       "trap:\n"
-      "  call void @__noria.rt.trap(ptr @.noria.alloc.fail)\n"
+      "  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, "
+      "i32 1\n"
+      "  call void @__noria.rt.trap(ptr %message)\n"
       "  unreachable\n"
       "init:\n"
       "  store i32 1, ptr %buf\n"
@@ -237,7 +241,7 @@ namespace noria::runtime {
            "  unreachable\n"
            "}\n\n";
 #else
-    return "";
+#error "Noria's runtime trap supports macOS and Linux on x86-64 and ARM64 only"
 #endif
   }
 

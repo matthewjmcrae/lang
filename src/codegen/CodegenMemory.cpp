@@ -15,7 +15,8 @@ namespace noria::codegen_detail {
                                                      FunctionCodegenContext& context) const {
     const std::string length = emitter.freshTemp();
     emitter.line(length + " = load i64, ptr " + base.text);
-    emitBoundsCheck(length, indexValue, emitter, context, "array index out of bounds\n");
+    emitBoundsCheck(length, indexValue, emitter, context,
+                    "noria: runtime error: array index out of bounds\n");
 
     const std::string elems = emitter.freshTemp();
     emitter.line(elems + " = getelementptr inbounds i8, ptr " + base.text + ", i64 8");
@@ -60,7 +61,9 @@ namespace noria::codegen_detail {
                                            FunctionCodegenContext& context) const {
     const std::string isNonNull = emitter.freshTemp();
     emitter.line(isNonNull + " = icmp ne ptr " + pointer + ", null");
-    emitTrapUnless(isNonNull, "alloc", emitter, context, "allocation failed\n");
+    // Same text as @.noria.alloc.fail in include/noria/Runtime.hpp.
+    emitTrapUnless(isNonNull, "alloc", emitter, context,
+                   "noria: runtime error: out of memory (allocation failed)\n");
   }
 
   std::string MemoryEmitter::emitCheckedMalloc(const std::string& size64, IREmitter& emitter,

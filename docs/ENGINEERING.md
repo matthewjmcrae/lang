@@ -262,7 +262,7 @@ The compiler rejects invalid constant operations where possible and emits runtim
 - allocation/reallocation failure
 - NaN, infinity, or out-of-range `f64 as i32` conversion
 
-Runtime failures use a stable trap path with exit status 70 and diagnostic text. Platform-specific trap definitions cover macOS and Linux on x86-64 and ARM64.
+Runtime failures use a stable trap path with exit status 70 and diagnostic text: one line on stderr that starts with `noria: runtime error:` and names the failed operation in source terms, such as `Sequence index out of bounds` for `s[i]`. Platform-specific trap definitions cover macOS and Linux on x86-64 and ARM64; building the compiler for any other host is an error.
 
 ## Performance engineering
 
@@ -290,7 +290,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 277 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 278 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

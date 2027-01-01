@@ -42,7 +42,7 @@ fn heappush<T, I>(s: Sequence<T, I>, value: T) -> void impl list {
 fn heappop<T, I>(s: Sequence<T, I>) -> T impl arr {
   let len: i32 = sequence_len(s);
   if len <= 0 {
-    __rt_trap("heappop: empty heap\n");
+    __rt_trap("noria: runtime error: heappop: empty heap\n");
   }
   let root: T = sequence_get(s, 0);
   if len == 1 {
@@ -84,7 +84,7 @@ fn heappop<T, I>(s: Sequence<T, I>) -> T impl arr {
 fn heappop<T, I>(s: Sequence<T, I>) -> T impl list {
   let len: i32 = sequence_len(s);
   if len <= 0 {
-    __rt_trap("heappop: empty heap\n");
+    __rt_trap("noria: runtime error: heappop: empty heap\n");
   }
   let root: T = sequence_get(s, 0);
   if len == 1 {

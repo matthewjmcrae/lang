@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -150,7 +151,7 @@ entry:
   unreachable
 }
 
-@.str.0 = private unnamed_addr constant { i32, [25 x i8] } { i32 -1, [25 x i8] c"invalid f64 to i32 cast\0A\00" }
+@.str.0 = private unnamed_addr constant { i32, [97 x i8] } { i32 -1, [97 x i8] c"noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)\0A\00" }
 define i32 @main() {
 entry:
   %value.slot0 = alloca i32
@@ -162,7 +163,7 @@ entry:
   %t5 = and i1 %t3, %t4
   br i1 %t5, label %cast.ok0, label %cast.fail0
 cast.fail0:
-  %t6 = getelementptr inbounds { i32, [25 x i8] }, ptr @.str.0, i32 0, i32 1
+  %t6 = getelementptr inbounds { i32, [97 x i8] }, ptr @.str.0, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t6)
   unreachable
 cast.ok0:

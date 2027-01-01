@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -150,14 +151,14 @@ entry:
   unreachable
 }
 
-@.str.0 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.1 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.0 = private unnamed_addr constant { i32, [49 x i8] } { i32 -1, [49 x i8] c"noria: runtime error: integer remainder by zero\0A\00" }
+@.str.1 = private unnamed_addr constant { i32, [69 x i8] } { i32 -1, [69 x i8] c"noria: runtime error: integer remainder overflow (-2147483648 % -1)\0A\00" }
 @.str.2 = private unnamed_addr constant { i32, [9 x i8] } { i32 -1, [9 x i8] c"FizzBuzz\00" }
-@.str.3 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.4 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.3 = private unnamed_addr constant { i32, [49 x i8] } { i32 -1, [49 x i8] c"noria: runtime error: integer remainder by zero\0A\00" }
+@.str.4 = private unnamed_addr constant { i32, [69 x i8] } { i32 -1, [69 x i8] c"noria: runtime error: integer remainder overflow (-2147483648 % -1)\0A\00" }
 @.str.5 = private unnamed_addr constant { i32, [5 x i8] } { i32 -1, [5 x i8] c"Fizz\00" }
-@.str.6 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.7 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.6 = private unnamed_addr constant { i32, [49 x i8] } { i32 -1, [49 x i8] c"noria: runtime error: integer remainder by zero\0A\00" }
+@.str.7 = private unnamed_addr constant { i32, [69 x i8] } { i32 -1, [69 x i8] c"noria: runtime error: integer remainder overflow (-2147483648 % -1)\0A\00" }
 @.str.8 = private unnamed_addr constant { i32, [5 x i8] } { i32 -1, [5 x i8] c"Buzz\00" }
 define i32 @main() {
 entry:
@@ -173,7 +174,7 @@ while.body0:
   %t5 = icmp ne i32 15, 0
   br i1 %t5, label %integer.divisor.ok2, label %integer.divisor.fail2
 integer.divisor.fail2:
-  %t6 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.0, i32 0, i32 1
+  %t6 = getelementptr inbounds { i32, [49 x i8] }, ptr @.str.0, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t6)
   unreachable
 integer.divisor.ok2:
@@ -183,7 +184,7 @@ integer.divisor.ok2:
   %t10 = xor i1 %t9, true
   br i1 %t10, label %integer.overflow.ok3, label %integer.overflow.fail3
 integer.overflow.fail3:
-  %t11 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.1, i32 0, i32 1
+  %t11 = getelementptr inbounds { i32, [69 x i8] }, ptr @.str.1, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t11)
   unreachable
 integer.overflow.ok3:
@@ -201,7 +202,7 @@ if.else1:
   %t17 = icmp ne i32 3, 0
   br i1 %t17, label %integer.divisor.ok5, label %integer.divisor.fail5
 integer.divisor.fail5:
-  %t18 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.3, i32 0, i32 1
+  %t18 = getelementptr inbounds { i32, [49 x i8] }, ptr @.str.3, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t18)
   unreachable
 integer.divisor.ok5:
@@ -211,7 +212,7 @@ integer.divisor.ok5:
   %t22 = xor i1 %t21, true
   br i1 %t22, label %integer.overflow.ok6, label %integer.overflow.fail6
 integer.overflow.fail6:
-  %t23 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.4, i32 0, i32 1
+  %t23 = getelementptr inbounds { i32, [69 x i8] }, ptr @.str.4, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t23)
   unreachable
 integer.overflow.ok6:
@@ -229,7 +230,7 @@ if.else4:
   %t29 = icmp ne i32 5, 0
   br i1 %t29, label %integer.divisor.ok8, label %integer.divisor.fail8
 integer.divisor.fail8:
-  %t30 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.6, i32 0, i32 1
+  %t30 = getelementptr inbounds { i32, [49 x i8] }, ptr @.str.6, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t30)
   unreachable
 integer.divisor.ok8:
@@ -239,7 +240,7 @@ integer.divisor.ok8:
   %t34 = xor i1 %t33, true
   br i1 %t34, label %integer.overflow.ok9, label %integer.overflow.fail9
 integer.overflow.fail9:
-  %t35 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.7, i32 0, i32 1
+  %t35 = getelementptr inbounds { i32, [69 x i8] }, ptr @.str.7, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t35)
   unreachable
 integer.overflow.ok9:

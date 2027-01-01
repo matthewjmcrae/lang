@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -151,10 +152,10 @@ entry:
 }
 
 %sequence$s.bool$tag.arr = type { ptr }
-@.str.0 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
-@.str.1 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
-@.str.2 = private unnamed_addr constant { i32, [35 x i8] } { i32 -1, [35 x i8] c"sequence_get: index out of bounds\0A\00" }
-@.str.3 = private unnamed_addr constant { i32, [35 x i8] } { i32 -1, [35 x i8] c"sequence_set: index out of bounds\0A\00" }
+@.str.0 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
+@.str.1 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
+@.str.2 = private unnamed_addr constant { i32, [52 x i8] } { i32 -1, [52 x i8] c"noria: runtime error: Sequence index out of bounds\0A\00" }
+@.str.3 = private unnamed_addr constant { i32, [52 x i8] } { i32 -1, [52 x i8] c"noria: runtime error: Sequence index out of bounds\0A\00" }
 define i32 @check(%sequence$s.bool$tag.arr %s.param) {
 entry:
   %s.owned = alloca i1
@@ -272,7 +273,7 @@ entry:
   %t3 = icmp ne ptr %t2, null
   br i1 %t3, label %alloc.ok0, label %alloc.fail0
 alloc.fail0:
-  %t4 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.0, i32 0, i32 1
+  %t4 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.0, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t4)
   unreachable
 alloc.ok0:
@@ -332,7 +333,7 @@ entry:
   %t4 = icmp ne ptr %t3, null
   br i1 %t4, label %alloc.ok0, label %alloc.fail0
 alloc.fail0:
-  %t5 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.1, i32 0, i32 1
+  %t5 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.1, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t5)
   unreachable
 alloc.ok0:
@@ -574,7 +575,7 @@ or.end1:
   %t11 = phi i1 [ true, %or.short1 ], [ %t10, %or.rhs.join1 ]
   br i1 %t11, label %if.then0, label %if.else0
 if.then0:
-  %t12 = getelementptr inbounds { i32, [35 x i8] }, ptr @.str.2, i32 0, i32 1
+  %t12 = getelementptr inbounds { i32, [52 x i8] }, ptr @.str.2, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t12)
   br label %if.end0
 if.else0:
@@ -804,7 +805,7 @@ or.end1:
   %t11 = phi i1 [ true, %or.short1 ], [ %t10, %or.rhs.join1 ]
   br i1 %t11, label %if.then0, label %if.else0
 if.then0:
-  %t12 = getelementptr inbounds { i32, [35 x i8] }, ptr @.str.3, i32 0, i32 1
+  %t12 = getelementptr inbounds { i32, [52 x i8] }, ptr @.str.3, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t12)
   br label %if.end0
 if.else0:

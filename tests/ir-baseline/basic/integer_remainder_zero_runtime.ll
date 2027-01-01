@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -150,8 +151,8 @@ entry:
   unreachable
 }
 
-@.str.0 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.1 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.0 = private unnamed_addr constant { i32, [49 x i8] } { i32 -1, [49 x i8] c"noria: runtime error: integer remainder by zero\0A\00" }
+@.str.1 = private unnamed_addr constant { i32, [69 x i8] } { i32 -1, [69 x i8] c"noria: runtime error: integer remainder overflow (-2147483648 % -1)\0A\00" }
 define i32 @main() {
 entry:
   %divisor.slot0 = alloca i32
@@ -160,7 +161,7 @@ entry:
   %t3 = icmp ne i32 %t1, 0
   br i1 %t3, label %integer.divisor.ok0, label %integer.divisor.fail0
 integer.divisor.fail0:
-  %t4 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.0, i32 0, i32 1
+  %t4 = getelementptr inbounds { i32, [49 x i8] }, ptr @.str.0, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t4)
   unreachable
 integer.divisor.ok0:
@@ -170,7 +171,7 @@ integer.divisor.ok0:
   %t8 = xor i1 %t7, true
   br i1 %t8, label %integer.overflow.ok1, label %integer.overflow.fail1
 integer.overflow.fail1:
-  %t9 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.1, i32 0, i32 1
+  %t9 = getelementptr inbounds { i32, [69 x i8] }, ptr @.str.1, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t9)
   unreachable
 integer.overflow.ok1:

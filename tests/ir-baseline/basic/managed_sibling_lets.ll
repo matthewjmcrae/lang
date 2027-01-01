@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -155,103 +156,103 @@ entry:
 %set$s.str$tag.hashmap = type { ptr }
 @.str.0 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"p\00" }
 @.str.1 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"q\00" }
-@.str.2 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.2 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.3 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"o\00" }
 @.str.4 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"p\00" }
-@.str.5 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.5 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.6 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"q\00" }
 @.str.7 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"r\00" }
-@.str.8 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.8 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.9 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"s\00" }
-@.str.10 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.10 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.11 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"a\00" }
 @.str.12 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"b\00" }
-@.str.13 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.13 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.14 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"c\00" }
 @.str.15 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"d\00" }
-@.str.16 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.16 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.17 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"e\00" }
 @.str.18 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"f\00" }
-@.str.19 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.19 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.20 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"g\00" }
 @.str.21 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"h\00" }
-@.str.22 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.22 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.23 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"i\00" }
 @.str.24 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"j\00" }
-@.str.25 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
-@.str.26 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
-@.str.27 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.25 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
+@.str.26 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
+@.str.27 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.28 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"k\00" }
 @.str.29 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"l\00" }
-@.str.30 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.30 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.31 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"m\00" }
 @.str.32 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"n\00" }
-@.str.33 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.33 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.34 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"m\00" }
 @.str.35 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"n\00" }
-@.str.36 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.36 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.37 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"p\00" }
 @.str.38 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"q\00" }
-@.str.39 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.39 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.40 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.41 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.42 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.43 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"s\00" }
 @.str.44 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"q\00" }
-@.str.45 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.45 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.46 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.47 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"r\00" }
 @.str.48 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"s\00" }
-@.str.49 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.49 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.50 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.51 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.52 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"k\00" }
 @.str.53 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
-@.str.54 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.54 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.55 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"v\00" }
 @.str.56 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"v\00" }
-@.str.57 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.57 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.58 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"k\00" }
 @.str.59 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.60 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.61 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"x\00" }
 @.str.62 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
-@.str.63 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.63 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.64 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"y\00" }
 @.str.65 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"y\00" }
-@.str.66 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.66 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.67 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"x\00" }
 @.str.68 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.69 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"z\00" }
 @.str.70 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
-@.str.71 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.71 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.72 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"z\00" }
 @.str.73 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
 @.str.74 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"w\00" }
 @.str.75 = private unnamed_addr constant { i32, [1 x i8] } { i32 -1, [1 x i8] c"\00" }
-@.str.76 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
+@.str.76 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 @.str.77 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"w\00" }
 @.str.78 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"x\00" }
-@.str.79 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
-@.str.80 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
-@.str.81 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
-@.str.82 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
-@.str.83 = private unnamed_addr constant { i32, [31 x i8] } { i32 -1, [31 x i8] c"dictionary_get: key not found\0A\00" }
-@.str.84 = private unnamed_addr constant { i32, [35 x i8] } { i32 -1, [35 x i8] c"sequence_get: index out of bounds\0A\00" }
-@.str.85 = private unnamed_addr constant { i32, [33 x i8] } { i32 -1, [33 x i8] c"dictionary_insert: hashmap full\0A\00" }
-@.str.86 = private unnamed_addr constant { i32, [33 x i8] } { i32 -1, [33 x i8] c"dictionary_insert: hashmap full\0A\00" }
-@.str.87 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.88 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-@.str.89 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.90 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
-@.str.91 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
-@.str.92 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
-@.str.93 = private unnamed_addr constant { i32, [26 x i8] } { i32 -1, [26 x i8] c"integer division by zero\0A\00" }
-@.str.94 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer division overflow\0A\00" }
-@.str.95 = private unnamed_addr constant { i32, [33 x i8] } { i32 -1, [33 x i8] c"dictionary_insert: hashmap full\0A\00" }
-@.str.96 = private unnamed_addr constant { i32, [33 x i8] } { i32 -1, [33 x i8] c"dictionary_insert: hashmap full\0A\00" }
-@.str.97 = private unnamed_addr constant { i32, [27 x i8] } { i32 -1, [27 x i8] c"integer remainder by zero\0A\00" }
-@.str.98 = private unnamed_addr constant { i32, [28 x i8] } { i32 -1, [28 x i8] c"integer remainder overflow\0A\00" }
+@.str.79 = private unnamed_addr constant { i32, [48 x i8] } { i32 -1, [48 x i8] c"noria: runtime error: integer division by zero\0A\00" }
+@.str.80 = private unnamed_addr constant { i32, [68 x i8] } { i32 -1, [68 x i8] c"noria: runtime error: integer division overflow (-2147483648 / -1)\0A\00" }
+@.str.81 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
+@.str.82 = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
+@.str.83 = private unnamed_addr constant { i32, [113 x i8] } { i32 -1, [113 x i8] c"noria: runtime error: dictionary_get: key not found (check dictionary_contains first, or use dictionary_get_or)\0A\00" }
+@.str.84 = private unnamed_addr constant { i32, [52 x i8] } { i32 -1, [52 x i8] c"noria: runtime error: Sequence index out of bounds\0A\00" }
+@.str.85 = private unnamed_addr constant { i32, [110 x i8] } { i32 -1, [110 x i8] c"noria: runtime error: internal error: hashmap has no free slot (this is a bug in the Noria standard library)\0A\00" }
+@.str.86 = private unnamed_addr constant { i32, [110 x i8] } { i32 -1, [110 x i8] c"noria: runtime error: internal error: hashmap has no free slot (this is a bug in the Noria standard library)\0A\00" }
+@.str.87 = private unnamed_addr constant { i32, [49 x i8] } { i32 -1, [49 x i8] c"noria: runtime error: integer remainder by zero\0A\00" }
+@.str.88 = private unnamed_addr constant { i32, [69 x i8] } { i32 -1, [69 x i8] c"noria: runtime error: integer remainder overflow (-2147483648 % -1)\0A\00" }
+@.str.89 = private unnamed_addr constant { i32, [49 x i8] } { i32 -1, [49 x i8] c"noria: runtime error: integer remainder by zero\0A\00" }
+@.str.90 = private unnamed_addr constant { i32, [69 x i8] } { i32 -1, [69 x i8] c"noria: runtime error: integer remainder overflow (-2147483648 % -1)\0A\00" }
+@.str.91 = private unnamed_addr constant { i32, [48 x i8] } { i32 -1, [48 x i8] c"noria: runtime error: integer division by zero\0A\00" }
+@.str.92 = private unnamed_addr constant { i32, [68 x i8] } { i32 -1, [68 x i8] c"noria: runtime error: integer division overflow (-2147483648 / -1)\0A\00" }
+@.str.93 = private unnamed_addr constant { i32, [48 x i8] } { i32 -1, [48 x i8] c"noria: runtime error: integer division by zero\0A\00" }
+@.str.94 = private unnamed_addr constant { i32, [68 x i8] } { i32 -1, [68 x i8] c"noria: runtime error: integer division overflow (-2147483648 / -1)\0A\00" }
+@.str.95 = private unnamed_addr constant { i32, [110 x i8] } { i32 -1, [110 x i8] c"noria: runtime error: internal error: hashmap has no free slot (this is a bug in the Noria standard library)\0A\00" }
+@.str.96 = private unnamed_addr constant { i32, [110 x i8] } { i32 -1, [110 x i8] c"noria: runtime error: internal error: hashmap has no free slot (this is a bug in the Noria standard library)\0A\00" }
+@.str.97 = private unnamed_addr constant { i32, [49 x i8] } { i32 -1, [49 x i8] c"noria: runtime error: integer remainder by zero\0A\00" }
+@.str.98 = private unnamed_addr constant { i32, [69 x i8] } { i32 -1, [69 x i8] c"noria: runtime error: integer remainder overflow (-2147483648 % -1)\0A\00" }
 define i32 @length(ptr %s.param) {
 entry:
   %s.owned = alloca i1
@@ -271,7 +272,7 @@ if.then0:
   %t8 = icmp ne ptr %t7, null
   br i1 %t8, label %alloc.ok1, label %alloc.fail1
 alloc.fail1:
-  %t9 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.2, i32 0, i32 1
+  %t9 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.2, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t9)
   unreachable
 alloc.ok1:
@@ -330,7 +331,7 @@ entry:
   %t8 = icmp ne ptr %t7, null
   br i1 %t8, label %alloc.ok0, label %alloc.fail0
 alloc.fail0:
-  %t9 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.5, i32 0, i32 1
+  %t9 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.5, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t9)
   unreachable
 alloc.ok0:
@@ -355,7 +356,7 @@ if.then1:
   %t20 = icmp ne ptr %t19, null
   br i1 %t20, label %alloc.ok2, label %alloc.fail2
 alloc.fail2:
-  %t21 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.8, i32 0, i32 1
+  %t21 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.8, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t21)
   unreachable
 alloc.ok2:
@@ -373,7 +374,7 @@ alloc.ok2:
   %t30 = icmp ne ptr %t29, null
   br i1 %t30, label %alloc.ok3, label %alloc.fail3
 alloc.fail3:
-  %t31 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.10, i32 0, i32 1
+  %t31 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.10, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t31)
   unreachable
 alloc.ok3:
@@ -437,7 +438,7 @@ if.then0:
   %t9 = icmp ne ptr %t8, null
   br i1 %t9, label %alloc.ok1, label %alloc.fail1
 alloc.fail1:
-  %t10 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.13, i32 0, i32 1
+  %t10 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.13, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t10)
   unreachable
 alloc.ok1:
@@ -475,7 +476,7 @@ if.else0:
   %t28 = icmp ne ptr %t27, null
   br i1 %t28, label %alloc.ok3, label %alloc.fail3
 alloc.fail3:
-  %t29 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.16, i32 0, i32 1
+  %t29 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.16, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t29)
   unreachable
 alloc.ok3:
@@ -515,7 +516,7 @@ if.then5:
   %t47 = icmp ne ptr %t46, null
   br i1 %t47, label %alloc.ok6, label %alloc.fail6
 alloc.fail6:
-  %t48 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.19, i32 0, i32 1
+  %t48 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.19, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t48)
   unreachable
 alloc.ok6:
@@ -559,7 +560,7 @@ while.body8:
   %t66 = icmp ne ptr %t65, null
   br i1 %t66, label %alloc.ok9, label %alloc.fail9
 alloc.fail9:
-  %t67 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.22, i32 0, i32 1
+  %t67 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.22, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t67)
   unreachable
 alloc.ok9:
@@ -599,7 +600,7 @@ if.then11:
   %t85 = icmp ne ptr %t84, null
   br i1 %t85, label %alloc.ok12, label %alloc.fail12
 alloc.fail12:
-  %t86 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.25, i32 0, i32 1
+  %t86 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.25, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t86)
   unreachable
 alloc.ok12:
@@ -634,7 +635,7 @@ if.then14:
   %t97 = icmp ne ptr %t96, null
   br i1 %t97, label %alloc.ok15, label %alloc.fail15
 alloc.fail15:
-  %t98 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.26, i32 0, i32 1
+  %t98 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.26, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t98)
   unreachable
 alloc.ok15:
@@ -670,7 +671,7 @@ if.else14:
   %t114 = icmp ne ptr %t113, null
   br i1 %t114, label %alloc.ok17, label %alloc.fail17
 alloc.fail17:
-  %t115 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.27, i32 0, i32 1
+  %t115 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.27, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t115)
   unreachable
 alloc.ok17:
@@ -718,7 +719,7 @@ if.then19:
   %t140 = icmp ne ptr %t139, null
   br i1 %t140, label %alloc.ok20, label %alloc.fail20
 alloc.fail20:
-  %t141 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.30, i32 0, i32 1
+  %t141 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.30, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t141)
   unreachable
 alloc.ok20:
@@ -758,7 +759,7 @@ if.else19:
   %t160 = icmp ne ptr %t159, null
   br i1 %t160, label %alloc.ok22, label %alloc.fail22
 alloc.fail22:
-  %t161 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.33, i32 0, i32 1
+  %t161 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.33, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t161)
   unreachable
 alloc.ok22:
@@ -800,7 +801,7 @@ if.then24:
   %t180 = icmp ne ptr %t179, null
   br i1 %t180, label %alloc.ok25, label %alloc.fail25
 alloc.fail25:
-  %t181 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.36, i32 0, i32 1
+  %t181 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.36, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t181)
   unreachable
 alloc.ok25:
@@ -838,7 +839,7 @@ if.else24:
   %t199 = icmp ne ptr %t198, null
   br i1 %t199, label %alloc.ok27, label %alloc.fail27
 alloc.fail27:
-  %t200 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.39, i32 0, i32 1
+  %t200 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.39, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t200)
   unreachable
 alloc.ok27:
@@ -927,7 +928,7 @@ if.then32:
   %t240 = icmp ne ptr %t239, null
   br i1 %t240, label %alloc.ok33, label %alloc.fail33
 alloc.fail33:
-  %t241 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.45, i32 0, i32 1
+  %t241 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.45, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t241)
   unreachable
 alloc.ok33:
@@ -972,7 +973,7 @@ if.else32:
   %t263 = icmp ne ptr %t262, null
   br i1 %t263, label %alloc.ok35, label %alloc.fail35
 alloc.fail35:
-  %t264 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.49, i32 0, i32 1
+  %t264 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.49, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t264)
   unreachable
 alloc.ok35:
@@ -1020,7 +1021,7 @@ if.then37:
   %t287 = icmp ne ptr %t286, null
   br i1 %t287, label %alloc.ok38, label %alloc.fail38
 alloc.fail38:
-  %t288 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.54, i32 0, i32 1
+  %t288 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.54, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t288)
   unreachable
 alloc.ok38:
@@ -1039,7 +1040,7 @@ alloc.ok38:
   %t298 = icmp ne ptr %t297, null
   br i1 %t298, label %alloc.ok39, label %alloc.fail39
 alloc.fail39:
-  %t299 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.57, i32 0, i32 1
+  %t299 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.57, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t299)
   unreachable
 alloc.ok39:
@@ -1087,7 +1088,7 @@ if.else37:
   %t323 = icmp ne ptr %t322, null
   br i1 %t323, label %alloc.ok41, label %alloc.fail41
 alloc.fail41:
-  %t324 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.63, i32 0, i32 1
+  %t324 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.63, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t324)
   unreachable
 alloc.ok41:
@@ -1106,7 +1107,7 @@ alloc.ok41:
   %t334 = icmp ne ptr %t333, null
   br i1 %t334, label %alloc.ok42, label %alloc.fail42
 alloc.fail42:
-  %t335 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.66, i32 0, i32 1
+  %t335 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.66, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t335)
   unreachable
 alloc.ok42:
@@ -1155,7 +1156,7 @@ if.then44:
   %t358 = icmp ne ptr %t357, null
   br i1 %t358, label %alloc.ok45, label %alloc.fail45
 alloc.fail45:
-  %t359 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.71, i32 0, i32 1
+  %t359 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.71, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t359)
   unreachable
 alloc.ok45:
@@ -1204,7 +1205,7 @@ if.else44:
   %t380 = icmp ne ptr %t379, null
   br i1 %t380, label %alloc.ok48, label %alloc.fail48
 alloc.fail48:
-  %t381 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.76, i32 0, i32 1
+  %t381 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.76, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t381)
   unreachable
 alloc.ok48:
@@ -1321,7 +1322,7 @@ entry:
   %t6 = icmp ne i32 %t4, 0
   br i1 %t6, label %integer.divisor.ok0, label %integer.divisor.fail0
 integer.divisor.fail0:
-  %t7 = getelementptr inbounds { i32, [26 x i8] }, ptr @.str.79, i32 0, i32 1
+  %t7 = getelementptr inbounds { i32, [48 x i8] }, ptr @.str.79, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t7)
   unreachable
 integer.divisor.ok0:
@@ -1331,7 +1332,7 @@ integer.divisor.ok0:
   %t11 = xor i1 %t10, true
   br i1 %t11, label %integer.overflow.ok1, label %integer.overflow.fail1
 integer.overflow.fail1:
-  %t12 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.80, i32 0, i32 1
+  %t12 = getelementptr inbounds { i32, [68 x i8] }, ptr @.str.80, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t12)
   unreachable
 integer.overflow.ok1:
@@ -1351,7 +1352,7 @@ entry:
   %t3 = icmp ne ptr %t2, null
   br i1 %t3, label %alloc.ok0, label %alloc.fail0
 alloc.fail0:
-  %t4 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.81, i32 0, i32 1
+  %t4 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.81, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t4)
   unreachable
 alloc.ok0:
@@ -1614,7 +1615,7 @@ entry:
   %t4 = icmp ne ptr %t3, null
   br i1 %t4, label %alloc.ok0, label %alloc.fail0
 alloc.fail0:
-  %t5 = getelementptr inbounds { i32, [19 x i8] }, ptr @.str.82, i32 0, i32 1
+  %t5 = getelementptr inbounds { i32, [57 x i8] }, ptr @.str.82, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t5)
   unreachable
 alloc.ok0:
@@ -2395,7 +2396,7 @@ entry:
   %t21 = call i1 @ptr_eq(ptr %t19, ptr %t20)
   br i1 %t21, label %if.then0, label %if.else0
 if.then0:
-  %t22 = getelementptr inbounds { i32, [31 x i8] }, ptr @.str.83, i32 0, i32 1
+  %t22 = getelementptr inbounds { i32, [113 x i8] }, ptr @.str.83, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t22)
   br label %if.end0
 if.else0:
@@ -2617,7 +2618,7 @@ or.end1:
   %t11 = phi i1 [ true, %or.short1 ], [ %t10, %or.rhs.join1 ]
   br i1 %t11, label %if.then0, label %if.else0
 if.then0:
-  %t12 = getelementptr inbounds { i32, [35 x i8] }, ptr @.str.84, i32 0, i32 1
+  %t12 = getelementptr inbounds { i32, [52 x i8] }, ptr @.str.84, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t12)
   br label %if.end0
 if.else0:
@@ -3357,7 +3358,7 @@ entry:
   %t28 = call i1 @ptr_eq(ptr %t26, ptr %t27)
   br i1 %t28, label %if.then0, label %if.else0
 if.then0:
-  %t29 = getelementptr inbounds { i32, [33 x i8] }, ptr @.str.85, i32 0, i32 1
+  %t29 = getelementptr inbounds { i32, [110 x i8] }, ptr @.str.85, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t29)
   br label %if.end0
 if.else0:
@@ -3500,7 +3501,7 @@ entry:
   %t28 = call i1 @ptr_eq(ptr %t26, ptr %t27)
   br i1 %t28, label %if.then0, label %if.else0
 if.then0:
-  %t29 = getelementptr inbounds { i32, [33 x i8] }, ptr @.str.86, i32 0, i32 1
+  %t29 = getelementptr inbounds { i32, [110 x i8] }, ptr @.str.86, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t29)
   br label %if.end0
 if.else0:
@@ -3789,7 +3790,7 @@ while.body0:
   %t15 = icmp ne i32 %t13, 0
   br i1 %t15, label %integer.divisor.ok1, label %integer.divisor.fail1
 integer.divisor.fail1:
-  %t16 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.87, i32 0, i32 1
+  %t16 = getelementptr inbounds { i32, [49 x i8] }, ptr @.str.87, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t16)
   unreachable
 integer.divisor.ok1:
@@ -3799,7 +3800,7 @@ integer.divisor.ok1:
   %t20 = xor i1 %t19, true
   br i1 %t20, label %integer.overflow.ok2, label %integer.overflow.fail2
 integer.overflow.fail2:
-  %t21 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.88, i32 0, i32 1
+  %t21 = getelementptr inbounds { i32, [69 x i8] }, ptr @.str.88, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t21)
   unreachable
 integer.overflow.ok2:
@@ -3988,7 +3989,7 @@ while.body0:
   %t13 = icmp ne i32 %t11, 0
   br i1 %t13, label %integer.divisor.ok1, label %integer.divisor.fail1
 integer.divisor.fail1:
-  %t14 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.89, i32 0, i32 1
+  %t14 = getelementptr inbounds { i32, [49 x i8] }, ptr @.str.89, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t14)
   unreachable
 integer.divisor.ok1:
@@ -3998,7 +3999,7 @@ integer.divisor.ok1:
   %t18 = xor i1 %t17, true
   br i1 %t18, label %integer.overflow.ok2, label %integer.overflow.fail2
 integer.overflow.fail2:
-  %t19 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.90, i32 0, i32 1
+  %t19 = getelementptr inbounds { i32, [69 x i8] }, ptr @.str.90, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t19)
   unreachable
 integer.overflow.ok2:
@@ -4113,7 +4114,7 @@ entry:
   %t9 = icmp ne i32 4, 0
   br i1 %t9, label %integer.divisor.ok0, label %integer.divisor.fail0
 integer.divisor.fail0:
-  %t10 = getelementptr inbounds { i32, [26 x i8] }, ptr @.str.91, i32 0, i32 1
+  %t10 = getelementptr inbounds { i32, [48 x i8] }, ptr @.str.91, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t10)
   unreachable
 integer.divisor.ok0:
@@ -4123,7 +4124,7 @@ integer.divisor.ok0:
   %t14 = xor i1 %t13, true
   br i1 %t14, label %integer.overflow.ok1, label %integer.overflow.fail1
 integer.overflow.fail1:
-  %t15 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.92, i32 0, i32 1
+  %t15 = getelementptr inbounds { i32, [68 x i8] }, ptr @.str.92, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t15)
   unreachable
 integer.overflow.ok1:
@@ -4168,7 +4169,7 @@ entry:
   %t9 = icmp ne i32 4, 0
   br i1 %t9, label %integer.divisor.ok0, label %integer.divisor.fail0
 integer.divisor.fail0:
-  %t10 = getelementptr inbounds { i32, [26 x i8] }, ptr @.str.93, i32 0, i32 1
+  %t10 = getelementptr inbounds { i32, [48 x i8] }, ptr @.str.93, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t10)
   unreachable
 integer.divisor.ok0:
@@ -4178,7 +4179,7 @@ integer.divisor.ok0:
   %t14 = xor i1 %t13, true
   br i1 %t14, label %integer.overflow.ok1, label %integer.overflow.fail1
 integer.overflow.fail1:
-  %t15 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.94, i32 0, i32 1
+  %t15 = getelementptr inbounds { i32, [68 x i8] }, ptr @.str.94, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t15)
   unreachable
 integer.overflow.ok1:
@@ -4408,7 +4409,7 @@ if.then1:
   %t61 = call i1 @ptr_eq(ptr %t59, ptr %t60)
   br i1 %t61, label %if.then2, label %if.else2
 if.then2:
-  %t62 = getelementptr inbounds { i32, [33 x i8] }, ptr @.str.95, i32 0, i32 1
+  %t62 = getelementptr inbounds { i32, [110 x i8] }, ptr @.str.95, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t62)
   br label %if.end2
 if.else2:
@@ -4563,7 +4564,7 @@ if.then1:
   %t61 = call i1 @ptr_eq(ptr %t59, ptr %t60)
   br i1 %t61, label %if.then2, label %if.else2
 if.then2:
-  %t62 = getelementptr inbounds { i32, [33 x i8] }, ptr @.str.96, i32 0, i32 1
+  %t62 = getelementptr inbounds { i32, [110 x i8] }, ptr @.str.96, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t62)
   br label %if.end2
 if.else2:
@@ -4673,7 +4674,7 @@ if.end0:
   %t10 = icmp ne i32 %t8, 0
   br i1 %t10, label %integer.divisor.ok1, label %integer.divisor.fail1
 integer.divisor.fail1:
-  %t11 = getelementptr inbounds { i32, [27 x i8] }, ptr @.str.97, i32 0, i32 1
+  %t11 = getelementptr inbounds { i32, [49 x i8] }, ptr @.str.97, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t11)
   unreachable
 integer.divisor.ok1:
@@ -4683,7 +4684,7 @@ integer.divisor.ok1:
   %t15 = xor i1 %t14, true
   br i1 %t15, label %integer.overflow.ok2, label %integer.overflow.fail2
 integer.overflow.fail2:
-  %t16 = getelementptr inbounds { i32, [28 x i8] }, ptr @.str.98, i32 0, i32 1
+  %t16 = getelementptr inbounds { i32, [69 x i8] }, ptr @.str.98, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t16)
   unreachable
 integer.overflow.ok2:

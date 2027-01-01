@@ -62,7 +62,7 @@ fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl bst {
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
   let node: __rt_ptr = bst_find_node(root, key, key_size);
   if ptr_eq(node, null_ptr()) {
-    __rt_trap("dictionary_get: key not found\n");
+    __rt_trap("noria: runtime error: dictionary_get: key not found (check dictionary_contains first, or use dictionary_get_or)\n");
   }
   return bst_load_value(node, key_size, val_size);
 }
@@ -84,7 +84,7 @@ fn dictionary_remove<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl bst {
   let root: __rt_ptr = load_ptr_at(d.handle, 2);
   let node: __rt_ptr = bst_find_node(root, key, key_size);
   if ptr_eq(node, null_ptr()) {
-    __rt_trap("dictionary_remove: key not found\n");
+    __rt_trap("noria: runtime error: dictionary_remove: key not found (check dictionary_contains first)\n");
   }
   let value: V = bst_load_value(node, key_size, val_size);
   let new_root: __rt_ptr = bst_remove_node(root, key, key_size, val_size);
@@ -133,7 +133,7 @@ fn dictionary_get<K, V, I>(d: Dictionary<K, V, I>, key: K) -> V impl hashmap {
   let val_size: i32 = load_i32_at(d.handle, 2);
   let slot: __rt_ptr = hashmap_get_slot(d.handle, key);
   if ptr_eq(slot, null_ptr()) {
-    __rt_trap("dictionary_get: key not found\n");
+    __rt_trap("noria: runtime error: dictionary_get: key not found (check dictionary_contains first, or use dictionary_get_or)\n");
   }
   return hashmap_get_value(slot, key_size, val_size);
 }

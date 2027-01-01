@@ -573,21 +573,21 @@ phase "integer safety acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \
   "${ROOT_DIR}/examples/basic/integer_checked_boundaries.expected"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_divide_zero_runtime.noria" 70 \
-  "integer division by zero"
+  "noria: runtime error: integer division by zero"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_remainder_zero_runtime.noria" 70 \
-  "integer remainder by zero"
+  "noria: runtime error: integer remainder by zero"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_divide_overflow_runtime.noria" 70 \
-  "integer division overflow"
+  "noria: runtime error: integer division overflow (-2147483648 / -1)"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_remainder_overflow_runtime.noria" 70 \
-  "integer remainder overflow"
+  "noria: runtime error: integer remainder overflow (-2147483648 % -1)"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_shift_left_negative_runtime.noria" 70 \
-  "integer shift count out of range"
+  "noria: runtime error: integer shift count out of range (expected 0..31)"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_shift_left_too_large_runtime.noria" 70 \
-  "integer shift count out of range"
+  "noria: runtime error: integer shift count out of range (expected 0..31)"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_shift_right_negative_runtime.noria" 70 \
-  "integer shift count out of range"
+  "noria: runtime error: integer shift count out of range (expected 0..31)"
 run_native_failure_test "${ROOT_DIR}/examples/basic/integer_shift_right_too_large_runtime.noria" 70 \
-  "integer shift count out of range"
+  "noria: runtime error: integer shift count out of range (expected 0..31)"
 run_native_exit_test "${ROOT_DIR}/examples/basic/bool_equality.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/short_circuit_and.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/short_circuit_or.noria" 7
@@ -605,18 +605,19 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/cast_precision_loss.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/math_builtins.noria" 1
 
 phase "checked f64 to i32 casts"
+cast_f64_to_i32_trap="noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_valid.noria" \
   "${ROOT_DIR}/examples/basic/cast_f64_to_i32_valid.expected"
 run_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_too_large.noria" 70 \
-  "invalid f64 to i32 cast"
+  "${cast_f64_to_i32_trap}"
 run_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_too_small.noria" 70 \
-  "invalid f64 to i32 cast"
+  "${cast_f64_to_i32_trap}"
 run_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_nan.noria" 70 \
-  "invalid f64 to i32 cast"
+  "${cast_f64_to_i32_trap}"
 run_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_positive_infinity.noria" 70 \
-  "invalid f64 to i32 cast"
+  "${cast_f64_to_i32_trap}"
 run_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_negative_infinity.noria" 70 \
-  "invalid f64 to i32 cast"
+  "${cast_f64_to_i32_trap}"
 grep -q "fcmp ogt double" "${TEST_OUT_DIR}/cast_f64_to_i32_too_large.ll"
 grep -q "fcmp olt double" "${TEST_OUT_DIR}/cast_f64_to_i32_too_large.ll"
 grep -q "cast.fail" "${TEST_OUT_DIR}/cast_f64_to_i32_too_large.ll"
@@ -680,7 +681,7 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/empty_string.noria" 0
 run_native_stdout_test "${ROOT_DIR}/examples/basic/default_initialized_string_print.noria" \
   "${ROOT_DIR}/examples/basic/default_initialized_string_print.expected"
 run_native_failure_test "${ROOT_DIR}/examples/basic/string_index_oob.noria" 70 \
-  "string index out of bounds"
+  "noria: runtime error: string index out of bounds"
 
 phase "phase 4 array acceptance programs"
 run_native_exit_test "${ROOT_DIR}/examples/basic/arrays_sum.noria" 18
@@ -698,11 +699,11 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/array_empty_contexts.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/array_nested_empty.noria" 10
 run_native_exit_test "${ROOT_DIR}/examples/basic/default_initialized_payload.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/array_index_oob.noria" 70 \
-  "array index out of bounds"
+  "noria: runtime error: array index out of bounds"
 run_native_failure_test "${ROOT_DIR}/examples/basic/array_index_negative.noria" 70 \
-  "array index out of bounds"
+  "noria: runtime error: array index out of bounds"
 run_native_failure_test "${ROOT_DIR}/examples/basic/default_initialized_array_oob.noria" 70 \
-  "array index out of bounds"
+  "noria: runtime error: array index out of bounds"
 grep -q "call ptr @malloc" "${TEST_OUT_DIR}/arrays_sum.ll"
 grep -q "store i64 4" "${TEST_OUT_DIR}/arrays_sum.ll"
 grep -q "getelementptr inbounds i8, ptr .*, i64 8" "${TEST_OUT_DIR}/arrays_sum.ll"
@@ -880,7 +881,7 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/adt_default_impls.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/adt_default_init.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/array_add.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/array_add_length_mismatch.noria" 70 \
-  "array addition requires equal lengths"
+  "noria: runtime error: array addition requires equal lengths"
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_push_get.noria" 60
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_if_scope.noria" 20
 run_native_exit_test "${ROOT_DIR}/examples/basic/container_mixed_scope_drop.noria" 8
@@ -901,15 +902,15 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_f64.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_pop_set.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_growth_mutation.noria" 51
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_pop_empty.noria" 70 \
-  "sequence_pop: empty sequence"
+  "noria: runtime error: sequence_pop: empty sequence"
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_get_oob.noria" 70 \
-  "sequence_get: index out of bounds"
+  "noria: runtime error: Sequence index out of bounds"
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_insert_remove.noria" 55
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_insert_growth.noria" 104
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_insert_oob.noria" 70 \
-  "sequence_insert: index out of bounds"
+  "noria: runtime error: sequence_insert: index out of bounds"
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_remove_oob.noria" 70 \
-  "sequence_remove: index out of bounds"
+  "noria: runtime error: sequence_remove: index out of bounds"
 grep -c '%sequence$s.i32$tag.arr = type' "${TEST_OUT_DIR}/sequence_push_get.ll" | grep -q "^1$"
 grep -c 'define %sequence$s.i32$tag.arr @sequence_new$s.i32$tag.arr' "${TEST_OUT_DIR}/sequence_push_get.ll" | grep -q "^1$"
 grep -c '%sequence$s.i32$tag.arr = type' "${TEST_OUT_DIR}/adt_default_impls.ll" | grep -q "^1$"
@@ -919,9 +920,9 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_push_get.noria" 4
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_pop_set.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_insert_remove.noria" 55
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_list_insert_oob.noria" 70 \
-  "sequence_insert: index out of bounds"
+  "noria: runtime error: sequence_insert: index out of bounds"
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_list_remove_oob.noria" 70 \
-  "sequence_remove: index out of bounds"
+  "noria: runtime error: sequence_remove: index out of bounds"
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_arr_list_conformance.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_nested_id.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_str_arr.noria" 0
@@ -929,21 +930,21 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_str_list.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_bool_arr.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_bool_list.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_set_oob.noria" 70 \
-  "sequence_set: index out of bounds"
+  "noria: runtime error: Sequence index out of bounds"
 grep -c '%sequence$s.i32$tag.list = type' "${TEST_OUT_DIR}/sequence_list_push_get.ll" | grep -q "^1$"
 grep -c 'define %sequence$s.i32$tag.list @sequence_new$s.i32$tag.list' "${TEST_OUT_DIR}/sequence_list_push_get.ll" | grep -q "^1$"
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_list_pop_empty.noria" 70 \
-  "sequence_pop: empty sequence"
+  "noria: runtime error: sequence_pop: empty sequence"
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_list_get_oob.noria" 70 \
-  "sequence_get: index out of bounds"
+  "noria: runtime error: Sequence index out of bounds"
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_add.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_add.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_add_length_mismatch.noria" 70 \
-  "sequence addition requires equal lengths"
+  "noria: runtime error: sequence addition requires equal lengths"
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_index.noria" 40
 run_native_exit_test "${ROOT_DIR}/examples/basic/sequence_list_index.noria" 51
 run_native_failure_test "${ROOT_DIR}/examples/basic/sequence_index_oob.noria" 70 \
-  "sequence_get: index out of bounds"
+  "noria: runtime error: Sequence index out of bounds"
 
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_insert_get.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_contains_remove.noria" 0
@@ -963,9 +964,12 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_i32_str.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_f64.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_bst_sorted_delete.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/dictionary_get_missing.noria" 70 \
-  "dictionary_get: key not found"
+  "noria: runtime error: dictionary_get: key not found (check dictionary_contains first, or use dictionary_get_or)"
+# The default implementation (hashmap) has its own copy of the message.
+run_native_failure_test "${ROOT_DIR}/examples/basic/dictionary_get_missing_default.noria" 70 \
+  "noria: runtime error: dictionary_get: key not found (check dictionary_contains first, or use dictionary_get_or)"
 run_native_failure_test "${ROOT_DIR}/examples/basic/dictionary_remove_missing.noria" 70 \
-  "dictionary_remove: key not found"
+  "noria: runtime error: dictionary_remove: key not found (check dictionary_contains first)"
 grep -c '%dictionary$s.i32$s.i32$tag.bst = type' "${TEST_OUT_DIR}/dictionary_bst_insert_get.ll" | grep -q "^1$"
 grep -c 'define %dictionary$s.i32$s.i32$tag.bst @dictionary_new$s.i32$s.i32$tag.bst' \
   "${TEST_OUT_DIR}/dictionary_bst_insert_get.ll" | grep -q "^1$"
@@ -986,7 +990,7 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/set_hashmap_alias.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/set_index.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/dictionary_index.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/set_remove_missing.noria" 70 \
-  "set_remove: key not found"
+  "noria: runtime error: set_remove: element not found (check set_contains first)"
 grep -c '%set$s.i32$tag.bst = type' "${TEST_OUT_DIR}/set_bst_ops.ll" | grep -q "^1$"
 grep -c 'define %set$s.i32$tag.bst @set_new$s.i32$tag.bst' \
   "${TEST_OUT_DIR}/set_bst_ops.ll" | grep -q "^1$"
@@ -1000,7 +1004,7 @@ grep -c 'define %set$s.i32$tag.hashmap @set_new$s.i32$tag.hashmap' \
 run_native_exit_test "${ROOT_DIR}/examples/basic/heap_arr_ops.noria" 0
 run_native_exit_test "${ROOT_DIR}/examples/basic/heap_list_ops.noria" 0
 run_native_failure_test "${ROOT_DIR}/examples/basic/heap_pop_empty.noria" 70 \
-  "heappop: empty heap"
+  "noria: runtime error: heappop: empty heap"
 grep -c 'define i32 @heappop$s.i32$tag.arr' "${TEST_OUT_DIR}/heap_arr_ops.ll" | grep -q "^1$"
 grep -c 'define i32 @heappop$s.i32$tag.list' "${TEST_OUT_DIR}/heap_list_ops.ll" | grep -q "^1$"
 
@@ -1248,34 +1252,34 @@ if [[ -n "${CLANG}" ]]; then
     run_optimized_native_stdout_test "${ROOT_DIR}/examples/basic/integer_checked_boundaries.noria" \
       "${ROOT_DIR}/examples/basic/integer_checked_boundaries.expected"
     run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/integer_divide_zero_runtime.noria" \
-      70 "integer division by zero"
+      70 "noria: runtime error: integer division by zero"
     run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/integer_remainder_zero_runtime.noria" \
-      70 "integer remainder by zero"
+      70 "noria: runtime error: integer remainder by zero"
     run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/integer_divide_overflow_runtime.noria" \
-      70 "integer division overflow"
+      70 "noria: runtime error: integer division overflow (-2147483648 / -1)"
     run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/integer_remainder_overflow_runtime.noria" \
-      70 "integer remainder overflow"
+      70 "noria: runtime error: integer remainder overflow (-2147483648 % -1)"
     run_optimized_native_failure_test \
       "${ROOT_DIR}/examples/basic/integer_shift_left_negative_runtime.noria" \
-      70 "integer shift count out of range"
+      70 "noria: runtime error: integer shift count out of range (expected 0..31)"
     run_optimized_native_failure_test \
       "${ROOT_DIR}/examples/basic/integer_shift_left_too_large_runtime.noria" \
-      70 "integer shift count out of range"
+      70 "noria: runtime error: integer shift count out of range (expected 0..31)"
     run_optimized_native_failure_test \
       "${ROOT_DIR}/examples/basic/integer_shift_right_negative_runtime.noria" \
-      70 "integer shift count out of range"
+      70 "noria: runtime error: integer shift count out of range (expected 0..31)"
     run_optimized_native_failure_test \
       "${ROOT_DIR}/examples/basic/integer_shift_right_too_large_runtime.noria" \
-      70 "integer shift count out of range"
+      70 "noria: runtime error: integer shift count out of range (expected 0..31)"
 
     phase "optimized f64 NaN inequality"
     run_optimized_native_exit_test "${ROOT_DIR}/examples/basic/float_nan_not_equal.noria" 0
 
     phase "optimized checked f64 to i32 casts"
     run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_too_large.noria" \
-      70 "invalid f64 to i32 cast"
+      70 "${cast_f64_to_i32_trap}"
     run_optimized_native_failure_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_nan.noria" \
-      70 "invalid f64 to i32 cast"
+      70 "${cast_f64_to_i32_trap}"
     run_optimized_native_stdout_test "${ROOT_DIR}/examples/basic/cast_f64_to_i32_valid.noria" \
       "${ROOT_DIR}/examples/basic/cast_f64_to_i32_valid.expected"
 

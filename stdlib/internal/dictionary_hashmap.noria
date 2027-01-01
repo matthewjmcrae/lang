@@ -148,7 +148,7 @@ fn hashmap_rehash<K, V>(header: __rt_ptr, new_cap: i32) -> i32 {
       let target: __rt_ptr =
           hashmap_find_insert_slot(new_table, new_cap, key, key_size, stride);
       if ptr_eq(target, null_ptr()) {
-        __rt_trap("dictionary_insert: hashmap full\n");
+        __rt_trap("noria: runtime error: internal error: hashmap has no free slot (this is a bug in the Noria standard library)\n");
       }
       let mark: i32 = set_slot_status(target, slot_occupied());
       let sk: i32 = set_slot_key(target, key_size, key);
@@ -182,7 +182,7 @@ fn hashmap_insert_slot<K, V>(header: __rt_ptr, key: K, value: V) -> bool {
   let table2: __rt_ptr = load_ptr_at(header, 2);
   let slot: __rt_ptr = hashmap_find_insert_slot(table2, cap2, key, key_size, stride);
   if ptr_eq(slot, null_ptr()) {
-    __rt_trap("dictionary_insert: hashmap full\n");
+    __rt_trap("noria: runtime error: internal error: hashmap has no free slot (this is a bug in the Noria standard library)\n");
   }
   let st: i32 = slot_status(slot);
   let had_key: bool = st == slot_occupied();
@@ -226,7 +226,7 @@ fn hashmap_remove<K, V>(header: __rt_ptr, key: K) -> V {
   let val_size: i32 = load_i32_at(header, 2);
   let slot: __rt_ptr = hashmap_get_slot(header, key);
   if ptr_eq(slot, null_ptr()) {
-    __rt_trap("dictionary_remove: key not found\n");
+    __rt_trap("noria: runtime error: dictionary_remove: key not found (check dictionary_contains first)\n");
   }
   let value: V = slot_value(slot, key_size, val_size);
   let old_key: K = slot_key(slot, key_size);

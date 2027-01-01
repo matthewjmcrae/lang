@@ -13,7 +13,7 @@ declare ptr @strcpy(ptr, ptr)
 declare ptr @strcat(ptr, ptr)
 @.fmt.float = private unnamed_addr constant [3 x i8] c"%g\00"
 @.fmt.str = private unnamed_addr constant [3 x i8] c"%s\00"
-@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } { i32 -1, [18 x i8] c"allocation failed\00" }
+@.noria.alloc.fail = private unnamed_addr constant { i32, [57 x i8] } { i32 -1, [57 x i8] c"noria: runtime error: out of memory (allocation failed)\0A\00" }
 
 define void @noria_print_int(i32 %value) {
 entry:
@@ -133,7 +133,8 @@ copy:
   %null = icmp eq ptr %buf, null
   br i1 %null, label %trap, label %init
 trap:
-  call void @__noria.rt.trap(ptr @.noria.alloc.fail)
+  %message = getelementptr inbounds { i32, [57 x i8] }, ptr @.noria.alloc.fail, i32 0, i32 1
+  call void @__noria.rt.trap(ptr %message)
   unreachable
 init:
   store i32 1, ptr %buf
@@ -150,12 +151,12 @@ entry:
   unreachable
 }
 
-@.str.0 = private unnamed_addr constant { i32, [25 x i8] } { i32 -1, [25 x i8] c"invalid f64 to i32 cast\0A\00" }
-@.str.1 = private unnamed_addr constant { i32, [25 x i8] } { i32 -1, [25 x i8] c"invalid f64 to i32 cast\0A\00" }
-@.str.2 = private unnamed_addr constant { i32, [25 x i8] } { i32 -1, [25 x i8] c"invalid f64 to i32 cast\0A\00" }
-@.str.3 = private unnamed_addr constant { i32, [25 x i8] } { i32 -1, [25 x i8] c"invalid f64 to i32 cast\0A\00" }
-@.str.4 = private unnamed_addr constant { i32, [25 x i8] } { i32 -1, [25 x i8] c"invalid f64 to i32 cast\0A\00" }
-@.str.5 = private unnamed_addr constant { i32, [25 x i8] } { i32 -1, [25 x i8] c"invalid f64 to i32 cast\0A\00" }
+@.str.0 = private unnamed_addr constant { i32, [97 x i8] } { i32 -1, [97 x i8] c"noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)\0A\00" }
+@.str.1 = private unnamed_addr constant { i32, [97 x i8] } { i32 -1, [97 x i8] c"noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)\0A\00" }
+@.str.2 = private unnamed_addr constant { i32, [97 x i8] } { i32 -1, [97 x i8] c"noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)\0A\00" }
+@.str.3 = private unnamed_addr constant { i32, [97 x i8] } { i32 -1, [97 x i8] c"noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)\0A\00" }
+@.str.4 = private unnamed_addr constant { i32, [97 x i8] } { i32 -1, [97 x i8] c"noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)\0A\00" }
+@.str.5 = private unnamed_addr constant { i32, [97 x i8] } { i32 -1, [97 x i8] c"noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, or outside the i32 range)\0A\00" }
 define i32 @main() {
 entry:
   %t0 = fcmp ogt double 42.899999999999999, -2147483649.0
@@ -163,7 +164,7 @@ entry:
   %t2 = and i1 %t0, %t1
   br i1 %t2, label %cast.ok0, label %cast.fail0
 cast.fail0:
-  %t3 = getelementptr inbounds { i32, [25 x i8] }, ptr @.str.0, i32 0, i32 1
+  %t3 = getelementptr inbounds { i32, [97 x i8] }, ptr @.str.0, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t3)
   unreachable
 cast.ok0:
@@ -176,7 +177,7 @@ cast.ok0:
   %t8 = and i1 %t6, %t7
   br i1 %t8, label %cast.ok1, label %cast.fail1
 cast.fail1:
-  %t9 = getelementptr inbounds { i32, [25 x i8] }, ptr @.str.1, i32 0, i32 1
+  %t9 = getelementptr inbounds { i32, [97 x i8] }, ptr @.str.1, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t9)
   unreachable
 cast.ok1:
@@ -188,7 +189,7 @@ cast.ok1:
   %t13 = and i1 %t11, %t12
   br i1 %t13, label %cast.ok2, label %cast.fail2
 cast.fail2:
-  %t14 = getelementptr inbounds { i32, [25 x i8] }, ptr @.str.2, i32 0, i32 1
+  %t14 = getelementptr inbounds { i32, [97 x i8] }, ptr @.str.2, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t14)
   unreachable
 cast.ok2:
@@ -201,7 +202,7 @@ cast.ok2:
   %t19 = and i1 %t17, %t18
   br i1 %t19, label %cast.ok3, label %cast.fail3
 cast.fail3:
-  %t20 = getelementptr inbounds { i32, [25 x i8] }, ptr @.str.3, i32 0, i32 1
+  %t20 = getelementptr inbounds { i32, [97 x i8] }, ptr @.str.3, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t20)
   unreachable
 cast.ok3:
@@ -213,7 +214,7 @@ cast.ok3:
   %t24 = and i1 %t22, %t23
   br i1 %t24, label %cast.ok4, label %cast.fail4
 cast.fail4:
-  %t25 = getelementptr inbounds { i32, [25 x i8] }, ptr @.str.4, i32 0, i32 1
+  %t25 = getelementptr inbounds { i32, [97 x i8] }, ptr @.str.4, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t25)
   unreachable
 cast.ok4:
@@ -226,7 +227,7 @@ cast.ok4:
   %t30 = and i1 %t28, %t29
   br i1 %t30, label %cast.ok5, label %cast.fail5
 cast.fail5:
-  %t31 = getelementptr inbounds { i32, [25 x i8] }, ptr @.str.5, i32 0, i32 1
+  %t31 = getelementptr inbounds { i32, [97 x i8] }, ptr @.str.5, i32 0, i32 1
   call void @"__noria.rt.trap"(ptr %t31)
   unreachable
 cast.ok5:
