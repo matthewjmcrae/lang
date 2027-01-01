@@ -262,7 +262,7 @@ The compiler rejects invalid constant operations where possible and emits runtim
 - allocation/reallocation failure
 - NaN, infinity, or out-of-range `f64 as i32` conversion
 
-Runtime failures use a stable trap path with exit status 70 and diagnostic text. Platform-specific trap definitions cover macOS and Linux on x86-64 and ARM64.
+Runtime failures use a stable trap path with exit status 70 and diagnostic text. Platform-specific trap definitions cover macOS and Linux on x86-64 and ARM64, where the trap makes raw `write` and `exit` system calls, and x86-64 Windows (MinGW), which has no stable system-call numbers, so its trap calls the C runtime's `_write` and `_exit`. None of them flush stdio.
 
 ## Performance engineering
 
@@ -306,6 +306,8 @@ The validation corpus includes 277 accepted programs and 175 negative programs (
 - `noria --help` and stdlib discovery are checked when the compiler is invoked through `PATH` and after `cmake --install`
 
 ASan/UBSan run through `just sanitize`, which also sets `NORIA_NATIVE_ASAN=1`. Linux instruments generated IR with LLVM ASan passes, clang-links that IR, and runs generated natives with `detect_leaks=1`. Darwin one-step compiles the original IR with Apple clang `-fsanitize=address -c` (Homebrew `opt` IR that Apple clang cannot parse falls back to `llc` without ASan hooks) and sets `detect_leaks=0` because Apple's ASan has no usable LSan. Portable leak checks (`run_leak_check`) run only when `NORIA_RUN_LEAK_CHECKS=1` (via `just leak`, which also sets `NORIA_REQUIRE_LEAK_CHECKS=1`) with Valgrind when present, otherwise Linux ASan/LSan or macOS `/usr/bin/leaks`. Ordinary `just test` and `just sanitize` skip leak checkers so the expensive leak corpus has one explicit lane. `just valgrind` can also wrap all compiler invocations under Valgrind. Ubuntu LSan on generated natives is therefore the leak gate for forgotten drops; Darwin generated-code ASan is for use-after-free and overflow.
+
+On Windows (MSYS2 CLANG64, run nightly by a separate, optional workflow) the harness runs unchanged apart from three host differences: it passes paths in the `D:/dir` form the compiler prints, names the compiler `noria.exe`, and compares program stdout ignoring the trailing `\r` the Windows C runtime adds to each line. `just sanitize` instruments generated IR as on Linux but runs it with `detect_leaks=0`, because Windows has no LSan; `just leak` is not run there.
 
 ## Notable engineering challenges
 
