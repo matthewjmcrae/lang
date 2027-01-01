@@ -136,14 +136,14 @@ namespace noria {
       relations_.unifyTypes(expectedParam, actual, bindings, call.arguments[index]->location);
     }
 
-    // The caller's type parameters only fill what the arguments leave unbound. A caller parameter
-    // can share a name with a callee parameter and still have a different type.
-    seedMatchingTypeParamsFromCaller(bindings, signature.typeParams);
     if (!signature.returnType) {
       throw CompileError("typecheck: internal error: generic function has no return type");
     }
     seedUnboundTypeParamsFromExpectedType(bindings, *signature.returnType, expectedType,
                                           call.location);
+    // The caller's type parameters only fill what the arguments and expected type leave unbound.
+    // A caller parameter can share a name with a callee parameter and still have a different type.
+    seedMatchingTypeParamsFromCaller(bindings, signature.typeParams);
     seedUnboundTypeParamsFromCaller(bindings, signature.typeParams);
 
     std::vector<Type> typeArgs;
