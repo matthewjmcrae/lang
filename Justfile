@@ -88,8 +88,11 @@ manual-native file="examples/basic/factorial.noria" output="build/out" opt="-O0"
 # Reformat every tracked C++ file in place (.clang-format).
 format: (_clang-format "-i")
 
+# Report what `just format` would change and fail if anything would; edits nothing.
+format-check: (_clang-format "--dry-run" "--Werror")
+
 # Runs clang-format with the given flags on every tracked C++ file, so `format`
-# and any other formatting recipe see the same files and the same binary.
+# and `format-check` see the same files and the same binary.
 # clang-format comes from LLVM_BIN when it is set, otherwise from PATH.
 _clang-format *flags:
     #!/usr/bin/env bash
