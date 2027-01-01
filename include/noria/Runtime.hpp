@@ -68,8 +68,9 @@ namespace noria::runtime {
       "@.fmt.str = private unnamed_addr constant [3 x i8] c\"%s\\00\"\n",
       "@.noria.alloc.fail = private unnamed_addr constant { i32, [18 x i8] } "
       "{ i32 -1, [18 x i8] c\"allocation failed\\00\" }\n",
-      "@.noria.read_line.nul = private unnamed_addr constant { i32, [29 x i8] } "
-      "{ i32 -1, [29 x i8] c\"read_line: NUL byte in input\\00\" }\n",
+      // The trap prints these bytes and nothing else, so the message carries its own newline.
+      "@.noria.read_line.nul = private unnamed_addr constant { i32, [30 x i8] } "
+      "{ i32 -1, [30 x i8] c\"read_line: NUL byte in input\\0A\\00\" }\n",
       // One byte of stdin lookahead: -2 when nothing is held, -1 once stdin has ended, and
       // otherwise the byte that input_done() read ahead.
       "@.noria.stdin.peek = internal global i32 -2\n",
@@ -250,7 +251,7 @@ namespace noria::runtime {
       "  ret ptr %bytes\n"
       "nul_fail:\n"
       "  call void @__noria.rt.trap(ptr getelementptr inbounds "
-      "({ i32, [29 x i8] }, ptr @.noria.read_line.nul, i32 0, i32 1))\n"
+      "({ i32, [30 x i8] }, ptr @.noria.read_line.nul, i32 0, i32 1))\n"
       "  unreachable\n"
       "alloc_fail:\n"
       "  call void @__noria.rt.trap(ptr getelementptr inbounds "
