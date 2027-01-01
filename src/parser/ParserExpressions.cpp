@@ -329,10 +329,8 @@ namespace noria {
   }
 
   std::unique_ptr<ast::Expression> Parser::parseParenthesizedExpression() {
-    const bool savedStructLiteralAllowed = structLiteralAllowed_;
-    structLiteralAllowed_ = true;
+    const StateGuard allowStructLiterals(structLiteralAllowed_, true);
     auto expression = parseExpression();
-    structLiteralAllowed_ = savedStructLiteralAllowed;
     expect(TokenKind::RightParen, "expected ')' after expression");
     return expression;
   }
@@ -442,11 +440,9 @@ namespace noria {
 
   std::vector<std::unique_ptr<ast::Expression>> Parser::parseCallArguments() {
     std::vector<std::unique_ptr<ast::Expression>> arguments;
-    const bool savedStructLiteralAllowed = structLiteralAllowed_;
-    structLiteralAllowed_ = true;
+    const StateGuard allowStructLiterals(structLiteralAllowed_, true);
 
     if (peek().kind == TokenKind::RightParen) {
-      structLiteralAllowed_ = savedStructLiteralAllowed;
       return arguments;
     }
 
@@ -456,7 +452,6 @@ namespace noria {
         break;
     }
 
-    structLiteralAllowed_ = savedStructLiteralAllowed;
     return arguments;
   }
 

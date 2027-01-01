@@ -112,10 +112,12 @@ namespace noria {
 
   std::unique_ptr<ast::Statement> Parser::parseIfStatement() {
     const Token& ifToken = advance();
-    const bool savedStructLiteralAllowed = structLiteralAllowed_;
-    structLiteralAllowed_ = false;
-    auto condition = parseExpression();
-    structLiteralAllowed_ = savedStructLiteralAllowed;
+    std::unique_ptr<ast::Expression> condition;
+    {
+      // The '{' after the condition opens the body, so it must not start a struct literal.
+      const StateGuard noStructLiterals(structLiteralAllowed_, false);
+      condition = parseExpression();
+    }
     auto thenBlock = parseBlock();
 
     std::vector<std::unique_ptr<ast::Statement>> elseBranch;
@@ -133,10 +135,12 @@ namespace noria {
 
   std::unique_ptr<ast::Statement> Parser::parseWhileStatement() {
     const Token& whileToken = advance();
-    const bool savedStructLiteralAllowed = structLiteralAllowed_;
-    structLiteralAllowed_ = false;
-    auto condition = parseExpression();
-    structLiteralAllowed_ = savedStructLiteralAllowed;
+    std::unique_ptr<ast::Expression> condition;
+    {
+      // The '{' after the condition opens the body, so it must not start a struct literal.
+      const StateGuard noStructLiterals(structLiteralAllowed_, false);
+      condition = parseExpression();
+    }
     auto body = parseBlock();
     return std::make_unique<ast::WhileStatement>(std::move(condition), std::move(body),
                                                  whileToken.location);
