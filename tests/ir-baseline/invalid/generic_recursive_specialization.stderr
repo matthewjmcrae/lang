@@ -1,1 +1,1 @@
-noria: error: examples/invalid/generic_recursive_specialization.noria:2:10: typecheck: specialization expansion limit exceeded
+noria: error: examples/invalid/generic_recursive_specialization.noria:2:10: typecheck: too many generic specializations; check for a generic function that calls itself with a different type each time

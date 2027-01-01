@@ -379,7 +379,7 @@ grep -Fq "6:11: typecheck: struct 'box<i32>' has no field 'amount'" \
   "${TEST_OUT_DIR}/generic_body_unknown_field.stderr"
 grep -Fq "10:22: typecheck: expected box<bool>, got box<i32>" \
   "${TEST_OUT_DIR}/generic_result_struct_mismatch.stderr"
-grep -q "typecheck: specialization expansion limit exceeded" \
+grep -q "typecheck: too many generic specializations; check for a generic function that calls itself with a different type each time" \
   "${TEST_OUT_DIR}/generic_recursive_specialization.stderr"
 grep -q "typecheck: type 'box<i32, bool>' expects 1 type argument(s), got 2" \
   "${TEST_OUT_DIR}/generic_struct_wrong_arity.stderr"
