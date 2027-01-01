@@ -385,6 +385,8 @@ grep -q "typecheck: struct 'node' has infinite size" \
   "${TEST_OUT_DIR}/generic_struct_infinite_size.stderr"
 grep -q "typecheck: struct 'g' nests structs more than 64 levels deep" \
   "${TEST_OUT_DIR}/generic_struct_growing_chain.stderr"
+grep -q "10:3: typecheck: specialization expansion limit exceeded" \
+  "${TEST_OUT_DIR}/generic_struct_growing_container.stderr"
 grep -q "typecheck: implementation tag 'arr' cannot be used as a type" \
   "${TEST_OUT_DIR}/impl_tag_as_type.stderr"
 grep -q "typecheck: type 'box<i32>' expects 2 type argument(s), got 1" \

@@ -14,6 +14,7 @@
 #include <cstddef>
 #include <memory>
 #include <optional>
+#include <stddef.h>
 #include <string>
 #include <string_view>
 #include <unordered_map>
@@ -84,12 +85,17 @@ namespace noria::typecheck_detail {
     std::vector<StructSpecializationRequest> takeStructRequests() const;
     void recordFunctionRequest(SpecializationRequest);
     void recordStructRequest(StructSpecializationRequest);
+    // False if this struct specialization's field structs were already requested since the
+    // requests were last cleared.
+    bool markFieldStructsRequested(const std::string& mangledName);
+    size_t fieldStructsRequestedCount() const;
     const std::unordered_map<std::string, std::vector<Type>>& functionTypeArgs() const;
     const std::unordered_map<std::string, std::vector<Type>>& structTypeArgs() const;
 
   private:
     std::vector<SpecializationRequest> functionRequests_;
     mutable std::vector<StructSpecializationRequest> structRequests_;
+    std::vector<std::string> fieldStructsRequested_;
     std::unordered_map<std::string, std::vector<Type>> functionTypeArgs_;
     std::unordered_map<std::string, std::vector<Type>> structTypeArgs_;
   };
@@ -154,6 +160,7 @@ namespace noria::typecheck_detail {
     void unifyImplTagTypes(const Type&, const Type&, SourceLocation) const;
     void unifyStructTypes(const Type&, const Type&, std::unordered_map<std::string, Type>&,
                           SourceLocation) const;
+    void requestFieldStructs(const std::string&, const std::vector<Type>&) const;
   };
 
   class DeclarationChecker final : private TypeCheckComponent {

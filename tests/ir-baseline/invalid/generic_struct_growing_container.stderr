@@ -1,0 +1,1 @@
+noria: error: examples/invalid/generic_struct_growing_container.noria:10:3: typecheck: specialization expansion limit exceeded
