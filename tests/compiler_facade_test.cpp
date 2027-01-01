@@ -699,6 +699,18 @@ fn main() -> i32 {
   expectCompileErrorMessage(noria::StopAfter::Ast, "import std::mathx::;",
                             "1:20: expected '{' after 'std::mathx::', got ';'",
                             "a missing import list names the path it follows");
+  // Statements.
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 {\n  if 1 > 0 return 1;\n  return 0;\n}\n",
+                            "2:12: expected '{' to start a block, got 'return'",
+                            "a block names the '{' it needs");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 {\n  let 5 = 3;\n}\n",
+                            "2:7: expected variable name after 'let', got '5'",
+                            "'let' without a name asks for a variable name");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 {\n  let x 5;\n}\n",
+                            "2:9: expected ':' or '=' after variable name 'x', got '5'",
+                            "'let x 5;' names the missing ':' or '=' rather than a missing "
+                            "initializer");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",

@@ -453,7 +453,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     field_access_statement.noria)
       expect_compile_failure_contains "${source}" \
-        "8:3: expected statement"
+        "8:3: expected statement, got 'p'; a statement that starts with a name must be a declaration, an assignment or a function call"
       ;;
     generic_empty_type_params.noria)
       expect_compile_failure_contains "${source}" \
