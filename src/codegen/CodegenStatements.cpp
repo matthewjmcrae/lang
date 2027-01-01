@@ -277,6 +277,9 @@ namespace noria::codegen_detail {
                                              : ContainerOperation::Insert;
     (void)emitStandardContainerCall(container, operation, typeArgs, {base, indexValue, assigned},
                                     emitter, context);
+    // An owned key (a str local is cloned in Own mode) is ours to drop: Insert stores its own
+    // clone (`__rt_store` clones str).
+    ownership_.emitReleaseIfOwned(indexValue, emitter, context);
     ownership_.emitReleaseIfOwned(assigned, emitter, context);
   }
 

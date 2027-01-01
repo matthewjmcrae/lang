@@ -346,6 +346,7 @@ The failures that showed up, and the ones the same rule predicted, were one clas
 | `let numbers: Sequence<i32>` (and Set/Dictionary) | container `New` handle | `emitStandardContainerCall` always returned `owned=false` |
 | Sequence `+` | new handle and payload | Result unowned; operands not released (array `+` already did both) |
 | `s[i]` / `d[k]` of `str` | `clone_str` inside `__rt_load` | Function-call `sequence_get` was marked owned; index `Get` was not |
+| `d[key] = v` with a heap `str` key | key `clone_str` (Own mode) or concat temp | Index assignment released the assigned value but not the owned key; `Insert` stores its own clone, so the key is the caller's to drop |
 
 The overarching fix is one rule, centralized rather than another per-site `if`:
 

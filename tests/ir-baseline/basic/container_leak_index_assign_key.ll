@@ -208,10 +208,12 @@ alloc.ok0:
   %t16 = load ptr, ptr %key.slot14
   %t17 = call ptr @__noria.rt.clone_str(ptr %t16)
   call void @__noria_dictionary_insert$s.str$s.i32$tag.hashmap(%dictionary$s.str$s.i32$tag.hashmap %t15, ptr %t17, i32 5)
+  call void @__noria.rt.drop_str(ptr %t17)
   %t18 = load %dictionary$s.str$s.i32$tag.hashmap, ptr %d.slot2
   %t19 = load ptr, ptr %key.slot14
   %t20 = call ptr @__noria.rt.clone_str(ptr %t19)
   call void @__noria_dictionary_insert$s.str$s.i32$tag.hashmap(%dictionary$s.str$s.i32$tag.hashmap %t18, ptr %t20, i32 6)
+  call void @__noria.rt.drop_str(ptr %t20)
   %t21 = load %dictionary$s.str$s.i32$tag.hashmap, ptr %d.slot2
   %t22 = getelementptr inbounds { i32, [2 x i8] }, ptr @.str.4, i32 0, i32 1
   %t23 = getelementptr inbounds { i32, [2 x i8] }, ptr @.str.5, i32 0, i32 1
@@ -233,6 +235,7 @@ alloc.ok1:
   call ptr @strcpy(ptr %t32, ptr %t22)
   call ptr @strcat(ptr %t32, ptr %t23)
   call void @__noria_dictionary_insert$s.str$s.i32$tag.hashmap(%dictionary$s.str$s.i32$tag.hashmap %t21, ptr %t32, i32 7)
+  call void @__noria.rt.drop_str(ptr %t32)
   %t33 = load %dictionary$s.str$s.i32$tag.hashmap, ptr %d.slot2
   %t34 = call i32 @dictionary_len$s.str$s.i32$tag.hashmap(%dictionary$s.str$s.i32$tag.hashmap %t33)
   %t35 = icmp ne i32 %t34, 2
