@@ -163,7 +163,7 @@ namespace noria::codegen_detail {
     const Value argument = expressions.generateRvalue(
         *call.arguments[0], emitter, context, std::nullopt, LLVMGenerator::OwnershipMode::Borrow);
     const std::string result = emitter.freshTemp();
-    emitter.line(result + " = call { i1, i32 } @noria_parse_int(ptr " + argument.text + ")");
+    emitter.line(result + " = call { i1, i32 } @__noria.rt.parse_int(ptr " + argument.text + ")");
     // Released before the split, so a `?` that returns from there leaves nothing behind.
     ownership_.emitReleaseIfOwned(argument, emitter, context);
     const std::string value =

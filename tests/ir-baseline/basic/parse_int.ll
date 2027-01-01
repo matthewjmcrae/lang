@@ -104,7 +104,7 @@ finish:
   ret i32 %masked
 }
 
-define { i1, i32 } @noria_parse_int(ptr %text) {
+define { i1, i32 } @__noria.rt.parse_int(ptr %text) {
 entry:
   %first = load i8, ptr %text
   %negative = icmp eq i8 %first, 45
@@ -221,6 +221,7 @@ entry:
 @.str.26 = private unnamed_addr constant { i32, [2 x i8] } { i32 -1, [2 x i8] c"x\00" }
 @.str.27 = private unnamed_addr constant { i32, [19 x i8] } { i32 -1, [19 x i8] c"allocation failed\0A\00" }
 @.str.28 = private unnamed_addr constant { i32, [17 x i8] } { i32 -1, [17 x i8] c"checked directly\00" }
+@.str.29 = private unnamed_addr constant { i32, [4 x i8] } { i32 -1, [4 x i8] c"abc\00" }
 define void @show(ptr %text.param) {
 entry:
   %text.owned = alloca i1
@@ -228,7 +229,7 @@ entry:
   store ptr %text.param, ptr %text
   store i1 false, ptr %text.owned
   %t0 = load ptr, ptr %text
-  %t1 = call { i1, i32 } @noria_parse_int(ptr %t0)
+  %t1 = call { i1, i32 } @__noria.rt.parse_int(ptr %t0)
   %t2 = extractvalue { i1, i32 } %t1, 0
   %t3 = extractvalue { i1, i32 } %t1, 1
   %value.slot4 = alloca i32
@@ -274,7 +275,7 @@ entry:
   store ptr %b.param, ptr %b
   store i1 false, ptr %b.owned
   %t0 = load ptr, ptr %a
-  %t1 = call { i1, i32 } @noria_parse_int(ptr %t0)
+  %t1 = call { i1, i32 } @__noria.rt.parse_int(ptr %t0)
   %t2 = extractvalue { i1, i32 } %t1, 0
   %t3 = extractvalue { i1, i32 } %t1, 1
   br i1 %t2, label %propagate.invalid0, label %propagate.valid0
@@ -300,7 +301,7 @@ propagate.valid0:
   %first.slot10 = alloca i32
   store i32 %t3, ptr %first.slot10
   %t11 = load ptr, ptr %b
-  %t12 = call { i1, i32 } @noria_parse_int(ptr %t11)
+  %t12 = call { i1, i32 } @__noria.rt.parse_int(ptr %t11)
   %t13 = extractvalue { i1, i32 } %t12, 0
   %t14 = extractvalue { i1, i32 } %t12, 1
   br i1 %t13, label %propagate.invalid3, label %propagate.valid3
@@ -345,6 +346,25 @@ drop.local.end7:
   %t29 = insertvalue { i1, i32 } poison, i1 false, 0
   %t30 = insertvalue { i1, i32 } %t29, i32 %t24, 1
   ret { i1, i32 } %t30
+}
+
+define i32 @noria_parse_int(ptr %text.param) {
+entry:
+  %text.owned = alloca i1
+  %text = alloca ptr
+  store ptr %text.param, ptr %text
+  store i1 false, ptr %text.owned
+  %t0 = load ptr, ptr %text
+  %t1 = call i64 @strlen(ptr %t0)
+  %t2 = trunc i64 %t1 to i32
+  %t3 = load i1, ptr %text.owned
+  br i1 %t3, label %drop.local.body0, label %drop.local.end0
+drop.local.body0:
+  %t4 = load ptr, ptr %text
+  call void @__noria.rt.drop_str(ptr %t4)
+  br label %drop.local.end0
+drop.local.end0:
+  ret i32 %t2
 }
 
 define i32 @main() {
@@ -457,7 +477,7 @@ alloc.ok4:
   %t52 = getelementptr i8, ptr %t49, i64 4
   call ptr @strcpy(ptr %t52, ptr %t42)
   call ptr @strcat(ptr %t52, ptr %t43)
-  %t53 = call { i1, i32 } @noria_parse_int(ptr %t52)
+  %t53 = call { i1, i32 } @__noria.rt.parse_int(ptr %t52)
   call void @__noria.rt.drop_str(ptr %t52)
   %t54 = extractvalue { i1, i32 } %t53, 0
   %t55 = extractvalue { i1, i32 } %t53, 1
@@ -471,6 +491,10 @@ if.then3:
 if.else3:
   br label %if.end3
 if.end3:
+  %t58 = getelementptr inbounds { i32, [4 x i8] }, ptr @.str.29, i32 0, i32 1
+  %t59 = call i32 @noria_parse_int(ptr %t58)
+  call void @noria_print_int(i32 %t59)
+  call i32 @putchar(i32 10)
   ret i32 0
 }
 

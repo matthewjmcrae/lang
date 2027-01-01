@@ -104,7 +104,7 @@ finish:
   ret i32 %masked
 }
 
-define { i1, i32 } @noria_parse_int(ptr %text) {
+define { i1, i32 } @__noria.rt.parse_int(ptr %text) {
 entry:
   %first = load i8, ptr %text
   %negative = icmp eq i8 %first, 45
