@@ -1185,6 +1185,7 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_array_field.nori
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_infer.noria" 42
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_sequence_field.noria" 39
 run_leak_check "${ROOT_DIR}/examples/basic/generic_struct_sequence_field.noria"
+run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_field_struct_call.noria" 37
 grep -c '%box$s.i32 = type' "${TEST_OUT_DIR}/generic_struct_reuse.ll" | grep -q "^1$"
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_impl_tag.noria" 42
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_impl_tag_distinct.noria" 3
