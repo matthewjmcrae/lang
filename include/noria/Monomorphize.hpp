@@ -81,6 +81,6 @@ namespace noria {
                                               CompilerCache* compilerCache = nullptr,
                                               bool frontierOnly = true);
 
-  void stripGenericTemplates(ast::Module& module);
+  void stripGenericStructTemplates(ast::Module& module);
 
 } // namespace noria

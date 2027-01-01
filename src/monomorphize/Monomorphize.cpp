@@ -239,7 +239,7 @@ namespace noria {
 
   using namespace monomorphize_detail;
 
-  void stripGenericTemplates(ast::Module& module) {
+  void stripGenericStructTemplates(ast::Module& module) {
     module.structs.erase(std::remove_if(module.structs.begin(), module.structs.end(),
                                         [](const ast::StructDecl& structDecl) {
                                           return !structDecl.typeParams.empty();
@@ -291,7 +291,7 @@ namespace noria {
     }
 
     rewriteFinalSpecializations(module, accumulated);
-    stripGenericTemplates(module);
+    stripGenericStructTemplates(module);
     return MonomorphizationResult{cache.functionSpecializationTypeArgs(),
                                   cache.structSpecializationTypeArgs()};
   }
