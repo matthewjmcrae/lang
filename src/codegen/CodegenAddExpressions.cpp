@@ -60,7 +60,7 @@ namespace noria::codegen_detail {
     const std::string sameLength = emitter.freshTemp();
     emitter.line(sameLength + " = icmp eq i64 " + leftLength + ", " + rightLength);
     memory_.emitTrapUnless(sameLength, "array.add.length", emitter, context,
-                           "array addition requires equal lengths\n");
+                           "noria: runtime error: array addition requires equal lengths\n");
 
     const std::string payloadBytes = emitter.freshTemp();
     emitter.line(payloadBytes + " = mul i64 " + leftLength + ", " +
@@ -155,7 +155,7 @@ namespace noria::codegen_detail {
     const std::string sameLength = emitter.freshTemp();
     emitter.line(sameLength + " = icmp eq i32 " + leftLength + ", " + rightLength);
     memory_.emitTrapUnless(sameLength, "sequence.add.length", emitter, context,
-                           "sequence addition requires equal lengths\n");
+                           "noria: runtime error: sequence addition requires equal lengths\n");
 
     const uint32_t labelId = emitter.freshLabelId();
     const std::string indexSlot = emitter.freshTemp();

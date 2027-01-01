@@ -140,14 +140,16 @@ namespace noria::codegen_detail {
     if (info->integerSafetyRule == IntegerSafetyRule::SignedDivisionOrRemainder) {
       const bool division = binary.op == ast::BinaryOperator::Divide;
       const std::string operation = division ? "division" : "remainder";
+      const std::string minimum = std::to_string(std::numeric_limits<int32_t>::min());
+      // MIN / -1 and MIN % -1 are the only overflowing operands, so the message can name them.
+      const std::string overflowingOperands = minimum + (division ? " / -1" : " % -1");
       const std::string divisorNonZero = emitter.freshTemp();
       emitter.line(divisorNonZero + " = icmp ne i32 " + right.text + ", 0");
       memory_.emitTrapUnless(divisorNonZero, "integer.divisor", emitter, context,
-                             "integer " + operation + " by zero\n");
+                             "noria: runtime error: integer " + operation + " by zero\n");
 
       const std::string leftIsMin = emitter.freshTemp();
-      emitter.line(leftIsMin + " = icmp eq i32 " + left.text + ", " +
-                   std::to_string(std::numeric_limits<int32_t>::min()));
+      emitter.line(leftIsMin + " = icmp eq i32 " + left.text + ", " + minimum);
       const std::string rightIsNegativeOne = emitter.freshTemp();
       emitter.line(rightIsNegativeOne + " = icmp eq i32 " + right.text + ", -1");
       const std::string overflows = emitter.freshTemp();
@@ -155,12 +157,14 @@ namespace noria::codegen_detail {
       const std::string noOverflow = emitter.freshTemp();
       emitter.line(noOverflow + " = xor i1 " + overflows + ", true");
       memory_.emitTrapUnless(noOverflow, "integer.overflow", emitter, context,
-                             "integer " + operation + " overflow\n");
+                             "noria: runtime error: integer " + operation + " overflow (" +
+                                 overflowingOperands + ")\n");
     } else if (info->integerSafetyRule == IntegerSafetyRule::ShiftCount) {
       const std::string countInRange = emitter.freshTemp();
       emitter.line(countInRange + " = icmp ult i32 " + right.text + ", 32");
       memory_.emitTrapUnless(countInRange, "integer.shift", emitter, context,
-                             "integer shift count out of range (expected 0..31)\n");
+                             "noria: runtime error: integer shift count out of range "
+                             "(expected 0..31)\n");
     }
 
     emitter.line(result + " = " + std::string(info->LLVMIntegerInstruction) + " i32 " + left.text +

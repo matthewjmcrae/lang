@@ -265,7 +265,8 @@ namespace noria::codegen_detail {
 
     const std::string length = emitter.freshTemp();
     emitter.line(length + " = call i64 @strlen(ptr " + base.text + ")");
-    memory_.emitBoundsCheck(length, indexValue, emitter, context, "string index out of bounds\n");
+    memory_.emitBoundsCheck(length, indexValue, emitter, context,
+                            "noria: runtime error: string index out of bounds\n");
 
     const std::string pointer = emitter.freshTemp();
     emitter.line(pointer + " = getelementptr inbounds i8, ptr " + base.text + ", i32 " +
@@ -293,7 +294,9 @@ namespace noria::codegen_detail {
                  formatLLVMFloatLiteral(maximumInput));
     const std::string inRange = emitter.freshTemp();
     emitter.line(inRange + " = and i1 " + aboveMinimum + ", " + belowMaximum);
-    memory_.emitTrapUnless(inRange, "cast", emitter, context, "invalid f64 to i32 cast\n");
+    memory_.emitTrapUnless(inRange, "cast", emitter, context,
+                           "noria: runtime error: cannot cast f64 to i32 (value is NaN, infinite, "
+                           "or outside the i32 range)\n");
 
     const std::string result = emitter.freshTemp();
     emitter.line(result + " = fptosi double " + source.text + " to i32");
