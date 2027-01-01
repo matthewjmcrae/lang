@@ -29,6 +29,8 @@ namespace noria::runtime {
     return "aarch64-unknown-linux-gnu";
 #elif defined(__linux__) && defined(__x86_64__)
     return "x86_64-unknown-linux-gnu";
+#elif defined(_WIN32) && defined(__x86_64__)
+    return "x86_64-w64-windows-gnu";
 #else
     return "";
 #endif
@@ -43,6 +45,8 @@ namespace noria::runtime {
     return "e-m:e-i64:64-i128:128-n32:64-S128";
 #elif defined(__linux__) && defined(__x86_64__)
     return "e-m:e-i64:64-f80:128-n8:16:32:64-S128";
+#elif defined(_WIN32) && defined(__x86_64__)
+    return "e-m:w-i64:64-f80:128-n8:16:32:64-S128";
 #else
     return "";
 #endif
@@ -234,6 +238,20 @@ namespace noria::runtime {
            "  call void asm sideeffect \"syscall\", \"{ax},{di},~{rcx},~{r11},~{memory}\" (i64 60, "
            "i64 "
            "70)\n"
+           "  unreachable\n"
+           "}\n\n";
+#elif defined(_WIN32) && defined(__x86_64__)
+    // Windows has no stable system-call numbers, so the trap goes through the C
+    // runtime the program already links. _exit skips stdio flushing, like the
+    // raw exit system calls above.
+    return "declare i32 @_write(i32, ptr, i32)\n"
+           "declare void @_exit(i32)\n\n"
+           "define private void @\"__noria.rt.trap\"(ptr %msg) {\n"
+           "entry:\n"
+           "  %len = call i64 @strlen(ptr %msg)\n"
+           "  %len32 = trunc i64 %len to i32\n"
+           "  call i32 @_write(i32 2, ptr %msg, i32 %len32)\n"
+           "  call void @_exit(i32 70)\n"
            "  unreachable\n"
            "}\n\n";
 #else
