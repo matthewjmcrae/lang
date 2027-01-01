@@ -253,6 +253,13 @@ add_test(
   NAME corpus_count
   COMMAND ${CMAKE_SOURCE_DIR}/tests/corpus_count_check.sh
 )
+# Fails when a checked-in examples/basic/container_model_*.noria file no longer matches
+# its generator. Uses python3 from PATH, as the Justfile and CI do.
+add_test(
+  NAME container_models
+  COMMAND python3 ${CMAKE_SOURCE_DIR}/tools/generate_container_models.py --check
+)
+set_tests_properties(container_models PROPERTIES LABELS "unit" TIMEOUT 60)
 
 set_tests_properties(examples PROPERTIES LABELS "e2e" TIMEOUT 1200)
 
