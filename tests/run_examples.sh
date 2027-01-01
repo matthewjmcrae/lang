@@ -22,6 +22,7 @@ source "${ROOT_DIR}/tests/lib/native.sh"
 source "${ROOT_DIR}/tests/lib/compiler.sh"
 source "${ROOT_DIR}/tests/lib/leaks.sh"
 source "${ROOT_DIR}/tests/lib/expectations.sh"
+source "${ROOT_DIR}/tests/lib/debug_info.sh"
 
 trap 'report_failure "$?" "$BASH_COMMAND" "${BASH_SOURCE[0]#"${ROOT_DIR}/"}:${LINENO}"' ERR
 
@@ -40,6 +41,9 @@ fi
 CLANG="$(resolve_host_clang)"
 OPT="$(resolve_tool opt)"
 LLC="$(resolve_tool llc)"
+LLVM_NM="$(resolve_tool llvm-nm)"
+LLVM_SYMBOLIZER="$(resolve_tool llvm-symbolizer)"
+LLVM_DWARFDUMP="$(resolve_tool llvm-dwarfdump)"
 NORIA_NATIVE_ASAN="${NORIA_NATIVE_ASAN:-0}"
 NORIA_RUN_LEAK_CHECKS="${NORIA_RUN_LEAK_CHECKS:-0}"
 NORIA_REQUIRE_LEAK_CHECKS="${NORIA_REQUIRE_LEAK_CHECKS:-0}"
@@ -59,6 +63,11 @@ fi
 
 if [[ "${NORIA_REQUIRE_LLVM_TOOLS}" != "0" && -z "${LLC}" ]]; then
   fail "llc is required when NORIA_REQUIRE_LLVM_TOOLS is enabled"
+fi
+
+if [[ "${NORIA_REQUIRE_LLVM_TOOLS}" != "0" &&
+  (-z "${LLVM_NM}" || -z "${LLVM_SYMBOLIZER}" || -z "${LLVM_DWARFDUMP}") ]]; then
+  fail "llvm-nm, llvm-symbolizer and llvm-dwarfdump are required when NORIA_REQUIRE_LLVM_TOOLS is enabled"
 fi
 
 mkdir -p "${TEST_OUT_DIR}"
@@ -1318,6 +1327,84 @@ if [[ -n "${CLANG}" ]]; then
   fi
 else
   echo "[noria-tests] skip direct native and optimizer checks: clang not found" >&2
+fi
+
+DEBUG_INFO_OUT_DIR="${TEST_OUT_DIR}/debug-info"
+mkdir -p "${DEBUG_INFO_OUT_DIR}"
+
+if [[ -n "${OPT}" ]]; then
+  # LLVM's verifier rejects malformed debug metadata, and a call that lost its location.
+  phase "debug info: -g IR of every basic example passes the LLVM verifier"
+  for source in "${ROOT_DIR}"/examples/basic/*.noria; do
+    set_case "verify -g ${source#${ROOT_DIR}/}"
+    debug_ir="${DEBUG_INFO_OUT_DIR}/$(basename "${source}" .noria).ll"
+    run_noria -g "${source}" -o "${debug_ir}"
+    "${OPT}" -passes=verify -disable-output "${debug_ir}"
+  done
+else
+  echo "[noria-tests] skip -g verifier checks: opt not found" >&2
+fi
+
+if [[ -n "${CLANG}" && -n "${LLVM_NM}" && -n "${LLVM_SYMBOLIZER}" && -n "${LLVM_DWARFDUMP}" ]]; then
+  # The stdlib is named outright so the paths in the debug info are the ones compared below.
+  DEBUG_INFO_FIXTURE="${ROOT_DIR}/tests/fixtures/debug_info/lines.noria"
+  DEBUG_INFO_MATHX="${ROOT_DIR}/stdlib/mathx.noria"
+  DEBUG_INFO_SEQUENCE="${ROOT_DIR}/stdlib/sequence.noria"
+  COLLATZ_LINE="$(line_number_of "${DEBUG_INFO_FIXTURE}" "fn collatz_steps(")"
+  PICK_LINE="$(line_number_of "${DEBUG_INFO_FIXTURE}" "fn pick<T>(")"
+  SQUARE_LINE="$(line_number_of "${DEBUG_INFO_MATHX}" "fn square(")"
+  SEQUENCE_PUSH_LINE="$(line_number_of "${DEBUG_INFO_SEQUENCE}" "fn sequence_push<T, I>(")"
+  COLLATZ_CALL_LINE="$(line_number_of "${DEBUG_INFO_FIXTURE}" "collatz_steps(start)")"
+
+  phase "debug info: build -g -O0 maps each function to its file and line"
+  set_case "build -g -O0 tests/fixtures/debug_info/lines.noria"
+  run_noria build -g --stdlib "${ROOT_DIR}/stdlib" "${DEBUG_INFO_FIXTURE}" \
+    -o "${DEBUG_INFO_OUT_DIR}/lines_O0"
+  assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O0" "collatz_steps" \
+    "${DEBUG_INFO_FIXTURE}:${COLLATZ_LINE}:"
+  assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O0" 'pick$s.i32' \
+    "${DEBUG_INFO_FIXTURE}:${PICK_LINE}:"
+  assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O0" "square" \
+    "${DEBUG_INFO_MATHX}:${SQUARE_LINE}:"
+  assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O0" 'sequence_push$s.i32$tag.arr' \
+    "${DEBUG_INFO_SEQUENCE}:${SEQUENCE_PUSH_LINE}:"
+
+  # Without llc the driver hands the IR to clang, which is a different path to the object file.
+  phase "debug info: build -g without llc still carries line info"
+  set_case "build -g without llc tests/fixtures/debug_info/lines.noria"
+  LLVM_BIN="${DEBUG_INFO_OUT_DIR}/no-llvm-tools" run_noria build -g --stdlib "${ROOT_DIR}/stdlib" \
+    "${DEBUG_INFO_FIXTURE}" -o "${DEBUG_INFO_OUT_DIR}/lines_no_llc"
+  assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_no_llc" "collatz_steps" \
+    "${DEBUG_INFO_FIXTURE}:${COLLATZ_LINE}:"
+
+  if [[ -n "${OPT}" ]]; then
+    # The optimizer moves code, so only the file is fixed here, not the line.
+    phase "debug info: build -g -O2 keeps files and names inlined functions"
+    set_case "build -g -O2 tests/fixtures/debug_info/lines.noria"
+    run_noria build -g -O2 --stdlib "${ROOT_DIR}/stdlib" "${DEBUG_INFO_FIXTURE}" \
+      -o "${DEBUG_INFO_OUT_DIR}/lines_O2"
+    assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O2" "collatz_steps" "${DEBUG_INFO_FIXTURE}:"
+    assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O2" 'pick$s.i32' "${DEBUG_INFO_FIXTURE}:"
+    assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O2" "square" "${DEBUG_INFO_MATHX}:"
+    assert_symbolizes_to "${DEBUG_INFO_OUT_DIR}/lines_O2" 'sequence_push$s.i32$tag.arr' \
+      "${DEBUG_INFO_SEQUENCE}:"
+    assert_inlined_at_line "${DEBUG_INFO_OUT_DIR}/lines_O2" "collatz_steps" "${COLLATZ_CALL_LINE}"
+  else
+    echo "[noria-tests] skip -g -O2 checks: opt not found" >&2
+  fi
+
+  if [[ "$(uname -s)" == "Darwin" ]]; then
+    phase "debug info: only build -g writes a .dSYM"
+    set_case "build without -g tests/fixtures/debug_info/lines.noria"
+    rm -rf "${DEBUG_INFO_OUT_DIR}/lines_plain.dSYM"
+    run_noria build --stdlib "${ROOT_DIR}/stdlib" "${DEBUG_INFO_FIXTURE}" \
+      -o "${DEBUG_INFO_OUT_DIR}/lines_plain"
+    [[ -d "${DEBUG_INFO_OUT_DIR}/lines_O0.dSYM" ]] || fail "build -g did not write lines_O0.dSYM"
+    [[ ! -e "${DEBUG_INFO_OUT_DIR}/lines_plain.dSYM" ]] ||
+      fail "build without -g wrote lines_plain.dSYM"
+  fi
+else
+  echo "[noria-tests] skip -g symbolization checks: need clang, llvm-nm, llvm-symbolizer and llvm-dwarfdump" >&2
 fi
 
 echo "[noria-tests] ok"
