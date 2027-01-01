@@ -652,6 +652,13 @@ fn main() -> i32 {
 
   expectCompileError(noria::StopAfter::Typed, typeInvalidSource, "Typed stop throws on type error");
   expectCompileError(noria::StopAfter::Ast, syntaxInvalidSource, "Ast stop throws on syntax error");
+  // A token whose text is not what the user wrote is named instead of quoted.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main(",
+                            "1:9: expected parameter name, got end of file",
+                            "a parse error at end of file says so instead of quoting nothing");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { return 1 \"a\"; }",
+                            "1:29: expected ';' after return expression, got a string literal",
+                            "a parse error at a string names it instead of quoting its contents");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",
