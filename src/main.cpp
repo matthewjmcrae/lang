@@ -519,7 +519,12 @@ namespace {
   std::string llvmToolPath(std::string_view toolName) {
     const char* llvmBinEnv = std::getenv("LLVM_BIN");
     if (llvmBinEnv != nullptr) {
+#if defined(_WIN32)
+      // The file is llc.exe: without the suffix the existence check before llc fails.
+      return std::string(llvmBinEnv) + "/" + std::string(toolName) + ".exe";
+#else
       return std::string(llvmBinEnv) + "/" + std::string(toolName);
+#endif
     }
 
     const std::filesystem::path currentHomebrewPath =
