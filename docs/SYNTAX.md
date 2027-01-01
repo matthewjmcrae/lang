@@ -96,11 +96,42 @@ fn main() -> i32 {
 
 ```
 
-After return inference, an executable program must contain a non-generic, zero-parameter entry point with this signature:
+After return inference, an executable program must contain a non-generic entry point with one of these signatures:
 
 ```noria
 fn main() -> i32
+fn main(args: [str]) -> i32
 ```
+
+The value `main` returns is the program's exit status.
+
+### Program arguments
+
+The second form receives the command line the program was started with. `args[0]` is the program
+name as it was invoked, and the arguments the user typed start at `args[1]`, so `len(args)` is
+one more than the number of arguments.
+
+```noria
+// ./greet Ada
+fn main(args: [str]) -> i32 {
+  if len(args) < 2 {
+    print("usage: greet NAME");
+    println();
+    return 1;
+  }
+  print("Hello, ");
+  print(args[1]);
+  println();
+  return 0;
+}
+```
+
+- The parameter can have any name, but it must be the only parameter and its type must be `[str]`.
+- Each argument is a `str` exactly as the shell passed it, so an argument can be empty or contain
+  spaces.
+- `args` is an ordinary array parameter: `main` borrows it, and the program's startup code
+  releases it after `main` returns (see [Ownership](#ownership)).
+- Arguments are text. Reading stdin is covered in [Input](#input).
 
 ## Modules
 
