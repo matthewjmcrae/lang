@@ -34,7 +34,9 @@ object_has_asan_hooks() {
   else
     return 1
   fi
-  "${nm_tool}" "${object_file}" 2>/dev/null | grep -Eq '__asan_(init|report_)'
+  # Not grep -q: it stops reading at the first match, nm can then die of SIGPIPE,
+  # and pipefail turns that into a false "no hooks" (#231).
+  "${nm_tool}" "${object_file}" 2>/dev/null | grep -E '__asan_(init|report_)' >/dev/null
 }
 
 link_darwin_asan() {
