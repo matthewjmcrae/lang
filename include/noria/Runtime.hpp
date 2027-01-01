@@ -5,6 +5,12 @@
 #include <string>
 #include <string_view>
 
+// The Windows branches below cover x86-64 only. On any other Windows target the compiler would
+// build, then emit IR with no target triple and no trap.
+#if defined(_WIN32) && !defined(__x86_64__)
+#error "Noria on Windows needs an x86-64 MinGW-w64 toolchain, such as MSYS2 CLANG64"
+#endif
+
 namespace noria::runtime {
 
 #if defined(__APPLE__)
