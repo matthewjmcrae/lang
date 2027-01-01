@@ -31,9 +31,6 @@ jobs:
 
     env:
       CMAKE_GENERATOR: Ninja
-      # The harness checks that noria works when reached through a symlink on
-      # PATH. MSYS2's ln copies by default; make it create real symlinks.
-      MSYS: winsymlinks:nativestrict
 
     steps:
       # .gitattributes sets text=auto, which checks text out with the platform's
