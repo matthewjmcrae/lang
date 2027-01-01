@@ -424,11 +424,49 @@ namespace {
     return quoted;
   }
 
+  // Finds the program the way posix_spawnp does: a name with a directory is used as given, and a
+  // bare name is looked up on PATH only. Left to search for itself, CreateProcessW would look in
+  // the compiler's folder and the current directory first, so a stray clang.exe there would run.
+  std::wstring windowsProgramPath(const std::string& program) {
+    std::filesystem::path path(program);
+    if (!path.has_extension()) {
+      path += L".exe";
+    }
+    if (path.has_parent_path()) {
+      return path.wstring();
+    }
+
+    const DWORD searchPathSize = GetEnvironmentVariableW(L"PATH", nullptr, 0);
+    if (searchPathSize == 0) {
+      throw noria::CompileError("failed to launch " + program + ": PATH is not set");
+    }
+    std::wstring searchPath(searchPathSize, L'\0');
+    searchPath.resize(GetEnvironmentVariableW(L"PATH", searchPath.data(), searchPathSize));
+
+    const std::wstring name = path.wstring();
+    std::wstring found(MAX_PATH, L'\0');
+    while (true) {
+      const DWORD length = SearchPathW(searchPath.c_str(), name.c_str(), nullptr,
+                                       static_cast<DWORD>(found.size()), found.data(), nullptr);
+      if (length == 0) {
+        throw noria::CompileError("failed to launch " + program + ": " +
+                                  windowsErrorMessage(GetLastError()));
+      }
+      // A length past the buffer is the size needed, counting the terminating null.
+      if (length < found.size()) {
+        found.resize(length);
+        return found;
+      }
+      found.resize(length);
+    }
+  }
+
   void runCommand(const std::vector<std::string>& args) {
     if (args.empty()) {
       throw noria::CompileError("internal error: empty command");
     }
 
+    const std::wstring program = windowsProgramPath(args.front());
     std::wstring commandLine;
     for (const auto& arg : args) {
       if (!commandLine.empty()) {
@@ -440,10 +478,9 @@ namespace {
     STARTUPINFOW startup{};
     startup.cb = sizeof(startup);
     PROCESS_INFORMATION process{};
-    // With no application name, CreateProcessW searches PATH and adds .exe, like posix_spawnp.
     // Inheriting handles lets the tool write to the same stdout and stderr as the compiler.
-    if (!CreateProcessW(nullptr, commandLine.data(), nullptr, nullptr, TRUE, 0, nullptr, nullptr,
-                        &startup, &process)) {
+    if (!CreateProcessW(program.c_str(), commandLine.data(), nullptr, nullptr, TRUE, 0, nullptr,
+                        nullptr, &startup, &process)) {
       throw noria::CompileError("failed to launch " + args.front() + ": " +
                                 windowsErrorMessage(GetLastError()));
     }
