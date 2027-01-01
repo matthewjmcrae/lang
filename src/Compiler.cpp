@@ -31,10 +31,14 @@ namespace noria {
             main->location, DiagnosticStage::TypeCheck,
             "entry point 'main' must not be generic; expected 'fn main() -> i32'"));
       }
-      if (!main->parameters.empty()) {
+      // `fn main(args: [str]) -> i32` receives the command line; see ModuleEmitter.
+      const bool takesArguments = main->parameters.size() == 1 &&
+                                  main->parameters.front().type == Type::array(Type::str());
+      if (!main->parameters.empty() && !takesArguments) {
         throw CompileError(formatDiagnostic(
             main->location, DiagnosticStage::TypeCheck,
-            "entry point 'main' must accept no parameters; expected 'fn main() -> i32'"));
+            "entry point 'main' must take no parameters or a single '[str]' parameter; expected "
+            "'fn main() -> i32' or 'fn main(args: [str]) -> i32'"));
       }
       if (!main->returnType || *main->returnType != Type::i32()) {
         throw CompileError(

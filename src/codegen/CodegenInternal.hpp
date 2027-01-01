@@ -44,7 +44,13 @@ namespace noria::codegen_detail {
   struct FunctionBinding {
     Type returnType;
     std::vector<Type> parameterTypes;
+    // `fn main(args: [str])`. It is emitted under programArgumentsMainSymbol, because the real
+    // `@main(argc, argv)` is the startup wrapper that builds `args` and calls it.
+    bool receivesProgramArguments = false;
   };
+
+  // No Noria function name contains '.', so this cannot collide with a user function.
+  inline const std::string programArgumentsMainSymbol = "__noria.user_main";
 
   struct StructLayout {
     std::vector<std::string> fieldNames;
@@ -453,6 +459,7 @@ namespace noria::codegen_detail {
 
   private:
     std::string generateFunction(const ast::Function&, ModuleCodegenContext&) const;
+    std::string generateProgramArgumentsEntry(ModuleCodegenContext&) const;
     std::string modulePreamble() const;
     std::string defaultIRValue(const Type&) const;
 

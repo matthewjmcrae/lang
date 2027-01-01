@@ -1,0 +1,1 @@
+noria: error: examples/invalid/invalid_main_parameter_type.noria:1:1: typecheck: entry point 'main' must take no parameters or a single '[str]' parameter; expected 'fn main() -> i32' or 'fn main(args: [str]) -> i32'

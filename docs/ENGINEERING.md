@@ -224,6 +224,12 @@ Strings are null-terminated byte strings for libc interoperability. Literal glob
 
 This is compact and makes printing straightforward, but it means `len` is O(n), strings cannot contain embedded nulls as first-class data, and indexing is byte-based rather than Unicode-aware.
 
+### Program arguments
+
+`fn main(args: [str]) -> i32` is the only case where a Noria function and its LLVM symbol differ. The user's function is emitted as `@__noria.user_main`, and the real `@main(i32, ptr)` is a wrapper that builds `args`, calls it, drops the array and returns its result. The wrapper owns the array, so the user's `main` borrows `args` under the ordinary array-parameter rule and no ownership case is added. `FunctionBinding::receivesProgramArguments` selects the symbol at the definition and at calls, so a program that calls `main` itself still works.
+
+The array is built by a runtime helper that is emitted only for such programs. It copies every `argv` string into a heap string, because a `str` needs the header in front of its bytes and `argv` strings have none. A program with `fn main() -> i32` emits the same IR as before.
+
 ### Standard input
 
 `read_char`, `read_line` and `input_done` are builtins over libc `getchar`, defined once in the runtime IR. `input_done` has to look one byte ahead, because libc reports the end of input only after a read fails. The runtime keeps that byte in a private global instead of calling `ungetc`, which would need the platform's `stdin` symbol. `read_char` takes the held byte first, so the lookahead is invisible to programs. Once the end is seen it stays recorded, and every later read reports it.
@@ -297,7 +303,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 291 accepted programs and 182 negative programs (158 semantic failures and 24 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 292 accepted programs and 184 negative programs (160 semantic failures and 24 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

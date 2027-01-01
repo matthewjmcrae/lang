@@ -281,7 +281,11 @@ done
 
 phase "entry-point diagnostics"
 expect_entry_point_failure "${ROOT_DIR}/examples/invalid/invalid_main_signature.noria" \
-  "entry point 'main' must accept no parameters; expected 'fn main() -> i32'"
+  "entry point 'main' must take no parameters or a single '[str]' parameter; expected 'fn main() -> i32' or 'fn main(args: [str]) -> i32'"
+expect_entry_point_failure "${ROOT_DIR}/examples/invalid/invalid_main_parameter_type.noria" \
+  "entry point 'main' must take no parameters or a single '[str]' parameter; expected 'fn main() -> i32' or 'fn main(args: [str]) -> i32'"
+expect_entry_point_failure "${ROOT_DIR}/examples/invalid/invalid_main_two_parameters.noria" \
+  "entry point 'main' must take no parameters or a single '[str]' parameter; expected 'fn main() -> i32' or 'fn main(args: [str]) -> i32'"
 expect_entry_point_failure "${ROOT_DIR}/examples/invalid/invalid_main_return_type.noria" \
   "entry point 'main' must return i32, got bool"
 expect_entry_point_failure "${ROOT_DIR}/examples/invalid/void_main.noria" \
@@ -708,6 +712,20 @@ if [[ -n "$(tail -c 1 "${TEST_OUT_DIR}/stdin_lines.runtime.stderr")" ]]; then
 fi
 NORIA_TEST_STDIN="${ROOT_DIR}/examples/basic/stdin_lines.stdin" \
   run_leak_check "${ROOT_DIR}/examples/basic/stdin_lines.noria"
+
+phase "program arguments"
+# args[0] is the program name, so three typed arguments make four. One holds a space and one
+# is empty, which only survive if each argv string is copied whole.
+run_native_stdin_test "${ROOT_DIR}/examples/basic/main_args.noria" /dev/null \
+  "${ROOT_DIR}/examples/basic/main_args.expected" alpha "two words" ""
+run_native_stdin_test "${ROOT_DIR}/examples/basic/main_args.noria" /dev/null \
+  "${ROOT_DIR}/tests/fixtures/main_args/no_arguments.expected"
+# The startup code owns the array and its strings and must release them when main returns.
+run_leak_check "${ROOT_DIR}/examples/basic/main_args.noria"
+# A main without parameters keeps the plain entry point and pays for none of this.
+if grep -Fq "program_args" "${TEST_OUT_DIR}/hello_world.ll"; then
+  fail "a main without parameters must not emit the program-arguments startup code"
+fi
 
 phase "phase 3 string length acceptance programs"
 run_native_stdout_test "${ROOT_DIR}/examples/basic/string_length.noria" \
