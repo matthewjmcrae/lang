@@ -1235,6 +1235,20 @@ if [[ -n "${CLANG}" ]]; then
       fail "noria build did not run ${LLVM_BIN}/llc"
   fi
 
+  # A clang in the current directory must not stand in for the host clang. On
+  # Windows, CreateProcess looks in the current directory before PATH.
+  phase "direct build ignores a clang in the current directory"
+  set_case "examples/basic/factorial.noria"
+  stray_clang_dir="${TEST_OUT_DIR}/stray-clang"
+  rm -rf "${stray_clang_dir}"
+  mkdir -p "${stray_clang_dir}"
+  cp "$(type -P false)" "${stray_clang_dir}/clang${EXE_SUFFIX}"
+  (
+    cd "${stray_clang_dir}"
+    run_noria build "${ROOT_DIR}/examples/basic/factorial.noria" \
+      -o "${TEST_OUT_DIR}/factorial_stray_clang"
+  ) || fail "noria build ran the clang in the current directory instead of the one on PATH"
+
   if [[ -n "${OPT}" ]]; then
     phase "optimized llvm examples/basic/variables.noria"
     set_case "examples/basic/variables.noria"
