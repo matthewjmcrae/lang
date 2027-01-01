@@ -18,6 +18,30 @@ namespace noria {
 
   using namespace typecheck_detail;
 
+  namespace {
+
+    bool mentionsTypeParam(const Type& type, std::string_view name) {
+      if (type.kind() == TypeKind::TypeParam) {
+        return type.typeParameterName() == name;
+      }
+      if (type.kind() == TypeKind::Array) {
+        return mentionsTypeParam(type.elementType(), name);
+      }
+      if (type.kind() != TypeKind::Struct) {
+        return false;
+      }
+      return std::any_of(type.typeArguments().begin(), type.typeArguments().end(),
+                         [&](const Type& typeArg) { return mentionsTypeParam(typeArg, name); });
+    }
+
+    // Containers are the only callers of the element builtins, so the message names them.
+    std::string containerElementError(std::string_view elementName) {
+      return "elements of a Sequence, Dictionary or Set must be i32, f64, bool or str, got " +
+             std::string(elementName);
+    }
+
+  } // namespace
+
   void ExpressionChecker::ExpressionVisitor::visit(const ast::CallExpression& call) {
     if (const BuiltinSignature* descriptor = lookupBuiltin(call.callee)) {
       result_ = state_.calls_.checkBuiltinCall(state_, call, *descriptor);
@@ -152,9 +176,13 @@ namespace noria {
     for (const auto& typeParam : signature.typeParams) {
       const auto bound = bindings.find(typeParam.name);
       if (bound == bindings.end()) {
-        throw CompileError(
-            formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                             "cannot infer type parameter '" + typeParam.name + "'"));
+        std::string message =
+            "cannot infer type parameter '" + typeParam.name + "' of '" + call.callee + "'";
+        // A declared type for the result binds the parameter only if the return type mentions it.
+        if (mentionsTypeParam(*signature.returnType, typeParam.name)) {
+          message += "; store the result in a variable with a declared type";
+        }
+        throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck, message));
       }
       typeArgs.push_back(bound->second);
     }
@@ -225,9 +253,8 @@ namespace noria {
   Type CallChecker::checkRtSizeofBuiltin(const ast::CallExpression& call) const {
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_sizeof requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     return Type::i32();
   }
@@ -266,9 +293,8 @@ namespace noria {
     // Runtime load/store builtins use the enclosing specialization as their element witness.
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_load requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     return witness;
   }
@@ -291,9 +317,8 @@ namespace noria {
 
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_store requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     if (value != witness) {
       throw CompileError(
@@ -320,9 +345,8 @@ namespace noria {
 
     const Type witness = resolveWitnessType(call.location);
     if (!isScalarWitnessType(witness)) {
-      throw CompileError(
-          formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
-                           "__rt_drop requires a scalar element type, got " + witness.name()));
+      throw CompileError(formatDiagnostic(call.location, DiagnosticStage::TypeCheck,
+                                          containerElementError(relations_.displayName(witness))));
     }
     return Type::voidType();
   }

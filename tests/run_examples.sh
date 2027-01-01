@@ -365,7 +365,7 @@ grep -q "typecheck: len expects str or array, got i32" \
 phase "phase 6 generic diagnostics"
 grep -q "typecheck: function 'id' expects 1 argument(s), got 2" \
   "${TEST_OUT_DIR}/generic_wrong_arity.stderr"
-grep -q "typecheck: cannot infer type parameter 't'" \
+grep -q "typecheck: cannot infer type parameter 't' of 'make'$" \
   "${TEST_OUT_DIR}/generic_uninferable.stderr"
 grep -q "typecheck: unknown type 't'" \
   "${TEST_OUT_DIR}/generic_unresolved_type_param.stderr"
@@ -383,7 +383,7 @@ grep -q "typecheck: type 'box<i32, bool>' expects 1 type argument(s), got 2" \
   "${TEST_OUT_DIR}/generic_struct_wrong_arity.stderr"
 grep -q "typecheck: unknown type 'missing<i32>'" \
   "${TEST_OUT_DIR}/generic_struct_unknown.stderr"
-grep -q "typecheck: cannot infer type parameter 'b'" \
+grep -q "typecheck: cannot infer type parameter 'b' of struct 'pair'; write the type arguments in the literal" \
   "${TEST_OUT_DIR}/generic_struct_uninferred.stderr"
 grep -q "typecheck: type 'point<i32>' is not generic and cannot take type arguments" \
   "${TEST_OUT_DIR}/generic_struct_non_generic_args.stderr"
@@ -403,7 +403,7 @@ grep -q "typecheck: implementation signature of 'kind' does not match other impl
   "${TEST_OUT_DIR}/generic_impl_signature_mismatch.stderr"
 grep -q "typecheck: generic function 'kind' mixes tagged and untagged implementations" \
   "${TEST_OUT_DIR}/generic_impl_mixed_tagged.stderr"
-grep -q "typecheck: cannot select implementation of 'kind' without an implementation tag in inferred type arguments" \
+grep -q "typecheck: cannot select an implementation of 'kind': no implementation tag, such as arr or list, was inferred for this call" \
   "${TEST_OUT_DIR}/generic_impl_untagged_call.stderr"
 
 phase "phase 3 string index diagnostics"
@@ -1075,7 +1075,7 @@ grep -q "typecheck: internal runtime builtin '__rt_trap' is unavailable outside 
   "${TEST_OUT_DIR}/use_private_rt_trap.stderr"
 grep -q "typecheck: conflicting types for type parameter 't': expected i32, got bool" \
   "${TEST_OUT_DIR}/sequence_set_type_mismatch.stderr"
-grep -q "typecheck: __rt_drop requires a scalar element type, got point" \
+grep -q "typecheck: elements of a Sequence, Dictionary or Set must be i32, f64, bool or str, got point" \
   "${TEST_OUT_DIR}/sequence_struct_element.stderr"
 grep -Fq "typecheck: collection addition requires matching array types, got [i32] and [bool]" \
   "${TEST_OUT_DIR}/array_add_type_mismatch.stderr"

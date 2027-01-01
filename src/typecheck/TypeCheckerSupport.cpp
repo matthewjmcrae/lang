@@ -110,10 +110,10 @@ namespace noria {
       }
 
       if (!callTag) {
-        throw CompileError(
-            formatDiagnostic(location, DiagnosticStage::TypeCheck,
-                             "cannot select implementation of '" + std::string(functionName) +
-                                 "' without an implementation tag in inferred type arguments"));
+        throw CompileError(formatDiagnostic(
+            location, DiagnosticStage::TypeCheck,
+            "cannot select an implementation of '" + std::string(functionName) +
+                "': no implementation tag, such as arr or list, was inferred for this call"));
       }
 
       for (std::size_t candidateIndex : family) {

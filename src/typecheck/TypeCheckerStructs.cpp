@@ -114,9 +114,10 @@ namespace noria {
     for (const auto& typeParam : templated.typeParams) {
       const auto bound = bindings.find(typeParam.name);
       if (bound == bindings.end()) {
-        throw CompileError(
-            formatDiagnostic(literal.location, DiagnosticStage::TypeCheck,
-                             "cannot infer type parameter '" + typeParam.name + "'"));
+        throw CompileError(formatDiagnostic(literal.location, DiagnosticStage::TypeCheck,
+                                            "cannot infer type parameter '" + typeParam.name +
+                                                "' of struct '" + literal.structName +
+                                                "'; write the type arguments in the literal"));
       }
       typeArgs.push_back(bound->second);
     }
