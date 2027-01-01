@@ -19,6 +19,12 @@ fn sum(a: str, b: str) -> i32 {
   return first + second;
 }
 
+// The runtime helper behind parse_int has a name no Noria function can have, so a program may
+// use this one for itself.
+[[allvalid]] fn noria_parse_int(text: str) -> i32 {
+  return len(text);
+}
+
 fn main() -> i32 {
   show("0");
   show("42");
@@ -58,5 +64,7 @@ fn main() -> i32 {
     print("checked directly");
     println();
   }
+  print_int(noria_parse_int("abc"));
+  println();
   return 0;
 }
