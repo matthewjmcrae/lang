@@ -95,6 +95,16 @@ fi
 grep -q "missing input file" "${cli_noargs_stderr}" ||
   fail "noria with no arguments did not report missing input"
 
+set_case "noria with an unknown option"
+cli_unknown_option_stderr="${TEST_OUT_DIR}/cli-unknown-option.stderr"
+if "${NORIA}" --verbose "${ROOT_DIR}/examples/basic/factorial.noria" \
+  >/dev/null 2>"${cli_unknown_option_stderr}"; then
+  fail "noria with an unknown option exited 0"
+fi
+grep -q "only one input file is supported, got '--verbose' and '.*factorial.noria'" \
+  "${cli_unknown_option_stderr}" ||
+  fail "noria did not name the two arguments it took as input files"
+
 set_case "compile via PATH from another directory"
 cli_path_ir="${TEST_OUT_DIR}/cli-path-import_math.ll"
 rm -f "${cli_path_ir}"
@@ -167,7 +177,8 @@ fi
 if grep -qi "filesystem_error" "${cli_orphan_stderr}"; then
   fail "orphan noria raised filesystem_error instead of a compile diagnostic"
 fi
-grep -q "stdlib root does not exist" "${cli_orphan_stderr}" ||
+grep -q "stdlib directory '.*/stdlib' not found; pass --stdlib <dir> or set NORIA_STDLIB" \
+  "${cli_orphan_stderr}" ||
   fail "orphan noria did not report a missing stdlib"
 
 phase "compile basic examples"
@@ -419,13 +430,17 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "import: module 'std::mathx' does not export 'cube'"
       ;;
+    import_without_names.noria)
+      expect_compile_failure_contains "${source}" \
+        "1:18: expected '::{' after module path 'std::mathx', got ';'"
+      ;;
     invalid_token.noria)
       expect_compile_failure_contains "${source}" \
         "2:11: lexer: unexpected character '$'"
       ;;
     missing_call_comma.noria)
       expect_compile_failure_contains "${source}" \
-        "6:16: expected ')' after function call arguments"
+        "6:16: expected ',' or ')' after function call argument"
       ;;
     missing_semicolon.noria)
       expect_compile_failure_contains "${source}" \
@@ -439,6 +454,14 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       expect_compile_failure_contains "${source}" \
         "7:1: unterminated function body"
       ;;
+    non_ascii_character.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:9: lexer: unexpected non-ASCII character (byte 0xE2); only string literals and comments may contain non-ASCII text"
+      ;;
+    string_unknown_escape.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:15: lexer: unknown escape sequence '.r'; string literals support"
+      ;;
     unknown_character.noria)
       expect_compile_failure_contains "${source}" \
         "2:12: lexer: unexpected character '@'"
@@ -449,7 +472,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     field_access_statement.noria)
       expect_compile_failure_contains "${source}" \
-        "8:3: expected statement"
+        "8:3: expected statement, got 'p'; a statement that starts with a name must be a declaration, an assignment or a function call"
       ;;
     generic_empty_type_params.noria)
       expect_compile_failure_contains "${source}" \
@@ -461,7 +484,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     generic_unclosed_type_params.noria)
       expect_compile_failure_contains "${source}" \
-        "expected '>' after type parameters"
+        "expected ',' or '>' after type parameter"
       ;;
     generic_struct_empty_type_params.noria)
       expect_compile_failure_contains "${source}" \
@@ -473,7 +496,7 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     generic_struct_unclosed_type_params.noria)
       expect_compile_failure_contains "${source}" \
-        "expected '>' after type parameters"
+        "expected ',' or '>' after type parameter"
       ;;
     impl_tag_type_param.noria)
       expect_compile_failure_contains "${source}" \
@@ -481,11 +504,19 @@ for source in "${ROOT_DIR}"/examples/invalid_syntax/*.noria; do
       ;;
     generic_impl_unknown_tag.noria)
       expect_compile_failure_contains "${source}" \
-        "unknown implementation tag 'bogus'"
+        "unknown implementation tag 'bogus'; expected 'arr', 'list', 'bst' or 'hashmap'"
+      ;;
+    struct_field_comma.noria)
+      expect_compile_failure_contains "${source}" \
+        "2:9: struct fields end with ';', not ','"
       ;;
     generic_impl_on_non_generic.noria)
       expect_compile_failure_contains "${source}" \
         "impl clause requires a generic function"
+      ;;
+    method_call.noria)
+      expect_compile_failure_contains "${source}" \
+        "3:14: only a function name can be called; Noria has no methods"
       ;;
     integer_literal_underflow.noria)
       expect_compile_failure_contains "${source}" \

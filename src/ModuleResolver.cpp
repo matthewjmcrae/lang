@@ -437,6 +437,18 @@ namespace noria {
       std::vector<std::string> visitingStack_;
     };
 
+    // An imported name that is already taken. The origin of a name the program itself declares
+    // is "".
+    std::string importCollisionMessage(std::string_view kind, const std::string& name,
+                                       const std::string& existingOrigin,
+                                       const std::string& modulePath) {
+      const std::string subject = std::string(kind) + " '" + name + "'";
+      if (existingOrigin.empty()) {
+        return subject + " is declared in this program and also imported from '" + modulePath + "'";
+      }
+      return subject + " is imported from both '" + existingOrigin + "' and '" + modulePath + "'";
+    }
+
     void mergeImportedName(ast::Module& merged, const ast::Module& sourceModule,
                            const std::string& modulePath, const ast::ImportedName& importedName,
                            SymbolOrigins& symbolOrigins) {
@@ -447,7 +459,8 @@ namespace noria {
             return;
           }
           throwResolverError(importedName.location, modulePath,
-                             "duplicate symbol '" + importedName.name + "'");
+                             importCollisionMessage("function", importedName.name,
+                                                    existingOrigin->second, modulePath));
         }
 
         for (ast::Function& function : cloneFunctionFamily(sourceModule, importedName.name)) {
@@ -464,7 +477,8 @@ namespace noria {
             return;
           }
           throwResolverError(importedName.location, modulePath,
-                             "duplicate symbol '" + importedName.name + "'");
+                             importCollisionMessage("struct", importedName.name,
+                                                    existingOrigin->second, modulePath));
         }
 
         merged.structs.push_back(

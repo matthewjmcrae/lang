@@ -652,6 +652,83 @@ fn main() -> i32 {
 
   expectCompileError(noria::StopAfter::Typed, typeInvalidSource, "Typed stop throws on type error");
   expectCompileError(noria::StopAfter::Ast, syntaxInvalidSource, "Ast stop throws on syntax error");
+  // A token whose text is not what the user wrote is named instead of quoted.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main(",
+                            "1:9: expected parameter name, got end of file",
+                            "a parse error at end of file says so instead of quoting nothing");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { return 1 \"a\"; }",
+                            "1:29: expected ';' after return expression, got a string literal",
+                            "a parse error at a string names it instead of quoting its contents");
+  // Errors with no single expected token still show what was found.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { return 0; }\n}\n",
+                            "2:1: expected function or struct declaration, got '}'",
+                            "a stray top-level '}' is shown");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 {\n  else { return 1; }\n}\n",
+                            "2:3: expected statement, got 'else'",
+                            "a token that cannot start a statement is shown");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { let x: i32 = ; return 0; }",
+                            "1:33: expected expression, got ';'",
+                            "a token that cannot start an expression is shown");
+  // After an item of a list, both the separator and the closing token are valid, and a missing
+  // ',' is the usual mistake, so both are named.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "import std::mathx::{square cube};",
+                            "1:28: expected ',' or '}' after imported name, got 'cube'",
+                            "imported names list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn add(a: i32 b: i32) -> i32 { return a; }",
+                            "1:15: expected ',' or ')' after function parameter, got 'b'",
+                            "function parameters list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { let b: Box<i32 = 1; return 0; }",
+                            "1:35: expected ',' or '>' after type argument, got '='",
+                            "type arguments list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { let p = P { x: 1 y: 2 }; return 0; }",
+                            "1:37: expected ',' or '}' after struct literal field, got 'y'",
+                            "struct literal fields list both valid tokens");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { let a = [1 2]; return 0; }",
+                            "1:31: expected ',' or ']' after array element, got '2'",
+                            "array elements list both valid tokens");
+  // Import paths: say what a complete one looks like, and show the path as the parser read it.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "import mathx::{square};",
+                            "1:1: incomplete module path 'mathx'; expected 'std::<module>'",
+                            "a one-segment import path is called incomplete");
+  expectCompileErrorMessage(
+      noria::StopAfter::Ast, "import std::mathx::square;",
+      "1:26: expected '::{' after module path 'std::mathx::square', got ';'",
+      "an imported name written without braces is shown as part of the module path");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "import std::mathx::;",
+                            "1:20: expected '{' after 'std::mathx::', got ';'",
+                            "a missing import list names the path it follows");
+  // Statements.
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 {\n  if 1 > 0 return 1;\n  return 0;\n}\n",
+                            "2:12: expected '{' to start a block, got 'return'",
+                            "a block names the '{' it needs");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 {\n  let 5 = 3;\n}\n",
+                            "2:7: expected variable name after 'let', got '5'",
+                            "'let' without a name asks for a variable name");
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 {\n  let x 5;\n}\n",
+                            "2:9: expected ':' or '=' after variable name 'x', got '5'",
+                            "'let x 5;' names the missing ':' or '=' rather than a missing "
+                            "initializer");
+  // Expressions.
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { let a: [i32] = [1]; return a[0](1); }",
+                            "1:48: only a function name can be called",
+                            "calling an indexed value says only names can be called");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { return 99999999999999999999; }",
+                            "1:27: integer literal out of i32 range",
+                            "a literal too large for the parser reads like any out-of-range one");
+  // The lexer shows a byte by value when printing it would show nothing or invalid text.
+  expectCompileErrorMessage(noria::StopAfter::Ast, "fn main() -> i32 { return 0;\x01 }",
+                            "1:29: lexer: unexpected control character (byte 0x01)",
+                            "a control byte is shown by value");
+  expectCompileErrorMessage(noria::StopAfter::Ast,
+                            "fn main() -> i32 { print(\"a\\ b\"); return 0; }",
+                            "1:29: lexer: unknown escape sequence; string literals support \\n, "
+                            "\\t, \\\" and \\\\",
+                            "an escape of an unprintable character lists the valid escapes");
   expectCompileErrorMessage(
       noria::StopAfter::Typed, missingReturnSource,
       "2:1: typecheck: not all control-flow paths in function 'status' return",

@@ -29,6 +29,8 @@ namespace noria {
     const Token& advance();
     bool match(TokenKind kind);
     const Token& expect(TokenKind kind, std::string_view message);
+    // Throws "<expectation>, got <the current token>" at the current token.
+    [[noreturn]] void throwUnexpectedToken(std::string_view expectation) const;
 
     ast::Function parseFunction();
     ast::StructDecl parseStructDecl();

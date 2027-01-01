@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/non_ascii_character.noria:2:9: lexer: unexpected non-ASCII character (byte 0xE2); only string literals and comments may contain non-ASCII text

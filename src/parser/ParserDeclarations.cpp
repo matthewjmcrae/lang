@@ -1,6 +1,7 @@
 #include "noria/Parser.hpp"
 
 #include "noria/Diagnostic.hpp"
+#include "noria/SemanticTables.hpp"
 
 #include <optional>
 #include <span>
@@ -45,6 +46,19 @@ namespace noria {
       return codeLines;
     }
 
+    // Lists the valid tags from the tag table, so the message cannot go out of date.
+    std::string unknownImplementationTagMessage(std::string_view spelling) {
+      std::string message = "unknown implementation tag '" + std::string(spelling) + "'; expected ";
+      const auto& tags = implementationTagTable();
+      for (size_t tagIndex = 0; tagIndex < tags.size(); ++tagIndex) {
+        if (tagIndex != 0) {
+          message += tagIndex + 1 == tags.size() ? " or " : ", ";
+        }
+        message += "'" + std::string(tags[tagIndex].name) + "'";
+      }
+      return message;
+    }
+
   } // namespace
 
   ast::ImportDecl Parser::parseImportDecl() {
@@ -63,19 +77,27 @@ namespace noria {
     }
 
     if (decl.path.size() < 2) {
-      throw CompileError(
-          formatDiagnostic(importToken.location, "expected module path after 'import'"));
+      throw CompileError(formatDiagnostic(importToken.location, "incomplete module path '" +
+                                                                    decl.path.front() +
+                                                                    "'; expected 'std::<module>'"));
     }
 
-    expect(TokenKind::ColonColon, "expected '::' after module path");
-    expect(TokenKind::LeftBrace, "expected '{' after module path");
+    // Shown as written, because a name meant for the import list (`std::mathx::square;`) is
+    // taken as one more path segment, and the message must show that.
+    std::string modulePath = decl.path.front();
+    for (size_t segment = 1; segment < decl.path.size(); ++segment) {
+      modulePath += "::";
+      modulePath += decl.path[segment];
+    }
+    expect(TokenKind::ColonColon, "expected '::{' after module path '" + modulePath + "'");
+    expect(TokenKind::LeftBrace, "expected '{' after '" + modulePath + "::'");
 
     do {
       const Token& name = expect(TokenKind::Identifier, "expected imported name");
       decl.names.push_back(ast::ImportedName{name.text, name.location});
     } while (match(TokenKind::Comma));
 
-    expect(TokenKind::RightBrace, "expected '}' after imported names");
+    expect(TokenKind::RightBrace, "expected ',' or '}' after imported name");
     expect(TokenKind::Semicolon, "expected ';' after import declaration");
 
     return decl;
@@ -120,6 +142,10 @@ namespace noria {
       }
 
       TypedBinding field = parseTypedBinding("expected field name", "expected field type");
+      if (peek().kind == TokenKind::Comma) [[unlikely]] {
+        throw CompileError(
+            formatDiagnostic(peek().location, "struct fields end with ';', not ','"));
+      }
       expect(TokenKind::Semicolon, "expected ';' after field declaration");
       decl.fields.push_back(
           ast::StructField{field.name, std::move(field.type), field.location, currentVisibility});
@@ -157,7 +183,7 @@ namespace noria {
       }
     }
 
-    expect(TokenKind::Greater, "expected '>' after type parameters");
+    expect(TokenKind::Greater, "expected ',' or '>' after type parameter");
     return typeParams;
   }
 
@@ -183,7 +209,7 @@ namespace noria {
 
     expect(TokenKind::LeftParen, "expected '(' after function name");
     auto parameters = parseFunctionParameters();
-    expect(TokenKind::RightParen, "expected ')' after function parameters");
+    expect(TokenKind::RightParen, "expected ',' or ')' after function parameter");
 
     function.parameters = std::move(parameters);
     if (match(TokenKind::Arrow)) {
@@ -200,8 +226,8 @@ namespace noria {
       const Token& tagToken = expect(TokenKind::Identifier, "expected implementation tag name");
       const std::optional<ImplementationTag> tag = implementationTagFromName(tagToken.text);
       if (!tag) {
-        throw CompileError(formatDiagnostic(tagToken.location,
-                                            "unknown implementation tag '" + tagToken.text + "'"));
+        throw CompileError(
+            formatDiagnostic(tagToken.location, unknownImplementationTagMessage(tagToken.text)));
       }
       function.implTag = *tag;
     }

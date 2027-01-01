@@ -163,7 +163,21 @@ fn main() -> i32 { return dup(); }
                               noria::CompileOptions{}, duplicateProvider);
       },
       "duplicate export rejected",
-      "import: duplicate symbol 'dup'");
+      "import: function 'dup' is imported from both 'std::one' and 'std::two'");
+
+  MemoryModuleSourceProvider pairProvider;
+  pairProvider.addModule("std::pair", R"(struct pair { left: i32; })");
+  expectThrowsContains(
+      [&] {
+        noria::resolveImports(parseModule(R"(
+import std::pair::{pair};
+struct pair { right: i32; }
+fn main() -> i32 { return 0; }
+)"),
+                              noria::CompileOptions{}, pairProvider);
+      },
+      "an import that collides with a declaration names both",
+      "import: struct 'pair' is declared in this program and also imported from 'std::pair'");
 
   MemoryModuleSourceProvider orderProvider;
   orderProvider.addModule("std::left", R"(fn left() -> i32 { return 1; })");

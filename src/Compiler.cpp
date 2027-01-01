@@ -131,7 +131,8 @@ namespace noria {
       throw CompileError("imports require compileSource with CompileOptions");
     }
     if (!std::filesystem::is_directory(*options.stdlibRoot)) {
-      throw CompileError("stdlib root does not exist: " + options.stdlibRoot->string());
+      throw CompileError("stdlib directory '" + options.stdlibRoot->string() +
+                         "' not found; pass --stdlib <dir> or set NORIA_STDLIB");
     }
 
     FileModuleSourceProvider provider(*options.stdlibRoot);

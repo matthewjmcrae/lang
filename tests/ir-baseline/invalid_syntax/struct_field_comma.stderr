@@ -1,0 +1,1 @@
+noria: error: examples/invalid_syntax/struct_field_comma.noria:2:9: struct fields end with ';', not ','

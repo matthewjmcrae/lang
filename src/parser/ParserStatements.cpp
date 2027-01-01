@@ -14,7 +14,7 @@ namespace noria {
 
   std::vector<std::unique_ptr<ast::Statement>> Parser::parseBlock() {
     std::vector<std::unique_ptr<ast::Statement>> statements;
-    expect(TokenKind::LeftBrace, "expected block");
+    expect(TokenKind::LeftBrace, "expected '{' to start a block");
 
     while (!match(TokenKind::RightBrace)) {
       // consume statements until we hit an '}'
@@ -56,7 +56,16 @@ namespace noria {
       return parseExpressionStatement();
     }
 
-    throw CompileError(formatDiagnostic(peek().location, "expected statement"));
+    // A name that starts none of the statements above begins a bare expression such as `p.x;`,
+    // or is a keyword Noria lacks, such as `for`. "got 'p'" alone explains neither.
+    if (peek().kind == TokenKind::Identifier) {
+      throw CompileError(formatDiagnostic(
+          peek().location, "expected statement, got '" + peek().text +
+                               "'; a statement that starts with a name must be a declaration, "
+                               "an assignment or a function call"));
+    }
+
+    throwUnexpectedToken("expected statement");
   }
 
   std::unique_ptr<ast::Statement> Parser::parseReturnStatement() {
@@ -94,10 +103,8 @@ namespace noria {
           formatDiagnostic(nameToken.location, "local declaration '" + nameToken.text +
                                                    "' requires a type or initializer"));
     } else {
-      const Token& nameToken = expect(TokenKind::Identifier, "expected identifier");
-      throw CompileError(
-          formatDiagnostic(nameToken.location, "local declaration '" + nameToken.text +
-                                                   "' requires a type or initializer"));
+      const Token& nameToken = expect(TokenKind::Identifier, "expected variable name after 'let'");
+      throwUnexpectedToken("expected ':' or '=' after variable name '" + nameToken.text + "'");
     }
 
     if (!declaredType && !initializer) {

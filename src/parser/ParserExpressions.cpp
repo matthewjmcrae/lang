@@ -35,7 +35,7 @@ namespace noria {
       const auto* end = integer.text.data() + integer.text.size();
       const auto result = std::from_chars(begin, end, value);
       if (result.ec != std::errc() || result.ptr != end)
-        throw CompileError(formatDiagnostic(integer.location, "invalid integer literal"));
+        throw CompileError(formatDiagnostic(integer.location, "integer literal out of i32 range"));
       return value;
     }
 
@@ -249,11 +249,16 @@ namespace noria {
       if (bareCallee && !calledOnce && peek().kind == TokenKind::LeftParen) {
         advance();
         auto arguments = parseCallArguments();
-        expect(TokenKind::RightParen, "expected ')' after function call arguments");
+        expect(TokenKind::RightParen, "expected ',' or ')' after function call argument");
 
         const std::optional<std::string> calleeName = identifierName(*expression);
-        if (!calleeName.has_value()) {
-          throw CompileError(formatDiagnostic(expression->location, "expected expression"));
+        if (!calleeName.has_value()) [[unlikely]] {
+          const bool calledField =
+              dynamic_cast<const ast::FieldAccessExpression*>(expression.get()) != nullptr;
+          throw CompileError(formatDiagnostic(
+              expression->location, calledField
+                                        ? "only a function name can be called; Noria has no methods"
+                                        : "only a function name can be called"));
         }
 
         expression = std::make_unique<ast::CallExpression>(*calleeName, std::move(arguments),
@@ -325,7 +330,7 @@ namespace noria {
       return std::make_unique<ast::IntegerLiteral>(parseIntegerToken(integer), integer.location);
     }
 
-    throw CompileError(formatDiagnostic(peek().location, "expected expression"));
+    throwUnexpectedToken("expected expression");
   }
 
   std::unique_ptr<ast::Expression> Parser::parseParenthesizedExpression() {
@@ -381,7 +386,7 @@ namespace noria {
     const SourceLocation location = peek().location;
     advance();
     std::vector<ast::StructLiteralField> fields = parseStructLiteralFields();
-    expect(TokenKind::RightBrace, "expected '}' after struct literal fields");
+    expect(TokenKind::RightBrace, "expected ',' or '}' after struct literal field");
     return std::make_unique<ast::StructLiteral>(name.text, std::move(typeArgs), std::move(fields),
                                                 location);
   }
@@ -436,7 +441,7 @@ namespace noria {
       }
     }
 
-    expect(TokenKind::RightBracket, "expected ']' after array literal elements");
+    expect(TokenKind::RightBracket, "expected ',' or ']' after array element");
     return std::make_unique<ast::ArrayLiteral>(std::move(elements), location);
   }
 

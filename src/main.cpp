@@ -294,7 +294,9 @@ namespace {
       }
 
       if (!options.inputPath.empty()) {
-        throw noria::CompileError("only one input file is supported");
+        // An unknown option also lands here, so name both arguments taken as input files.
+        throw noria::CompileError("only one input file is supported, got '" +
+                                  options.inputPath.string() + "' and '" + argv[index] + "'");
       }
       options.inputPath = argv[index];
     }

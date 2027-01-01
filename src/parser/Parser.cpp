@@ -3,10 +3,26 @@
 #include "noria/Diagnostic.hpp"
 
 #include <cstddef>
-#include <sstream>
+#include <string>
 #include <string_view>
 
 namespace noria {
+
+  namespace {
+
+    // A token as a diagnostic shows it: the text the user wrote, in quotes. A string literal's
+    // text has its escapes decoded, so it is named rather than quoted, and end of file has no text.
+    std::string describeToken(const Token& token) {
+      if (token.kind == TokenKind::End) {
+        return "end of file";
+      }
+      if (token.kind == TokenKind::String) {
+        return "a string literal";
+      }
+      return "'" + token.text + "'";
+    }
+
+  } // namespace
 
   // take in Tokens[] return the root of a fully built AST
   Parser::Parser(std::span<const Token> tokens) : tokens_(tokens) {}
@@ -46,8 +62,7 @@ namespace noria {
         continue;
       }
 
-      throw CompileError(
-          formatDiagnostic(peek().location, "expected function or struct declaration"));
+      throwUnexpectedToken("expected function or struct declaration");
     }
 
     return module;
@@ -82,9 +97,14 @@ namespace noria {
     if (peek().kind == kind)
       return advance();
 
-    std::ostringstream out;
-    out << message << ", got '" << peek().text << "' (" << tokenKindName(peek().kind) << ")";
-    throw CompileError(formatDiagnostic(peek().location, out.str()));
+    throwUnexpectedToken(message);
+  }
+
+  void Parser::throwUnexpectedToken(std::string_view expectation) const {
+    std::string message(expectation);
+    message += ", got ";
+    message += describeToken(peek());
+    throw CompileError(formatDiagnostic(peek().location, message));
   }
 
 } // namespace noria

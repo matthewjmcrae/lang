@@ -5,7 +5,10 @@
 
 #include <array>
 #include <cctype>
+#include <iomanip>
 #include <sstream>
+#include <stdint.h>
+#include <string>
 #include <string_view>
 
 namespace noria {
@@ -15,6 +18,7 @@ namespace noria {
     using TwoCharacterTokens = HashTable<char, TokenKind>;
 
     [[noreturn]] void throwUnexpectedCharacter(SourceLocation location, char character);
+    std::string unknownEscapeMessage(char escaped);
   } // namespace
 
   Lexer::Lexer(std::string_view source, std::string file)
@@ -201,8 +205,8 @@ namespace noria {
           value.push_back('\\');
           break;
         default:
-          throw CompileError(formatDiagnostic(location_, DiagnosticStage::Lexer,
-                                              "invalid string escape sequence"));
+          throw CompileError(
+              formatDiagnostic(location_, DiagnosticStage::Lexer, unknownEscapeMessage(peek())));
         }
         advance();
         continue;
@@ -305,10 +309,35 @@ namespace noria {
 
   namespace {
 
+    // A byte that is not printable ASCII is shown by value: written to the terminal as is, a
+    // control byte is invisible and one byte of a UTF-8 character is not valid text.
+    std::string hexByte(unsigned char byte) {
+      std::ostringstream text;
+      text << "byte 0x" << std::hex << std::uppercase << std::setw(2) << std::setfill('0')
+           << static_cast<uint32_t>(byte);
+      return text.str();
+    }
+
     [[noreturn]] void throwUnexpectedCharacter(SourceLocation location, char character) {
-      std::ostringstream message;
-      message << "unexpected character '" << character << "'";
-      throw CompileError(formatDiagnostic(location, DiagnosticStage::Lexer, message.str()));
+      const auto byte = static_cast<unsigned char>(character);
+      std::string message;
+      if (byte >= 0x80) {
+        message = "unexpected non-ASCII character (" + hexByte(byte) +
+                  "); only string literals and comments may contain non-ASCII text";
+      } else if (!std::isprint(byte)) {
+        message = "unexpected control character (" + hexByte(byte) + ")";
+      } else {
+        message = "unexpected character '" + std::string(1, character) + "'";
+      }
+      throw CompileError(formatDiagnostic(location, DiagnosticStage::Lexer, message));
+    }
+
+    std::string unknownEscapeMessage(char escaped) {
+      const std::string supported = "string literals support \\n, \\t, \\\" and \\\\";
+      if (std::isgraph(static_cast<unsigned char>(escaped))) {
+        return "unknown escape sequence '\\" + std::string(1, escaped) + "'; " + supported;
+      }
+      return "unknown escape sequence; " + supported;
     }
 
   } // namespace
