@@ -1,0 +1,9 @@
+struct Node<T> {
+  value: T;
+  next: Node<T>;
+}
+
+fn main() -> i32 {
+  let n: Node<i32>;
+  return 0;
+}

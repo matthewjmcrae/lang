@@ -1,0 +1,13 @@
+struct Box<T> {
+  value: T;
+}
+
+// Node holds itself by value through Box, so it has no finite size.
+struct Node {
+  b: Box<Node>;
+}
+
+fn main() -> i32 {
+  let n: Node;
+  return 0;
+}

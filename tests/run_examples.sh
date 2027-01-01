@@ -381,6 +381,10 @@ grep -q "typecheck: type 'point<i32>' is not generic and cannot take type argume
   "${TEST_OUT_DIR}/generic_struct_non_generic_args.stderr"
 grep -q "typecheck: field 'value' of 'box' expects i32, got bool" \
   "${TEST_OUT_DIR}/generic_struct_field_mismatch.stderr"
+grep -q "typecheck: struct 'node' has infinite size" \
+  "${TEST_OUT_DIR}/generic_struct_infinite_size.stderr"
+grep -q "typecheck: struct 'g' nests structs more than 64 levels deep" \
+  "${TEST_OUT_DIR}/generic_struct_growing_chain.stderr"
 grep -q "typecheck: implementation tag 'arr' cannot be used as a type" \
   "${TEST_OUT_DIR}/impl_tag_as_type.stderr"
 grep -q "typecheck: type 'box<i32>' expects 2 type argument(s), got 1" \
@@ -851,6 +855,8 @@ grep -q "typecheck: unknown type 'nope'" \
   "${TEST_OUT_DIR}/struct_unknown_type.stderr"
 grep -q "typecheck: duplicate struct 'point'" \
   "${TEST_OUT_DIR}/struct_duplicate_decl.stderr"
+grep -q "typecheck: struct 'node' has infinite size" \
+  "${TEST_OUT_DIR}/struct_infinite_size_through_generic.stderr"
 grep -q "typecheck: argument 1 of 'm' expects point, got other" \
   "${TEST_OUT_DIR}/struct_argument_type_mismatch.stderr"
 grep -q "typecheck: argument 1 of 'm' expects point, got i32" \
