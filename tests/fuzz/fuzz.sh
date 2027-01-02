@@ -3,9 +3,12 @@
 #
 # Usage:
 #   tests/fuzz/fuzz.sh build            configure and build the fuzzer in FUZZ_BUILD_DIR
-#   tests/fuzz/fuzz.sh seed             rebuild the working corpus from the example programs
+#   tests/fuzz/fuzz.sh seed             add the example programs to the working corpus,
+#                                       creating it if needed
 #   tests/fuzz/fuzz.sh run [seconds]    fuzz; seconds overrides max_total_time. Seeds first
 #                                       if there is no working corpus yet
+#   tests/fuzz/fuzz.sh trim             drop working-corpus inputs that reach no code the
+#                                       others miss
 #   tests/fuzz/fuzz.sh replay           run every checked-in input once, with no mutation
 #   tests/fuzz/fuzz.sh minimize <file>  shrink a crash input for 60 seconds; the smaller
 #                                       inputs are written next to the other findings
@@ -47,7 +50,7 @@ WORK_CORPUS_DIR="${FUZZ_BUILD_DIR}/corpus${target_suffix}"
 CRASH_DIR="${FUZZ_BUILD_DIR}/crashes${target_suffix}"
 
 usage() {
-  echo "usage: $0 build | seed | run [seconds] | replay | minimize <file>" >&2
+  echo "usage: $0 build | seed | run [seconds] | trim | replay | minimize <file>" >&2
   exit 2
 }
 
@@ -98,7 +101,9 @@ load_flags() {
 }
 
 # Copies the example programs and the checked-in seeds to a temporary directory, then lets
-# libFuzzer keep the smallest set that reaches the same code. Nothing is copied into the repo.
+# libFuzzer add to the working corpus only those that reach code it does not reach yet.
+# Inputs already in the working corpus stay, so a corpus restored from a cache keeps what
+# earlier runs found and still picks up new examples. Nothing is copied into the repo.
 seed() {
   require_fuzzer
   local staging
@@ -116,9 +121,10 @@ seed() {
   cp "${SEED_DIR}"/* "${staging}/"
 
   load_flags no-time-limit
-  rm -rf "${WORK_CORPUS_DIR}"
-  mkdir -p "${WORK_CORPUS_DIR}"
-  "${FUZZER}" "${flags[@]}" -merge=1 "${WORK_CORPUS_DIR}" "${staging}"
+  mkdir -p "${WORK_CORPUS_DIR}" "${CRASH_DIR}"
+  # A merge skips an input that fails and saves it with the other findings.
+  "${FUZZER}" "${flags[@]}" "-artifact_prefix=${CRASH_DIR}/" -merge=1 "${WORK_CORPUS_DIR}" \
+    "${staging}"
 }
 
 run() {
@@ -139,6 +145,26 @@ run() {
   mkdir -p "${CRASH_DIR}"
   "${FUZZER}" "${flags[@]}" "-dict=${DICTIONARY}" "-artifact_prefix=${CRASH_DIR}/" \
     "${WORK_CORPUS_DIR}"
+}
+
+# Rewrites the working corpus as the smallest set of its inputs that reaches the same code.
+# The old corpus is replaced only after the merge succeeds.
+trim() {
+  require_fuzzer
+  [[ -d "${WORK_CORPUS_DIR}" ]] || {
+    echo "fuzz: no working corpus at ${WORK_CORPUS_DIR}; run '$0 seed' first" >&2
+    exit 2
+  }
+  local trimmed="${WORK_CORPUS_DIR}.trimmed"
+  rm -rf "${trimmed}"
+  mkdir -p "${trimmed}"
+
+  load_flags no-time-limit
+  mkdir -p "${CRASH_DIR}"
+  "${FUZZER}" "${flags[@]}" "-artifact_prefix=${CRASH_DIR}/" -merge=1 "${trimmed}" \
+    "${WORK_CORPUS_DIR}"
+  rm -rf "${WORK_CORPUS_DIR}"
+  mv "${trimmed}" "${WORK_CORPUS_DIR}"
 }
 
 replay() {
@@ -173,6 +199,10 @@ case "${1:-}" in
   run)
     [[ $# -le 2 ]] || usage
     run "${2:-}"
+    ;;
+  trim)
+    [[ $# -eq 1 ]] || usage
+    trim
     ;;
   replay)
     [[ $# -eq 1 ]] || usage
