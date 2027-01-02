@@ -29,7 +29,7 @@ Noria V3 is currently in active development and will be the biggest update to th
 - **Generics have real compile-time semantics.** Noria infers type arguments, checks tag-specific constraints, emits only reachable concrete specializations, detects recursive specialization cycles, and gives specializations deterministic names.
 - **Managed values have defined ownership behavior.** Strings, arrays, structs containing managed fields, and standard-library ADTs are cloned, borrowed, moved, and dropped explicitly by generated code,without a garbage collector. Default-initialized locals, field and index assignment, collection `+`, and projections of temporaries follow the same unique-ownership rule.
 - **Compiler performance work is measured and reproducible.** On the 277 accepted corpus programs, compiled in-process through LLVM IR generation (front end only, no LLVM backend or linking), the process-local LFU cache and frontier-only specialization together cut aggregate time by **1.60×** for one cold pass over the whole corpus in one process and **1.52×** over 100 repeated rounds. A one-file compile starts with an empty cache and gains 1.04×, almost all from frontier-only specialization. On its own, the cache gives 1.38× cold (1.33× repeated) and frontier-only specialization about 1.11×. `just bench-frontend` reproduces the numbers; the [performance case study](PERFORMANCE.md) reports each effect separately and lists the measurement limits.
-- **Failure behavior is part of the contract.** The current regression suite compiles 277 accepted programs, rejects 153 semantic failures and 22 lexer/parser failures, runs native exit/stdout/trap checks, and includes 13 focused C++ test executables.
+- **Failure behavior is part of the contract.** The current regression suite compiles 283 accepted programs, rejects 154 semantic failures and 22 lexer/parser failures, runs native exit/stdout/trap checks, and includes 13 focused C++ test executables.
 - **Memory safety and resilience get dedicated workflows.** Compiler and generated-code sanitizers, portable leak checks, deterministic container reference models
 
 ## Examples
@@ -62,8 +62,8 @@ fn main() -> i32{
 
 Several choices are intentionally unusual:
 
-- The public container abstraction is the **ADT name** (`Sequence`, `Dictionary`, or `Set`), not the backing-container name. `arr`, `list`, `bst`, `hashmap`, and `hashset` are compile-time implementation tags: changing a tag changes representation and complexity, not the API.
-- The last implementation argument has an ADT-specific default from the shared container registry: `Sequence<T>` uses `arr`; `Dictionary<K, V>` and `Set<T>` use `hashmap` (`hashset` is an alias used for Set).
+- The public container abstraction is the **ADT name** (`Sequence`, `Dictionary`, or `Set`), not the backing-container name. `arr`, `list`, `bst`, `chain_map`, `chain_set`, `flat_map`, and `flat_set` are compile-time implementation tags: changing a tag changes representation and complexity, not the API.
+- The last implementation argument has an ADT-specific default from the shared container registry: `Sequence<T>` uses `arr`; `Dictionary<K, V>` and `Set<T>` use `chain_map` (`chain_set` and `flat_set` are the Set spellings of `chain_map` and `flat_map`).
 - Typed declarations can put the name or type first: `value: i32` and `i32: value` are equivalent.
 - `fn`, `helper`, `util`, and `recfn` are function declaration keywords that describe the function body in the function header. The compiler enforces them: a `util` is short and loop-free, a `recfn` calls itself, and a `helper` is called by another function.
 - A trailing `-> Type` is optional in function declarations when returns provide enough information, but can still be best practice to include to make function headers more descriptive.
@@ -92,11 +92,11 @@ The standard library demonstrates one stable ADT interface over multiple compile
 | Module | Abstraction | Implementations and default         | Representative operations |
 | --- | --- |-------------------------------------| --- |
 | `std::sequence` | `Sequence<T, I>` | `arr`, `list`; default `arr`        | `push`, `pop`, `get`, `set`, `insert`, `remove`, `[]`, `+` |
-| `std::dictionary` | `Dictionary<K, V, I>` | `bst`, `hashmap`; default `hashmap` | `insert`, `contains`, `get`, `get_or`, `remove`, `[]` |
-| `std::set` | `Set<T, I>` | `bst`, `hashmap` (`hashset` alias); default `hashmap` | `insert`, `contains`, `remove`, membership `[]` |
+| `std::dictionary` | `Dictionary<K, V, I>` | `bst`, `chain_map`, `flat_map`; default `chain_map` | `insert`, `contains`, `get`, `get_or`, `remove`, `[]` |
+| `std::set` | `Set<T, I>` | `bst`, `chain_set`, `flat_set`; default `chain_set` | `insert`, `contains`, `remove`, membership `[]` |
 | `std::heap` | algorithms over `Sequence<T, I>` | inherits the sequence tag           | `heappush`, `heappop`, `heapify` |
 
-For example, `Sequence<i32, arr>` provides amortized O(1) append and O(1) indexed access, while `Sequence<i32, list>` provides O(1) append but O(n) indexed access. Both expose the same source-level operations. Dictionary and Set follow the same model: an unbalanced BST offers O(h) operations. `hashmap` and `hashset` are open addressed implementations which targets O(1) average lookup and resize at 75% load.
+For example, `Sequence<i32, arr>` provides amortized O(1) append and O(1) indexed access, while `Sequence<i32, list>` provides O(1) append but O(n) indexed access. Both expose the same source-level operations. Dictionary and Set follow the same model: an unbalanced BST offers O(h) operations. `chain_map` and `chain_set` chain entries in per-bucket linked lists and double the buckets when the length would exceed them; `flat_map` and `flat_set` are open addressed and resize at 75% load. Both target O(1) average lookup.
 
 The implementation tags are erased by monomorphization, there is no runtime branch or virtual dispatch to select a representation.
 

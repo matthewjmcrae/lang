@@ -151,7 +151,7 @@ entry:
 }
 
 %box$s.i32$tag.bst = type { i32 }
-%box$s.i32$tag.hashmap = type { i32 }
+%box$s.i32$tag.flat_map = type { i32 }
 define i32 @main() {
 entry:
   %t0 = alloca %box$s.i32$tag.bst
@@ -160,21 +160,21 @@ entry:
   %t2 = load %box$s.i32$tag.bst, ptr %t0
   %bst_box.slot3 = alloca %box$s.i32$tag.bst
   store %box$s.i32$tag.bst %t2, ptr %bst_box.slot3
-  %t4 = alloca %box$s.i32$tag.hashmap
-  %t5 = getelementptr inbounds %box$s.i32$tag.hashmap, ptr %t4, i32 0, i32 0
+  %t4 = alloca %box$s.i32$tag.flat_map
+  %t5 = getelementptr inbounds %box$s.i32$tag.flat_map, ptr %t4, i32 0, i32 0
   store i32 1, ptr %t5
-  %t6 = load %box$s.i32$tag.hashmap, ptr %t4
-  %map_box.slot7 = alloca %box$s.i32$tag.hashmap
-  store %box$s.i32$tag.hashmap %t6, ptr %map_box.slot7
+  %t6 = load %box$s.i32$tag.flat_map, ptr %t4
+  %map_box.slot7 = alloca %box$s.i32$tag.flat_map
+  store %box$s.i32$tag.flat_map %t6, ptr %map_box.slot7
   %t8 = load %box$s.i32$tag.bst, ptr %bst_box.slot3
   %t9 = alloca %box$s.i32$tag.bst
   store %box$s.i32$tag.bst %t8, ptr %t9
   %t10 = getelementptr inbounds %box$s.i32$tag.bst, ptr %t9, i32 0, i32 0
   %t11 = load i32, ptr %t10
-  %t12 = load %box$s.i32$tag.hashmap, ptr %map_box.slot7
-  %t13 = alloca %box$s.i32$tag.hashmap
-  store %box$s.i32$tag.hashmap %t12, ptr %t13
-  %t14 = getelementptr inbounds %box$s.i32$tag.hashmap, ptr %t13, i32 0, i32 0
+  %t12 = load %box$s.i32$tag.flat_map, ptr %map_box.slot7
+  %t13 = alloca %box$s.i32$tag.flat_map
+  store %box$s.i32$tag.flat_map %t12, ptr %t13
+  %t14 = getelementptr inbounds %box$s.i32$tag.flat_map, ptr %t13, i32 0, i32 0
   %t15 = load i32, ptr %t14
   %t16 = add i32 %t11, %t15
   ret i32 %t16

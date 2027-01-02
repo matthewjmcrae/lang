@@ -1,0 +1,8 @@
+struct Box<T, I> {
+  value: T;
+}
+
+fn main() -> i32 {
+  let _: Box<f64, flat_map> = Box<f64, flat_map> { value: 1.0 };
+  return 0;
+}

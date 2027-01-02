@@ -90,23 +90,23 @@ fn main() -> i32 {
   }
 
   if true {
-    state: Dictionary<str, str, hashmap> = dictionary_new("", "");
+    state: Dictionary<str, str, flat_map> = dictionary_new("", "");
     dictionary_insert(state, "k" + "", "v" + "v");
     total = total + len(dictionary_get(state, "k"));
   } else {
-    Dictionary<str, str, hashmap>: state = dictionary_new("", "");
+    Dictionary<str, str, flat_map>: state = dictionary_new("", "");
     dictionary_insert(state, "x" + "", "y" + "y");
     total = total + len(dictionary_get(state, "x"));
   }
 
   if true {
-    let state: Set<str, hashmap> = set_new("");
+    let state: Set<str, flat_map> = set_new("");
     set_insert(state, "z" + "");
     if set_contains(state, "z") {
       total = total + 1;
     }
   } else {
-    Set<str, hashmap>: state = set_new("");
+    Set<str, flat_map>: state = set_new("");
     set_insert(state, "w" + "");
     if set_contains(state, "w") {
       total = total + 1;

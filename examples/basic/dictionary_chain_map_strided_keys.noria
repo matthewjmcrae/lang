@@ -1,0 +1,38 @@
+import std::dictionary::{Dictionary, dictionary_contains, dictionary_get, dictionary_insert,
+                         dictionary_len, dictionary_new, dictionary_remove};
+
+// Every key is a multiple of 32768, so the keys share their low 15 bits, and so do their i32
+// hashes: multiplying by an odd constant never carries into lower bits. If the bucket came from
+// the low bits alone, the 40,000 keys would share two buckets and this program would take
+// seconds, not milliseconds. run_examples.sh runs it under a CPU-time limit to catch that.
+fn main() -> i32 {
+  let d: Dictionary<i32, i32, chain_map> = dictionary_new(0, 0);
+  let i: i32 = 0;
+  while i < 40000 {
+    dictionary_insert(d, i * 32768, i);
+    i = i + 1;
+  }
+  if dictionary_len(d) != 40000 {
+    return 1;
+  }
+
+  i = 0;
+  while i < 40000 {
+    if dictionary_get(d, i * 32768) != i {
+      return 2;
+    }
+    i = i + 1;
+  }
+
+  i = 0;
+  while i < 40000 {
+    if dictionary_remove(d, i * 32768) != i {
+      return 3;
+    }
+    i = i + 1;
+  }
+  if dictionary_len(d) != 0 || dictionary_contains(d, 0) {
+    return 4;
+  }
+  return 0;
+}

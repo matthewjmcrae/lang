@@ -1,0 +1,36 @@
+import std::set::{Set, set_contains, set_insert, set_len, set_new, set_remove};
+
+fn heap_n(n: i32) -> str {
+  let s: str = "";
+  let i: i32 = 0;
+  while i < n {
+    s = s + ".";
+    i = i + 1;
+  }
+  return s;
+}
+
+// Set's chain_set paths keep only keys, so they drop and clone differently from Dictionary's.
+// Growth, duplicate insert, remove, reinsert, copy and drop must free every heap key once.
+fn main() -> i32 {
+  let s: Set<str, chain_set> = set_new("");
+  let i: i32 = 1;
+  while i <= 20 {
+    set_insert(s, heap_n(i));
+    i = i + 1;
+  }
+  set_insert(s, heap_n(3));
+  set_remove(s, heap_n(4));
+  set_remove(s, heap_n(9));
+  set_insert(s, heap_n(4));
+  if set_len(s) != 19 || !set_contains(s, heap_n(4)) || set_contains(s, heap_n(9)) {
+    return 1;
+  }
+
+  let copy: Set<str, chain_set> = s;
+  set_insert(copy, heap_n(9));
+  if set_contains(s, heap_n(9)) || set_len(copy) != 20 {
+    return 2;
+  }
+  return 0;
+}

@@ -12,7 +12,7 @@ fn heap_n(n: i32) -> str {
 }
 
 fn main() -> i32 {
-  let d: Dictionary<str, i32, hashmap> = dictionary_new("", 0);
+  let d: Dictionary<str, i32, flat_map> = dictionary_new("", 0);
   dictionary_insert(d, heap_n(1), 1);
   dictionary_insert(d, heap_n(2), 2);
   dictionary_insert(d, heap_n(1), 11);
@@ -22,13 +22,13 @@ fn main() -> i32 {
     return 1;
   }
 
-  let ds: Dictionary<str, str, hashmap> = dictionary_new("", "");
+  let ds: Dictionary<str, str, flat_map> = dictionary_new("", "");
   dictionary_insert(ds, heap_n(1), heap_n(10));
   dictionary_insert(ds, heap_n(2), heap_n(20));
   dictionary_insert(ds, heap_n(1), heap_n(11));
   let removed_s: str = dictionary_remove(ds, heap_n(1));
   dictionary_insert(ds, heap_n(1), heap_n(12));
-  let copy: Dictionary<str, str, hashmap> = ds;
+  let copy: Dictionary<str, str, flat_map> = ds;
   ds = dictionary_new("", "");
   if len(removed_s) != 11 || dictionary_len(copy) != 2 {
     return 2;

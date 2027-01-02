@@ -158,7 +158,7 @@ Monomorphization then runs a frontier loop:
 
 Specialization links detect recursive generic expansion, and hard limits of 64 rounds/total specializations prevent pathological growth from hanging the compiler. Deterministic names such as `id$s.i32` make emitted IR testable and make specializations reusable across different import paths.
 
-Implementation tags participate in the same specialization key as ordinary types. A tagged generic family can provide separate `impl arr`, `impl list`, `impl bst`, or `impl hashmap` bodies while presenting one source-level name. Selection happens entirely at compile time.
+Implementation tags participate in the same specialization key as ordinary types. A tagged generic family can provide separate `impl arr`, `impl list`, `impl bst`, `impl chain_map`, or `impl flat_map` bodies while presenting one source-level name. Selection happens entirely at compile time.
 
 ### Modules are resolved with provenance, not simple text inclusion
 
@@ -245,7 +245,8 @@ Structs lower to named LLVM aggregate types. Fields retain source declaration or
 
 - Array-backed Sequence uses geometric capacity growth and contiguous indexed storage
 - List-backed Sequence uses a circular sentinel doubly linked list
-- Hashmap uses open addressing, tombstones, and resize at 75% load; expected lookup is O(1)
+- chain_map uses separate chaining: one heap node per entry that caches its key's hash, so growth (when the length would exceed the bucket count) relinks nodes without moving or rereading keys; expected lookup is O(1)
+- flat_map uses open addressing, tombstones, and resize at 75% load; expected lookup is O(1)
 - BST is intentionally unbalanced; operations are O(h)
 - Set reuses Dictionary storage/search logic with a dummy value
 - Heap is expressed over the Sequence interface, making the list implementation's random-access penalty visible rather than special-casing it
@@ -290,7 +291,7 @@ The 13 C++ test executables cover canonical types, builtin and semantic registri
 
 ### Language corpus
 
-The validation corpus includes 277 accepted programs and 175 negative programs (153 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
+The validation corpus includes 283 accepted programs and 176 negative programs (154 semantic failures and 22 lexer/parser failures). `tests/run_examples.sh` treats those examples as executable specifications:
 
 - every `examples/basic/*.noria` program must emit non-empty LLVM IR
 - every `examples/invalid/*.noria` program must fail semantic analysis

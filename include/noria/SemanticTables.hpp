@@ -20,7 +20,7 @@ namespace noria {
     constexpr std::size_t NUM_BINARY_OPS = 18;
     constexpr std::size_t NUM_UNARY_OPS = 3;
     constexpr std::size_t NUM_TYPE_KINDS = 10;
-    constexpr std::size_t NUM_IMPLEMENTATION_TAGS = 4;
+    constexpr std::size_t NUM_IMPLEMENTATION_TAGS = 5;
     constexpr std::size_t NUM_REQUIRED_OPERATIONS = 3;
   } // namespace
 
@@ -143,8 +143,8 @@ namespace noria {
     static const std::vector<StandardContainerInfo> table = {
         {StandardContainer::Sequence, "sequence", "std::sequence", 2, ImplementationTag::Arr},
         {StandardContainer::Dictionary, "dictionary", "std::dictionary", 3,
-         ImplementationTag::Hashmap},
-        {StandardContainer::Set, "set", "std::set", 2, ImplementationTag::Hashmap},
+         ImplementationTag::ChainMap},
+        {StandardContainer::Set, "set", "std::set", 2, ImplementationTag::ChainMap},
     };
     return table;
   }
@@ -335,7 +335,8 @@ namespace noria {
         {"arr", {}},
         {"list", {}},
         {"bst", {RequiredOperation::LessThan, RequiredOperation::Equality}},
-        {"hashmap", {RequiredOperation::Equality, RequiredOperation::Hash}},
+        {"flat_map", {RequiredOperation::Equality, RequiredOperation::Hash}},
+        {"chain_map", {RequiredOperation::Equality, RequiredOperation::Hash}},
     }};
     return table;
   }
@@ -351,8 +352,10 @@ namespace noria {
         {"arr", ImplementationTag::Arr},
         {"list", ImplementationTag::List},
         {"bst", ImplementationTag::Bst},
-        {"hashmap", ImplementationTag::Hashmap},
-        {"hashset", ImplementationTag::Hashmap}
+        {"flat_map", ImplementationTag::FlatMap},
+        {"flat_set", ImplementationTag::FlatMap},
+        {"chain_map", ImplementationTag::ChainMap},
+        {"chain_set", ImplementationTag::ChainMap}
     };
     return table;
   }

@@ -7,7 +7,7 @@ fn main() -> i32 {
     let label: str = "scope";
     let nums: [i32] = [1, 2, 3];
     let seq: Sequence<i32, arr> = sequence_new(0);
-    let map: Dictionary<i32, i32, hashmap> = dictionary_new(0, 0);
+    let map: Dictionary<i32, i32, flat_map> = dictionary_new(0, 0);
     result = len(label) + len(nums) + sequence_len(seq) + dictionary_len(map);
   }
   return result;
