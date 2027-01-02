@@ -36,7 +36,7 @@ If you are unsure which list something is in, hand it off.
 Current work is for versions V2.5 and V3. It is split into small GitHub issues, with the version in the title, such as `[V2.5]`.
 
 1. Read your issue: `gh issue view <number> --comments`.
-2. **If it has the `no-ai` label, stop and tell Matt.** Do not write code, designs or reviews for it.
+2. **If it has the `no-ai` label, stop and tell Matt.** Do not write code, designs or reviews for it. This also applies if your change would fix a `no-ai` bug as a side effect: stop and tell Matt before you make it. See [docs/no-ai/README.md](docs/no-ai/README.md).
 3. Work only on the issue, or family of related issues, you were given. Read issues that yours links to, but don't browse the rest of the backlog.
 4. Write the key tests first (see [Testing](#testing)), then make the change.
 5. Keep the diff to what the issue needs. If you notice an unrelated problem, report it instead of fixing it.
