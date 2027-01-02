@@ -44,7 +44,7 @@ namespace {
     std::filesystem::path outputPath;
     std::filesystem::path stdlibRoot;
     OutputMode outputMode = OutputMode::LlvmIr;
-    uint32_t optimizationLevel = 0;
+    uint32_t optimizationLevel = 2;
     bool timePhases = false;
   };
 
