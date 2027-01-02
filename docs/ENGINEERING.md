@@ -320,7 +320,7 @@ ASan/UBSan run through `just sanitize`, which also sets `NORIA_NATIVE_ASAN=1`. L
 - **From a finding to a fixed bug:**
   1. Reproduce it: `build-fuzz/noria_compile_fuzzer <crash-file>` (or `noria_ir_fuzzer` for a finding from `just fuzz-ir`).
   2. Shrink it: `tests/fuzz/fuzz.sh minimize <crash-file>` (with `FUZZ_TARGET=ir` for the IR target).
-  3. File a `[BUG]` issue with the minimised input.
+  3. File a `[BUG]` issue with the minimised input. Decide whether it also gets the `no-ai` label, using [Flagging a bug](no-ai/README.md#flagging-a-bug).
   4. In the pull request that fixes it, add the input to `tests/fuzz/regressions/`; if it is a readable program, also add it to `examples/` with its baseline. `tests/fuzz/README.md` has the naming rule.
 - **Nightly run:** `.github/workflows/fuzz.yml` fuzzes each target for 30 minutes every night on Linux. It can also be started by hand from the Actions tab, with the number of seconds as an input. It never runs on pull requests. Each run:
   1. restores the target's corpus from the Actions cache;
