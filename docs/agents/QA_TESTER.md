@@ -238,6 +238,8 @@ Then file it:
 gh issue create --title "[BUG] <short symptom, under 80 characters>" --label bug --body-file build/qa/<short_name>.issue.md
 ```
 
+Before you file, decide whether the bug should carry the `no-ai` label, using [Flagging a bug](../no-ai/README.md#flagging-a-bug). If it should, add `--label no-ai` to the command and end the body with the `## Why no-ai` section described there.
+
 ### Writing the hunches
 
 Hunches are read by other agents, not by people, so keep them terse. Use the table below to choose paths. Name the most specific file first. Read the relevant section of `docs/ENGINEERING.md` before you guess.
@@ -312,7 +314,10 @@ End with a short report in this format:
 
 ```text
 Filed:
-- #<number> [BUG] <title>
+- #<number> [BUG] <title> (add "no-ai" if you labelled it)
+
+no-ai candidates (not labelled because the list is full):
+- #<number>: <area>
 
 Not filed (duplicate):
 - <one line>: duplicate of #<number>
