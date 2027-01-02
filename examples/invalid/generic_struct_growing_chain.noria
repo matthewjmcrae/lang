@@ -1,0 +1,13 @@
+struct Box<T> {
+  value: T;
+}
+
+// Each G holds a G of a bigger type, so the nesting never ends.
+struct G<T> {
+  g: G<Box<T> >;
+}
+
+fn main() -> i32 {
+  let x: G<i32>;
+  return 0;
+}

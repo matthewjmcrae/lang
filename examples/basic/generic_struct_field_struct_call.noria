@@ -1,0 +1,19 @@
+struct Box<T> {
+  value: T;
+}
+
+struct Holder<T> {
+  b: Box<T>;
+}
+
+fn unbox<T>(b: Box<T>) -> T {
+  return b.value;
+}
+
+// Only Holder<i32> is named here, so Box<i32> is requested through Holder's field. It must be
+// ready for unbox's specialization, which is emitted in the same round as Holder's.
+fn main() -> i32 {
+  let h: Holder<i32>;
+  h.b.value = 37;
+  return unbox(h.b);
+}

@@ -381,6 +381,12 @@ grep -q "typecheck: type 'point<i32>' is not generic and cannot take type argume
   "${TEST_OUT_DIR}/generic_struct_non_generic_args.stderr"
 grep -q "typecheck: field 'value' of 'box' expects i32, got bool" \
   "${TEST_OUT_DIR}/generic_struct_field_mismatch.stderr"
+grep -q "typecheck: struct 'node' has infinite size" \
+  "${TEST_OUT_DIR}/generic_struct_infinite_size.stderr"
+grep -q "typecheck: struct 'g' nests structs more than 64 levels deep" \
+  "${TEST_OUT_DIR}/generic_struct_growing_chain.stderr"
+grep -q "10:3: typecheck: specialization expansion limit exceeded" \
+  "${TEST_OUT_DIR}/generic_struct_growing_container.stderr"
 grep -q "typecheck: implementation tag 'arr' cannot be used as a type" \
   "${TEST_OUT_DIR}/impl_tag_as_type.stderr"
 grep -q "typecheck: type 'box<i32>' expects 2 type argument(s), got 1" \
@@ -851,6 +857,8 @@ grep -q "typecheck: unknown type 'nope'" \
   "${TEST_OUT_DIR}/struct_unknown_type.stderr"
 grep -q "typecheck: duplicate struct 'point'" \
   "${TEST_OUT_DIR}/struct_duplicate_decl.stderr"
+grep -q "typecheck: struct 'node' has infinite size" \
+  "${TEST_OUT_DIR}/struct_infinite_size_through_generic.stderr"
 grep -q "typecheck: argument 1 of 'm' expects point, got other" \
   "${TEST_OUT_DIR}/struct_argument_type_mismatch.stderr"
 grep -q "typecheck: argument 1 of 'm' expects point, got i32" \
@@ -1177,6 +1185,9 @@ run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_nested.noria" 15
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_reuse.noria" 3
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_array_field.noria" 6
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_infer.noria" 42
+run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_sequence_field.noria" 39
+run_leak_check "${ROOT_DIR}/examples/basic/generic_struct_sequence_field.noria"
+run_native_exit_test "${ROOT_DIR}/examples/basic/generic_struct_field_struct_call.noria" 37
 grep -c '%box$s.i32 = type' "${TEST_OUT_DIR}/generic_struct_reuse.ll" | grep -q "^1$"
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_impl_tag.noria" 42
 run_native_exit_test "${ROOT_DIR}/examples/basic/generic_impl_tag_distinct.noria" 3

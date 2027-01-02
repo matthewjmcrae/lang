@@ -11,6 +11,7 @@
 #include <limits>
 #include <optional>
 #include <sstream>
+#include <stddef.h>
 #include <unordered_map>
 #include <unordered_set>
 
@@ -311,10 +312,51 @@ namespace noria {
                                                                const std::vector<Type>& typeArgs,
                                                                SourceLocation location) const {
     checkSpecializationConstraints(templateName, typeArgs, location);
-    specializations().registerStruct(mangleSpecialization(templateName, typeArgs), typeArgs);
+    const std::string mangledName = mangleSpecialization(templateName, typeArgs);
+    specializations().registerStruct(mangledName, typeArgs);
     specializations().recordStructRequest(
         StructSpecializationRequest{templateName, typeArgs, location, session().currentFunctionName});
+    if (!specializations().markFieldStructsRequested(mangledName)) {
+      return;
+    }
+    // A field such as `Sequence<G<Box<T>>, arr>` names a bigger struct every time, so the walk is
+    // capped at the monomorphizer's limit of 64 specializations.
+    static constexpr size_t kMaxFieldStructRequests = 64;
+    if (specializations().fieldStructsRequestedCount() > kMaxFieldStructRequests) {
+      throw CompileError(formatDiagnostic(location, DiagnosticStage::TypeCheck,
+                                          "specialization expansion limit exceeded"));
+    }
+    requestFieldStructs(templateName, typeArgs);
   }
+
+  void TypeRelations::requestFieldStructs(const std::string& templateName,
+                                          const std::vector<Type>& typeArgs) const {
+    // Request the structs this specialization's fields name now, as a concrete struct's are. If
+    // they waited until the specialization is checked, a function specialized in the same round,
+    // such as unbox(h.b) or a hidden Sequence operation, would name one that does not exist yet.
+    const auto genericStruct = environment().genericStructs.find(templateName);
+    if (genericStruct == environment().genericStructs.end() ||
+        environment().activeModule == nullptr ||
+        genericStruct->second >= environment().activeModule->structs.size()) {
+      throw CompileError("typecheck: internal error: invalid generic struct index");
+    }
+    const ast::StructDecl& templated = environment().activeModule->structs[genericStruct->second];
+    if (templated.typeParams.size() != typeArgs.size()) {
+      throw CompileError("typecheck: internal error: struct specialization has the wrong arity");
+    }
+
+    Substitution substitution;
+    for (size_t index = 0; index < templated.typeParams.size(); ++index) {
+      substitution.emplace(templated.typeParams[index].name, typeArgs[index]);
+    }
+    // The template's field types and the type arguments were checked already, so internal types
+    // are allowed here: this call only requests the structs the substituted types name. An error
+    // points at the field, as it did when it was found by checking the specialization.
+    for (const auto& field : templated.fields) {
+      requireKnownType(substitute(field.type, substitution), field.location, nullptr, false, true);
+    }
+  }
+
   bool TypeRelations::isAssignable(const Type& expected, const Type& actual) const {
     if (expected == actual) {
       return true;

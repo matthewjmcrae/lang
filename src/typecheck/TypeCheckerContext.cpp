@@ -2,6 +2,7 @@
 
 #include "noria/Diagnostic.hpp"
 
+#include <algorithm>
 #include <utility>
 
 namespace noria::typecheck_detail {
@@ -41,6 +42,7 @@ namespace noria::typecheck_detail {
   void SpecializationRegistry::clearRequests() {
     functionRequests_.clear();
     structRequests_.clear();
+    fieldStructsRequested_.clear();
   }
 
   std::vector<SpecializationRequest> SpecializationRegistry::takeFunctionRequests() {
@@ -61,6 +63,20 @@ namespace noria::typecheck_detail {
 
   void SpecializationRegistry::recordStructRequest(StructSpecializationRequest request) {
     structRequests_.push_back(std::move(request));
+  }
+
+  bool SpecializationRegistry::markFieldStructsRequested(const std::string& mangledName) {
+    // A vector is enough: TypeRelations stops a batch at 64 structs.
+    if (std::find(fieldStructsRequested_.begin(), fieldStructsRequested_.end(), mangledName) !=
+        fieldStructsRequested_.end()) {
+      return false;
+    }
+    fieldStructsRequested_.push_back(mangledName);
+    return true;
+  }
+
+  size_t SpecializationRegistry::fieldStructsRequestedCount() const {
+    return fieldStructsRequested_.size();
   }
 
   const std::unordered_map<std::string, std::vector<Type>>&

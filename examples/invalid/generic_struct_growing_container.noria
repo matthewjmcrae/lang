@@ -1,0 +1,16 @@
+import std::sequence::{Sequence, sequence_len};
+
+struct Box<T> {
+  value: T;
+}
+
+// Each G names a Sequence of a G of a bigger type. That has a finite size, but requesting the
+// structs G's fields name never ends.
+struct G<T> {
+  s: Sequence<G<Box<T> >, arr>;
+}
+
+fn main() -> i32 {
+  let g: G<i32>;
+  return sequence_len(g.s);
+}

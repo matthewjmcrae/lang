@@ -1,0 +1,13 @@
+import std::sequence::{Sequence, sequence_get, sequence_len, sequence_push};
+
+// A generic struct field may name a struct declared later, here the imported Sequence.
+struct Holder<T> {
+  s: Sequence<T, arr>;
+}
+
+fn main() -> i32 {
+  let h: Holder<i32>;
+  sequence_push(h.s, 20);
+  sequence_push(h.s, 17);
+  return sequence_get(h.s, 0) + sequence_get(h.s, 1) + sequence_len(h.s);
+}
