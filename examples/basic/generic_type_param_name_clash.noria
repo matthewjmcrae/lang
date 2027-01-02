@@ -1,0 +1,15 @@
+import std::sequence::{Sequence, sequence_len, sequence_push};
+
+// count_flags's T is i32 and sequence_len's T is bool. They share a name but are different
+// parameters, so the call in the specialized body must infer sequence_len's T from flags.
+fn count_flags<T>(x: T, flags: Sequence<bool, arr>) -> i32 {
+  return sequence_len(flags);
+}
+
+fn main() -> i32 {
+  let flags: Sequence<bool, arr>;
+  sequence_push(flags, true);
+  sequence_push(flags, false);
+  sequence_push(flags, true);
+  return 40 + count_flags(7, flags);
+}

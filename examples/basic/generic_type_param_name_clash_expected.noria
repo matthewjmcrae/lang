@@ -1,0 +1,20 @@
+struct Tagged<V, W> {
+  v: V;
+}
+
+fn wrap<V, W>(v: V) -> Tagged<V, W> {
+  return Tagged<V, W> { v: v };
+}
+
+// unwrap_tagged's W is i32, and the let says wrap's W is bool. Only the expected type determines
+// wrap's W, so it must win over the caller's same-named W.
+fn unwrap_tagged<W>(x: W) -> i32 {
+  let t: Tagged<i32, bool> = wrap(50);
+  return t.v;
+}
+
+fn main() -> i32 {
+  // Naming Tagged<i32, bool> here too means the generic body's typed let finds the struct.
+  let named: Tagged<i32, bool> = wrap(4);
+  return unwrap_tagged(3) + named.v;
+}
