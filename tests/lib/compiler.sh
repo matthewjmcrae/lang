@@ -31,7 +31,7 @@ compile_example() {
 
   set_case "compile ${source#${ROOT_DIR}/}"
   echo "[noria-tests] compile ${source#${ROOT_DIR}/}"
-  run_noria "${source}" -o "${llvm_ir}"
+  run_noria -O0 "${source}" -o "${llvm_ir}"
   test -s "${llvm_ir}"
   assert_unique_instruction_names "${llvm_ir}"
 }

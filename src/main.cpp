@@ -417,8 +417,6 @@ namespace {
     return std::string(toolName);
   }
 
-  // Homebrew LLVM's clang cannot link macOS host binaries (SDK / libSystem).
-  // Native builds use the system driver; llvmToolPath stays for `opt` and `llc`.
   std::string hostClangPath() {
     const std::filesystem::path systemClang{"/usr/bin/clang"};
     if (pathExists(systemClang)) {
@@ -481,8 +479,6 @@ namespace {
 
     writeOutput(llPath, llvmIr);
 
-    // Homebrew `opt` can emit IR Apple clang cannot parse (e.g. target_memN memory
-    // attributes). Assemble with the same LLVM's llc, then link with the host driver.
     std::string linkInput = llPath.string();
     if (pathExists(llcPath)) {
       timer.time("llc", [&] {
