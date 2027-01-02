@@ -385,7 +385,7 @@ Type parameters are bare identifiers with no bounds or defaults. At a call site,
 
 Each distinct specialization is monomorphized into a concrete function with a deterministic mangled name such as `id$s.i32`. Calling the same generic twice with the same type reuses one specialization, including when the same concrete specialization is requested from multiple import paths.
 
-When a generic call sits inside another specialization, type parameters that share a name with the caller (`V` in `dictionary_get<K, V>` calling `bst_load_value<V>`) are reused. Remaining parameters are inferred from arguments, then from a `let`/return expected type, then from leftover caller type arguments.
+When a generic call sits inside another specialization, its type parameters are still inferred from the arguments first, then from a `let`/return expected type. Only parameters left unbound after that come from the caller: first a caller parameter with the same name (`V` in `dictionary_get<K, V, I>` calling `bst_find_node<K, V>`), then leftover caller type arguments. A caller parameter that shares a name with a callee parameter never overrides the call's arguments or expected type.
 
 Generic functions may declare tag-selected implementations after an optional return type. Each
 implementation shares the same public signature and is chosen at specialization time from the
